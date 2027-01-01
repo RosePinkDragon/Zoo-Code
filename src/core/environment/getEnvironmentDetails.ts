@@ -15,6 +15,7 @@ import { formatResponse } from "../prompts/responses"
 import { getGitStatus } from "../../utils/git"
 
 import { Task } from "../task/Task"
+import { subagents } from "../subagents/manager"
 import { formatReminderSection } from "./reminder"
 import { getFullModeDetails } from "./getFullModeDetails"
 
@@ -203,6 +204,13 @@ export async function getEnvironmentDetails(cline: Task, includeFileDetails: boo
 
 	// Add current mode and any mode-specific warnings.
 	const { customModes, customModePrompts, customInstructions: globalCustomInstructions, language } = state ?? {}
+
+	// The model can do other work while agents run, so tell it when a result is ready.
+	const unread = subagents.unread(cline)
+	if (unread.length) {
+		details += "\n\n# Finished Subagents\nYou have not read these results yet. Use wait_agent to read them."
+		for (const { id, title, state } of unread) details += `\n- ${id} ${JSON.stringify(title)} (${state})`
+	}
 
 	// Read the task-local mode, not the shared provider mode.
 	// A delegated child task may run in a different mode than its parent.

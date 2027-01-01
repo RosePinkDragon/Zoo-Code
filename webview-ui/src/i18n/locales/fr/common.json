@@ -137,6 +137,7 @@
 		"steps": {
 			"title": "Étapes",
 			"task": "Tâche",
+			"message": "Message de suivi",
 			"correction": "Le modèle a dû répéter un appel d’outil non valide",
 			"retry": "La requête a échoué et a été renvoyée"
 		},

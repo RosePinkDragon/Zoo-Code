@@ -3,7 +3,7 @@ import os from "node:os"
 import path from "node:path"
 import { asyncStreamFrom } from "../../../test-utils/stream"
 import type { ApiStreamChunk } from "../../../api/transform/stream"
-import { runAgent } from "../runner"
+import { runAgent, type Conversation } from "../runner"
 import { inspectWorkspace } from "../workspace"
 
 function options(chunks: ApiStreamChunk[]) {
@@ -119,7 +119,9 @@ describe("subagent research", () => {
 		expect(metadata.tools).toEqual(calls[0][2].tools)
 		expect(metadata.tool_choice).toBe("none")
 		expect(history[1].content[0]).toEqual({ type: "thinking", thinking: "original", signature: "signature" })
-		expect(history.at(-1)).toEqual({ role: "user", content: expect.stringContaining("Summarize") })
+		// The answer follows because a follow-up continues the same history.
+		expect(history.at(-1)).toEqual({ role: "assistant", content: "summary" })
+		expect(history.at(-2)).toEqual({ role: "user", content: expect.stringContaining("Summarize") })
 		expect(request.inspect).toHaveBeenCalledTimes(11)
 	})
 
@@ -147,7 +149,7 @@ describe("subagent research", () => {
 		expect(await runAgent(request)).toBe("found")
 		expect(request.inspect).not.toHaveBeenCalled()
 		const history = request.api.createMessage.mock.calls[1][1]
-		expect(history.map(({ role }: { role: string }) => role)).toEqual(["user", "assistant", "user"])
+		expect(history.map(({ role }: { role: string }) => role)).toEqual(["user", "assistant", "user", "assistant"])
 		expect(history[2].content).toContain(hint)
 	})
 
@@ -223,6 +225,35 @@ describe("subagent research", () => {
 		expect(request.api.createMessage.mock.calls[0][0]).toContain("at most 2 requests")
 	})
 
+	it("continues the conversation with alternating roles after a follow-up", async () => {
+		const request = options([])
+		const conversation: Conversation = { messages: [], tokens: 0 }
+		const inbox: string[] = []
+		const roles: string[][] = []
+		const reply = (chunk: ApiStreamChunk) => (_prompt: string, messages: { role: string }[]) => {
+			roles.push(messages.map(({ role }) => role))
+			return asyncStreamFrom<ApiStreamChunk>([{ type: "usage", inputTokens: 5, outputTokens: 5 }, chunk])
+		}
+		const read: ApiStreamChunk = { type: "tool_call", id: "a", name: "read_file", arguments: '{"path":"x"}' }
+		request.api.createMessage
+			.mockReset()
+			.mockImplementationOnce((...args: Parameters<ReturnType<typeof reply>>) => {
+				inbox.push("look in b.ts too")
+				return reply(read)(...args)
+			})
+			.mockImplementationOnce(reply({ type: "text", text: "first" }))
+			.mockImplementationOnce(reply({ type: "text", text: "second" }))
+		const run = { ...request, conversation, takeMessages: () => inbox.splice(0) }
+		expect(await runAgent(run)).toBe("first")
+		expect(JSON.stringify(conversation.messages[2].content)).toContain("look in b.ts too")
+		inbox.push("fix it")
+		expect(await runAgent(run)).toBe("second")
+		expect(roles.at(-1)).toEqual(["user", "assistant", "user", "assistant", "user"])
+		expect(conversation.messages[4].content).toContain("fix it")
+		expect(conversation.messages[4].content).toContain("at most 12 more requests")
+		expect(conversation.tokens).toBe(30)
+	})
+
 	it("reports each step in order", async () => {
 		const request = options([])
 		request.api.createMessage
@@ -260,7 +291,7 @@ describe("subagent research", () => {
 			.mockReturnValueOnce(asyncStreamFrom([{ type: "text", text: "found" }]))
 		expect(await runAgent(request)).toBe("found")
 		const roles = request.api.createMessage.mock.calls[2][1].map(({ role }: { role: string }) => role)
-		expect(roles).toEqual(["user", "assistant", "user", "assistant", "user"])
+		expect(roles).toEqual(["user", "assistant", "user", "assistant", "user", "assistant"])
 	})
 
 	it("uses the configured request limit", async () => {

@@ -257,6 +257,41 @@ describe("spawn_agent approval integration", () => {
 		expect(persisted).toContainEqual(expect.objectContaining({ type: "say", say: "user_feedback", text: feedback }))
 	})
 
+	it("asks before a follow-up message and rejects an unknown ID without asking", async () => {
+		const activeTask = await setupHarness({ alwaysAllowSubtasks: false })
+		subagents.configure(true, 1)
+		const worker = vi.fn(async () => "done")
+		const id = subagents.spawn(activeTask, "start", "Routing check", worker)
+		await subagents.wait(activeTask, [id], "all", 1000)
+		const block = (target: string): ToolUse<"message_agent"> => ({
+			type: "tool_use",
+			id: `call_${target}`,
+			name: "message_agent",
+			params: {},
+			nativeArgs: { id: target, message: "Check the tests too" },
+			partial: false,
+		})
+
+		activeTask.assistantMessageContent = [block("11111111-1111-4111-8111-111111111111")]
+		await presentAssistantMessage(activeTask, policySnapshot)
+		expect(activeTask.clineMessages.some((message) => message.ask === "tool")).toBe(false)
+		expect(JSON.stringify(activeTask.userMessageContent)).toContain("Unknown subagent ID")
+
+		activeTask.currentStreamingContentIndex = 0
+		activeTask.userMessageContentReady = false
+		activeTask.assistantMessageContent = [block(id)]
+		const askCreated = waitForToolAsk(activeTask)
+		const presenting = presentAssistantMessage(activeTask, policySnapshot)
+		expect(JSON.parse((await askCreated).text ?? "")).toMatchObject({
+			agentTitle: "Routing check",
+			content: "Check the tests too",
+		})
+		activeTask.handleWebviewAskResponse("noButtonClicked")
+		await presenting
+		expect(worker).toHaveBeenCalledOnce()
+		expect(subagents.pendingIds(activeTask)).toEqual([])
+	})
+
 	it("does not enqueue or start a subagent run on direct rejection", async () => {
 		const activeTask = await setupHarness({ alwaysAllowSubtasks: false, autoApprovalEnabled: true })
 		activeTask.assistantMessageContent = [makeSpawnBlock("call_reject", "Inspect routing", "Routing check")]

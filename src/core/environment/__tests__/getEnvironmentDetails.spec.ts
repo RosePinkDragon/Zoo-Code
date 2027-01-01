@@ -4,6 +4,7 @@ import pWaitFor from "p-wait-for"
 import delay from "delay"
 import type { Mock } from "vitest"
 
+import { subagents } from "../../subagents/manager"
 import { getEnvironmentDetails } from "../getEnvironmentDetails"
 import { getFullModeDetails } from "../getFullModeDetails"
 import { isToolAllowedForMode } from "../../tools/validateToolUse"
@@ -166,6 +167,26 @@ describe("getEnvironmentDetails", () => {
 		})
 
 		expect(getApiMetrics).toHaveBeenCalledWith(mockCline.clineMessages)
+	})
+
+	it("lists finished subagents whose results the model has not read", async () => {
+		const unread = vi.spyOn(subagents, "unread").mockReturnValue([
+			{
+				id: "agent-id",
+				parent: "task",
+				title: "Review\nlogin",
+				state: "failed",
+				activity: "",
+				output: "private output",
+				tokens: 0,
+			},
+		])
+		const result = await getEnvironmentDetails(mockCline as Task, false)
+		expect(result).toContain('- agent-id "Review\\nlogin" (failed)')
+		expect(result).not.toContain("private output")
+		unread.mockReturnValue([])
+		expect(await getEnvironmentDetails(mockCline as Task, false)).not.toContain("Finished Subagents")
+		unread.mockRestore()
 	})
 
 	it("should include file details when includeFileDetails is true", async () => {

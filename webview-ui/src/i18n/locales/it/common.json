@@ -137,6 +137,7 @@
 		"steps": {
 			"title": "Passaggi",
 			"task": "Attività",
+			"message": "Messaggio di follow-up",
 			"correction": "È stato chiesto al modello di ripetere una chiamata a strumento non valida",
 			"retry": "La richiesta non è riuscita ed è stata inviata di nuovo"
 		},

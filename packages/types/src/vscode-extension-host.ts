@@ -1026,6 +1026,8 @@ export interface ClineSayTool {
 		| "runSlashCommand"
 		| "updateTodoList"
 		| "skill"
+	/** The title of the subagent that gets a follow-up message. */
+	agentTitle?: string
 	path?: string
 	// For readCommandOutput
 	readStart?: number

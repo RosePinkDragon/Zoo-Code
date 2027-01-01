@@ -42,7 +42,7 @@ import { mcpLoadTool } from "../tools/McpLoadTool"
 import { generateImageTool } from "../tools/GenerateImageTool"
 import { applyDiffTool as applyDiffToolClass } from "../tools/ApplyDiffTool"
 import { isValidToolName, validateToolUse } from "../tools/validateToolUse"
-import { dispatchSubagent, startInput } from "../subagents/dispatch"
+import { dispatchSubagent, messageInput, startInput } from "../subagents/dispatch"
 import { subagents } from "../subagents/manager"
 import { buildToolRequirements, type RequestPolicySnapshot } from "../prompts/tools/effective-tool-policy"
 import { codebaseSearchTool } from "../tools/CodebaseSearchTool"
@@ -1058,6 +1058,7 @@ async function presentAssistantMessageBlock(cline: Task, policySnapshot: Request
 					})
 					break
 				case "spawn_agent":
+				case "message_agent":
 				case "get_agent_status":
 				case "wait_agent":
 				case "stop_agent":
@@ -1072,6 +1073,18 @@ async function presentAssistantMessageBlock(cline: Task, policySnapshot: Request
 									cline.clineMessages,
 									(item) => item.ask === "tool" && item.text === text,
 								)
+							}
+							if (block.name === "message_agent") {
+								const { id, message } = messageInput.parse(block.nativeArgs)
+								// An unknown ID must fail before the user has to approve the message.
+								const agentTitle = subagents.title(cline, id)
+								const text = JSON.stringify({
+									tool: "spawnAgent",
+									agentTitle,
+									content: message,
+									toolCallId,
+								})
+								if (!(await askApproval("tool", text))) break
 							}
 							const result = await dispatchSubagent(
 								cline,

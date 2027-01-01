@@ -157,6 +157,7 @@ export type NativeToolArgs = {
 	apply_patch: { patch: string }
 	list_files: { path: string; recursive?: boolean }
 	spawn_agent: { message: string; title?: string | null }
+	message_agent: { id: string; message: string }
 	get_agent_status: { ids?: string[] | null }
 	wait_agent: { ids: string[]; mode?: "all" | "any" | null; timeout_ms?: number | null }
 	stop_agent: { id: string }
@@ -234,6 +235,7 @@ export type ToolGroupConfig = {
 
 export const subagentTools = [
 	"spawn_agent",
+	"message_agent",
 	"get_agent_status",
 	"wait_agent",
 	"stop_agent",

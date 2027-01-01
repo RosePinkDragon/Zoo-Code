@@ -145,6 +145,7 @@
 		"steps": {
 			"title": "Kroki",
 			"task": "Zadanie",
+			"message": "Wiadomość uzupełniająca",
 			"correction": "Poproszono model o powtórzenie nieprawidłowego wywołania narzędzia",
 			"retry": "Żądanie nie powiodło się i zostało wysłane ponownie"
 		},

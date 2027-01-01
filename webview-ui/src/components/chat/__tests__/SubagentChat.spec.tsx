@@ -23,3 +23,9 @@ it("opens the monitor from a saved approval card", () => {
 	fireEvent.click(screen.getByRole("button"))
 	expect(vscode.postMessage).toHaveBeenCalledWith({ type: "showSubagents" })
 })
+
+it("names the agent that gets a follow-up message", () => {
+	render(<SubagentCard content="Fix the tests" agentTitle="Login tests" />)
+	expect(screen.getByText(/: Login tests$/)).toBeInTheDocument()
+	expect(screen.getByText("Fix the tests")).toBeInTheDocument()
+})

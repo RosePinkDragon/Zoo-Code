@@ -18,18 +18,26 @@ export type SubagentChange = Partial<
 	Pick<SubagentSnapshot, "activity" | "output" | "tokens" | "phase" | "request"> & { step: Omit<SubagentStep, "id"> }
 >
 const MAX_STEPS = 300
+const MAX_MESSAGES = 8
+const MAX_OUTPUT = 12000
 const MAX_STEP_TEXT = 2000
 export type SubagentWorker = (
 	signal: AbortSignal,
 	report: (change: SubagentChange) => void,
 	id: string,
+	takeMessages: () => string[],
 ) => Promise<string>
 interface Run {
 	owner: Owner
 	callId: string
 	snapshot: SubagentSnapshot
 	controller: AbortController
-	worker?: SubagentWorker
+	worker: SubagentWorker
+	/** Follow-up messages that the worker has not read yet. */
+	inbox: string[]
+	/** An answer that the parent has not read yet. A follow-up must not replace it. */
+	earlier?: string
+	unread?: boolean
 	approval?: ClineMessage
 	saving?: Promise<void>
 }
@@ -118,7 +126,8 @@ export class SubagentManager {
 		this.stepLog.set(owner, log)
 		const steps = log.get(snapshot.id) ?? []
 		log.set(snapshot.id, steps)
-		steps.push({ ...step, id: (steps.at(-1)?.id ?? -1) + 1, text: step.text.trim().slice(0, MAX_STEP_TEXT) })
+		const limit = step.kind === "answer" ? MAX_OUTPUT : MAX_STEP_TEXT
+		steps.push({ ...step, id: (steps.at(-1)?.id ?? -1) + 1, text: step.text.trim().slice(0, limit) })
 		// Keep the first step because it holds the task.
 		if (steps.length > MAX_STEPS) steps.splice(1, 1)
 	}
@@ -177,6 +186,7 @@ export class SubagentManager {
 			callId,
 			controller: new AbortController(),
 			worker,
+			inbox: [],
 			approval,
 			snapshot: {
 				id,
@@ -193,25 +203,80 @@ export class SubagentManager {
 		return id
 	}
 
+	/** Sends a follow-up. An active run reads it before its next request. A finished run starts again. */
+	message(owner: Owner, id: string, text: string) {
+		if (this.disposed || !this.enabled) throw new Error("Subagents are disabled.")
+		const run = this.runs.get(id)
+		if (!run || run.owner !== owner) {
+			this.select(owner, [id])
+			throw new Error("This agent is no longer available. Start a new agent and include the earlier result.")
+		}
+		if (run.snapshot.state === "stopping") throw new Error("This agent is stopping. Wait for it, then try again.")
+		if (run.inbox.length >= MAX_MESSAGES)
+			throw new Error("This agent has too many unread messages. Wait for its result first.")
+		if (run.snapshot.ended !== undefined) this.requeue(run, run.unread)
+		this.addStep(run, { kind: "message", text })
+		run.inbox.push(text)
+		this.pump()
+		return { ...run.snapshot }
+	}
+
+	private requeue(run: Run, keepAnswer = false) {
+		const { snapshot } = run
+		if (snapshot.output) this.addStep(run, { kind: "answer", text: snapshot.output })
+		if (keepAnswer) run.earlier = snapshot.output
+		run.unread = false
+		run.controller = new AbortController()
+		Object.assign(snapshot, { state: "queued", output: "", activity: "" })
+		for (const key of ["started", "ended", "error", "stopReason", "request", "phase"] as const) delete snapshot[key]
+	}
+
+	private finish(run: Run) {
+		const { snapshot } = run
+		if (run.earlier) {
+			// The new answer is complete. The earlier answer gets the space that remains.
+			const space = MAX_OUTPUT - snapshot.output.length - 2
+			const earlier = run.earlier.slice(0, Math.max(0, space))
+			snapshot.output = [earlier, snapshot.output].filter(Boolean).join("\n\n")
+			delete run.earlier
+		}
+		run.unread = true
+	}
+
+	/** Finished runs whose result the parent model has not read. */
+	unread(owner: Owner) {
+		return this.select(owner)
+			.filter((run) => run.unread && run.snapshot.ended !== undefined)
+			.map(({ snapshot }) => snapshot)
+	}
+
+	title(owner: Owner, id: string) {
+		return this.select(owner, [id])[0].snapshot.title
+	}
+
+	// Call this when a result goes to the parent model.
+	private read(runs: Pick<Run, "snapshot" | "unread">[]) {
+		for (const run of runs) if (run.snapshot.ended !== undefined) run.unread = false
+		return runs.map(({ snapshot }) => ({ ...snapshot }))
+	}
+
 	private pump() {
 		for (const run of this.runs.values()) {
 			if (!this.enabled || this.active >= this.limit) break
-			if (run.snapshot.state !== "queued" || !run.worker) continue
+			if (run.snapshot.state !== "queued") continue
 			this.active++
 			run.snapshot.state = nextAgentState(run.snapshot.state, "start")
 			run.snapshot.started = Date.now()
-			const worker = run.worker
-			delete run.worker
-			void this.execute(run, worker)
+			void this.execute(run)
 		}
 		this.notify()
 	}
 
-	private async execute(run: Run, worker: SubagentWorker) {
+	private async execute(run: Run) {
 		const { snapshot, controller } = run
 		const timer = setTimeout(() => this.cancel(run, "timeout"), subagentTimeLimit(snapshot.requestLimit))
 		try {
-			const result = await worker(
+			const result = await run.worker(
 				controller.signal,
 				({ step, ...change }) => {
 					if (snapshot.state !== "running") return
@@ -220,17 +285,28 @@ export class SubagentManager {
 					this.notify()
 				},
 				snapshot.id,
+				() => run.inbox.splice(0),
 			)
 			snapshot.state = nextAgentState(snapshot.state, "success")
-			if (snapshot.state === "succeeded") snapshot.output = result.slice(0, 12000)
+			if (snapshot.state === "succeeded") snapshot.output = result.slice(0, MAX_OUTPUT)
 		} catch (error) {
 			snapshot.state = nextAgentState(snapshot.state, "failure")
 			if (snapshot.state === "failed")
 				snapshot.error = error instanceof Error ? error.message.slice(0, 500) : "Subagent failed."
 		} finally {
 			clearTimeout(timer)
-			snapshot.ended = Date.now()
-			if (this.runs.has(snapshot.id) && snapshot.state !== "cancelled") this.recordResult(run)
+			if (snapshot.state === "succeeded" && run.inbox.length && this.runs.has(snapshot.id)) {
+				// A message arrived during the last request. Answer it before the parent gets the result.
+				this.finish(run)
+				this.requeue(run, true)
+			} else {
+				snapshot.ended = Date.now()
+				// cancel() already recorded a cancelled run.
+				if (snapshot.state !== "cancelled") {
+					this.finish(run)
+					if (this.runs.has(snapshot.id)) this.recordResult(run)
+				}
+			}
 			this.active--
 			this.pump()
 		}
@@ -244,8 +320,8 @@ export class SubagentManager {
 		snapshot.stopReason = reason
 		if (next === "cancelled") {
 			snapshot.ended = Date.now()
-			delete run.worker
 		}
+		this.finish(run)
 		// A parent can finish before an aborted worker unwinds.
 		this.recordResult(run)
 		run.controller.abort()
@@ -256,6 +332,8 @@ export class SubagentManager {
 		const run = this.runs.get(id)
 		if (!run || (owner && run.owner !== owner)) throw new Error("Unknown subagent ID.")
 		this.cancel(run)
+		// Do not announce a run that the parent stopped.
+		if (owner) run.unread = false
 		return { ...run.snapshot }
 	}
 
@@ -268,7 +346,7 @@ export class SubagentManager {
 		this.notify()
 	}
 
-	private select(owner: Owner, ids?: string[]): Pick<Run, "snapshot" | "saving">[] {
+	private select(owner: Owner, ids?: string[]): Pick<Run, "snapshot" | "saving" | "unread">[] {
 		if (!ids) return Array.from(this.runs.values()).filter((run) => run.owner === owner)
 		return ids.map((id) => {
 			const run = this.runs.get(id)
@@ -293,10 +371,9 @@ export class SubagentManager {
 	}
 
 	status(owner: Owner, ids?: string[]) {
-		return this.select(owner, ids).map(({ snapshot }) => ({
-			...snapshot,
-			output: ids ? snapshot.output : snapshot.output.slice(0, 256),
-		}))
+		const runs = this.select(owner, ids)
+		if (ids) return this.read(runs)
+		return runs.map(({ snapshot }) => ({ ...snapshot, output: snapshot.output.slice(0, 256) }))
 	}
 
 	async wait(owner: Owner, ids: string[], mode: "any" | "all", timeout: number) {
@@ -320,7 +397,7 @@ export class SubagentManager {
 						finish()
 				})
 			})
-		return { timedOut: !settled(), agents: runs.map((run) => ({ ...run.snapshot })) }
+		return { timedOut: !settled(), agents: this.read(runs) }
 	}
 
 	// release() removes runs synchronously. Keep their writes until task or host cleanup can await them.

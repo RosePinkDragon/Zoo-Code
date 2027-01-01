@@ -121,6 +121,7 @@
 		"steps": {
 			"title": "Langkah",
 			"task": "Tugas",
+			"message": "Pesan lanjutan",
 			"correction": "Model diminta mengulangi panggilan alat yang tidak valid",
 			"retry": "Permintaan gagal dan dikirim ulang"
 		},

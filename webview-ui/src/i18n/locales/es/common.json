@@ -137,6 +137,7 @@
 		"steps": {
 			"title": "Pasos",
 			"task": "Tarea",
+			"message": "Mensaje de seguimiento",
 			"correction": "Se pidió al modelo que repitiera una llamada a herramienta no válida",
 			"retry": "La solicitud falló y se volvió a enviar"
 		},

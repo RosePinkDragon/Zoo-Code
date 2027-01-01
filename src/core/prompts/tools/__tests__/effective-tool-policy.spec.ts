@@ -59,7 +59,7 @@ function modelInfo(partial?: Partial<ModelInfo>): ModelInfo {
 }
 
 describe("resolveEffectiveToolPolicy - groups", () => {
-	it.each(["spawn_agent", "get_agent_status", "wait_agent", "stop_agent"] as const)(
+	it.each(["spawn_agent", "message_agent", "get_agent_status", "wait_agent", "stop_agent"] as const)(
 		"exposes %s only for read access with the experiment enabled",
 		(name) => {
 			const enabled = { experiments: { subagents: true } }

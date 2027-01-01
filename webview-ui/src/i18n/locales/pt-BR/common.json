@@ -137,6 +137,7 @@
 		"steps": {
 			"title": "Etapas",
 			"task": "Tarefa",
+			"message": "Mensagem de acompanhamento",
 			"correction": "O modelo foi solicitado a repetir uma chamada de ferramenta inválida",
 			"retry": "A solicitação falhou e foi enviada novamente"
 		},

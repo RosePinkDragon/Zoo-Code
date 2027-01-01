@@ -90,6 +90,9 @@ function elapsed(agent: Agent, now: number) {
 	return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0")
 }
 
+const MARKDOWN =
+	"leading-relaxed [overflow-wrap:anywhere] [&_h1]:text-lg [&_h2]:text-lg [&_h3]:text-base [&_pre]:overflow-x-auto [&_pre]:rounded [&_pre]:bg-vscode-list-hoverBackground [&_pre]:p-3 [&_table]:block [&_table]:overflow-x-auto [&_td]:border [&_td]:p-1.5 [&_th]:border [&_th]:p-1.5 [&_ol]:list-decimal [&_ul]:list-disc [&_ol]:pl-5 [&_ul]:pl-5"
+
 const Answer = memo(function Answer({ text }: { text: string }) {
 	return (
 		<ReactMarkdown remarkPlugins={[remarkGfm]} disallowedElements={["a", "img", "input"]} unwrapDisallowed>
@@ -102,11 +105,22 @@ function StepRow({ step }: { step: Step }) {
 	const { t } = useAppTranslation()
 	if (step.kind === "note")
 		return <li className="my-2 leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">{step.text}</li>
-	if (step.kind === "task")
+	if (step.kind === "answer")
 		return (
-			<li className="mb-3 rounded border-l-2 border-vscode-focusBorder bg-vscode-list-hoverBackground px-3 py-2">
+			<li className="my-3">
+				<span className="mb-1 block text-xs text-vscode-descriptionForeground">
+					{t("common:subagents.answer")}
+				</span>
+				<div className={MARKDOWN}>
+					<Answer text={step.text} />
+				</div>
+			</li>
+		)
+	if (step.kind === "task" || step.kind === "message")
+		return (
+			<li className="my-3 first:mt-0 rounded border-l-2 border-vscode-focusBorder bg-vscode-list-hoverBackground px-3 py-2">
 				<span className="block text-xs text-vscode-descriptionForeground">
-					{t("common:subagents.steps.task")}
+					{step.kind === "task" ? t("common:subagents.steps.task") : t("common:subagents.steps.message")}
 				</span>
 				<span className="whitespace-pre-wrap [overflow-wrap:anywhere]">{step.text}</span>
 			</li>
@@ -259,7 +273,7 @@ function Detail({ agent, now }: { agent: Agent; now: number }) {
 										? t("common:subagents.answer")
 										: t("common:subagents.partial")}
 							</h3>
-							<div className="leading-relaxed [overflow-wrap:anywhere] [&_h1]:text-lg [&_h2]:text-lg [&_h3]:text-base [&_pre]:overflow-x-auto [&_pre]:rounded [&_pre]:bg-vscode-list-hoverBackground [&_pre]:p-3 [&_table]:block [&_table]:overflow-x-auto [&_td]:border [&_td]:p-1.5 [&_th]:border [&_th]:p-1.5 [&_ol]:list-decimal [&_ul]:list-disc [&_ol]:pl-5 [&_ul]:pl-5">
+							<div className={MARKDOWN}>
 								<Answer text={agent.output} />
 							</div>
 						</>

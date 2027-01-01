@@ -129,6 +129,7 @@
 		"steps": {
 			"title": "Adımlar",
 			"task": "Görev",
+			"message": "Takip mesajı",
 			"correction": "Modelden geçersiz araç çağrısını tekrarlaması istendi",
 			"retry": "İstek başarısız oldu ve yeniden gönderildi"
 		},

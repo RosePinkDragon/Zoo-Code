@@ -1081,6 +1081,7 @@ export class NativeToolCallParser {
 					break
 
 				case "spawn_agent":
+				case "message_agent":
 				case "get_agent_status":
 				case "wait_agent":
 				case "stop_agent":

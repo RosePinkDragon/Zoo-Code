@@ -129,6 +129,7 @@
 		"steps": {
 			"title": "Stappen",
 			"task": "Taak",
+			"message": "Vervolgbericht",
 			"correction": "Het model is gevraagd een ongeldige toolaanroep te herhalen",
 			"retry": "Het verzoek is mislukt en opnieuw verzonden"
 		},

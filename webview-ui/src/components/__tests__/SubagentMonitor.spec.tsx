@@ -273,6 +273,8 @@ it("shows the steps of a live run and hides the live text that they repeat", () 
 	render(<SubagentMonitor />)
 	const steps = [
 		{ kind: "task", text: "Find the login" },
+		{ kind: "answer", text: "It is in **a.ts**." },
+		{ kind: "message", text: "Check b.ts too" },
 		{ kind: "correction", text: "raw correction" },
 		{ kind: "note", text: "I will look." },
 		{ kind: "tool", text: "read_file src/a.ts" },
@@ -287,13 +289,15 @@ it("shows the steps of a live run and hides the live text that they repeat", () 
 	update({})
 	expect(vscode.postMessage).toHaveBeenLastCalledWith({ type: "selectSubagent", text: "one" })
 	expect(screen.getByText("Find the login")).toBeInTheDocument()
+	expect(screen.getByText("Follow-up message")).toBeInTheDocument()
+	expect(screen.getByText("a.ts").tagName).toBe("STRONG")
 	expect(screen.getByText("Asked the model to repeat an invalid tool call")).toBeInTheDocument()
 	expect(screen.getByText("read_file src/b.ts (Failed)")).toBeInTheDocument()
 	expect(screen.getAllByText("I will look.")).toHaveLength(1)
 	expect(screen.queryByText("Live response")).toBeNull()
 	update({ state: "succeeded", output: "It is in src/a.ts." })
 	expect(screen.getByText("It is in src/a.ts.")).toBeInTheDocument()
-	fireEvent.click(screen.getByRole("button", { name: "Steps (5)" }))
+	fireEvent.click(screen.getByRole("button", { name: "Steps (7)" }))
 	expect(screen.queryByText("Find the login")).toBeNull()
 })
 

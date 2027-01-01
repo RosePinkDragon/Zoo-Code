@@ -46,6 +46,23 @@ export const agentDefinitions = [
 		},
 	),
 	tool(
+		"message_agent",
+		"Send a follow-up message to an agent. The agent still knows everything that it read and answered, " +
+			"so use this tool instead of a new agent to correct, extend or continue its work. " +
+			"For example, send the findings of a review agent to the agent that did the work. " +
+			"A finished agent starts again with a full request limit. " +
+			"An active agent gets the message before its next request. Use wait_agent to get the new result.",
+		{
+			id: { type: "string", description: "The ID that spawn_agent returned for this run." },
+			message: {
+				type: "string",
+				description:
+					"The agent sees only this text and its own earlier work, not the chat or other agents. " +
+					"Include the full findings or question, and say what to return.",
+			},
+		},
+	),
+	tool(
 		"get_agent_status",
 		"Check progress without waiting. Use wait_agent when you need a result before you can continue.",
 		{

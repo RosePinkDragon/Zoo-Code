@@ -121,6 +121,7 @@
 		"steps": {
 			"title": "Các bước",
 			"task": "Nhiệm vụ",
+			"message": "Tin nhắn tiếp theo",
 			"correction": "Đã yêu cầu mô hình lặp lại lệnh gọi công cụ không hợp lệ",
 			"retry": "Yêu cầu thất bại và đã được gửi lại"
 		},

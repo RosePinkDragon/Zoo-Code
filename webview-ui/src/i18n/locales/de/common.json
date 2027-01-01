@@ -129,6 +129,7 @@
 		"steps": {
 			"title": "Schritte",
 			"task": "Aufgabe",
+			"message": "Folgenachricht",
 			"correction": "Das Modell wurde gebeten, einen ungültigen Werkzeugaufruf zu wiederholen",
 			"retry": "Die Anfrage ist fehlgeschlagen und wurde wiederholt"
 		},

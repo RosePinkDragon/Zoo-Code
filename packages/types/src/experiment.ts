@@ -72,7 +72,7 @@ export type FinishedSubagent = z.infer<typeof finishedSubagentSchema>
 export interface SubagentStep {
 	/** Increases by one for each step, also after old steps are dropped. */
 	id: number
-	kind: "task" | "note" | "tool" | "correction" | "retry"
+	kind: "task" | "message" | "answer" | "note" | "tool" | "correction" | "retry"
 	text: string
 	failed?: boolean
 }

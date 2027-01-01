@@ -93,6 +93,23 @@ describe("subagent tool dispatch", () => {
 		},
 	)
 
+	it("sends a follow-up to the same conversation", async () => {
+		const { task, createMessage, start, policy, settings } = setup()
+		createMessage.mockReturnValueOnce(asyncStreamFrom([{ type: "text", text: "first" }]))
+		createMessage.mockReturnValueOnce(asyncStreamFrom([{ type: "text", text: "second" }]))
+		const id = await start()
+		await dispatchSubagent(task, "wait_agent", { ids: [id] }, "wait", policy)
+		await dispatchSubagent(task, "message_agent", { id, message: "Fix it" }, "message", policy)
+		const result = await dispatchSubagent(task, "wait_agent", { ids: [id] }, "again", policy)
+		expect(result).toMatchObject({ agents: [{ id, output: "second" }] })
+		expect(createMessage.mock.calls[1][0]).toBe(createMessage.mock.calls[0][0])
+		expect(JSON.stringify(createMessage.mock.calls[1][1])).toMatch(/Inspect the file.*first.*Fix it/)
+		settings.set("experiments", {})
+		await expect(dispatchSubagent(task, "message_agent", { id, message: "Fix it" }, "off", policy)).rejects.toThrow(
+			"unavailable",
+		)
+	})
+
 	it("uses the final Anthropic cost and cumulative output once", async () => {
 		const { task, createMessage, budget, start, policy } = setup(providerIdentifiers.anthropic)
 		createMessage.mockReturnValueOnce(

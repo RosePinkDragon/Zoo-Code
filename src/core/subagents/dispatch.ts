@@ -22,13 +22,15 @@ import { buildToolRequirements, type RequestPolicySnapshot } from "../prompts/to
 import type { Task } from "../task/Task"
 import { isToolAllowedForMode } from "../tools/validateToolUse"
 import { subagents, type SubagentWorker } from "./manager"
-import { runAgent } from "./runner"
+import { runAgent, type Conversation } from "./runner"
 import { inspectWorkspace, operationSchema } from "./workspace"
 
 const ids = z.array(z.string().uuid()).max(8)
 export const startInput = z
 	.object({ message: z.string().trim().min(1).max(16000), title: z.string().trim().max(120).nullish() })
 	.strict()
+
+export const messageInput = z.object({ id: z.string().uuid(), message: z.string().trim().min(1).max(16000) }).strict()
 
 export async function dispatchSubagent(
 	task: Task,
@@ -46,6 +48,11 @@ export async function dispatchSubagent(
 	switch (name) {
 		case "stop_agent":
 			return subagents.stop(z.object({ id: z.string().uuid() }).parse(input).id, task)
+		case "message_agent": {
+			const { id, message } = messageInput.parse(input)
+			subagents.configure(true, context.getGlobalState("subagentMaxConcurrency"))
+			return subagents.message(task, id, message)
+		}
 		case "get_agent_status": {
 			const selected = z.object({ ids: ids.nullish() }).parse(input).ids
 			return subagents.status(task, selected?.length ? selected : undefined)
@@ -85,10 +92,13 @@ export async function dispatchSubagent(
 			const requestLimit = subagentRequestLimitSchema
 				.catch(DEFAULT_SUBAGENT_REQUEST_LIMIT)
 				.parse(context.getGlobalState("subagentRequestLimit"))
-			const worker: SubagentWorker = async (signal, report, id) => {
+			const conversation: Conversation = { messages: [], tokens: 0 }
+			let rules: string | undefined
+			const worker: SubagentWorker = async (signal, report, id, takeMessages) => {
 				const state = await detachOnAbort(provider.getState({ includeTaskHistory: false }), signal)
 				signal.throwIfAborted()
-				const rules = await detachOnAbort(
+				// Signed thinking needs the same system prompt in each follow-up.
+				rules ??= await detachOnAbort(
 					addCustomInstructions(
 						state.customModePrompts?.[mode]?.customInstructions ??
 							getModeBySlug(mode, policy.customModes)?.customInstructions ??
@@ -125,6 +135,8 @@ export async function dispatchSubagent(
 						signal,
 						api,
 						message,
+						conversation,
+						takeMessages,
 						requestLimit,
 						prepareAssistant: (message) =>
 							prepareApiConversationMessage({
