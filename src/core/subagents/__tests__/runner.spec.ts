@@ -3,6 +3,7 @@ import os from "node:os"
 import path from "node:path"
 import { asyncStreamFrom } from "../../../test-utils/stream"
 import type { ApiStreamChunk } from "../../../api/transform/stream"
+import { convertToOpenAiMessages } from "../../../api/transform/openai-format"
 import { runAgent, type Conversation } from "../runner"
 import { inspectWorkspace } from "../workspace"
 
@@ -245,7 +246,10 @@ describe("subagent research", () => {
 			.mockImplementationOnce(reply({ type: "text", text: "second" }))
 		const run = { ...request, conversation, takeMessages: () => inbox.splice(0) }
 		expect(await runAgent(run)).toBe("first")
-		expect(JSON.stringify(conversation.messages[2].content)).toContain("look in b.ts too")
+		// Strict templates reject a user message directly after a tool message.
+		const sent = convertToOpenAiMessages(conversation.messages.slice(0, 3))
+		expect(sent.map(({ role }) => role)).toEqual(["user", "assistant", "tool"])
+		expect(sent[2].content).toContain("look in b.ts too")
 		inbox.push("fix it")
 		expect(await runAgent(run)).toBe("second")
 		expect(roles.at(-1)).toEqual(["user", "assistant", "user", "assistant", "user"])

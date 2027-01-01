@@ -1076,8 +1076,7 @@ async function presentAssistantMessageBlock(cline: Task, policySnapshot: Request
 							}
 							if (block.name === "message_agent") {
 								const { id, message } = messageInput.parse(block.nativeArgs)
-								// An unknown ID must fail before the user has to approve the message.
-								const agentTitle = subagents.title(cline, id)
+								const agentTitle = subagents.messageTitle(cline, id)
 								const text = JSON.stringify({
 									tool: "spawnAgent",
 									agentTitle,
@@ -1085,6 +1084,10 @@ async function presentAssistantMessageBlock(cline: Task, policySnapshot: Request
 									toolCallId,
 								})
 								if (!(await askApproval("tool", text))) break
+								approval = findLast(
+									cline.clineMessages,
+									(item) => item.ask === "tool" && item.text === text,
+								)
 							}
 							const result = await dispatchSubagent(
 								cline,

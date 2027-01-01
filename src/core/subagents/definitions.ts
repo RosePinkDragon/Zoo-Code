@@ -49,7 +49,8 @@ export const agentDefinitions = [
 		"message_agent",
 		"Send a follow-up message to an agent. The agent still knows everything that it read and answered, " +
 			"so use this tool instead of a new agent to correct, extend or continue its work. " +
-			"For example, send the findings of a review agent to the agent that did the work. " +
+			"For example, send the findings of a review agent to the agent that did the research. " +
+			"Agents still cannot edit files. " +
 			"A finished agent starts again with a full request limit. " +
 			"An active agent gets the message before its next request. Use wait_agent to get the new result.",
 		{

@@ -51,7 +51,7 @@ export async function dispatchSubagent(
 		case "message_agent": {
 			const { id, message } = messageInput.parse(input)
 			subagents.configure(true, context.getGlobalState("subagentMaxConcurrency"))
-			return subagents.message(task, id, message)
+			return subagents.message(task, id, message, approval)
 		}
 		case "get_agent_status": {
 			const selected = z.object({ ids: ids.nullish() }).parse(input).ids

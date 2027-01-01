@@ -39,6 +39,8 @@ interface Run {
 	earlier?: string
 	unread?: boolean
 	approval?: ClineMessage
+	/** The approvals of the follow-up messages. */
+	followUps: ClineMessage[]
 	saving?: Promise<void>
 }
 
@@ -88,13 +90,19 @@ export class SubagentManager {
 		const approvals = new Set(messages)
 		const byId = new Map(messages.filter((m) => m.messageId).map((m) => [m.messageId, m]))
 		for (const [id, run] of this.runs) {
-			if (run.owner !== owner || !run.approval || approvals.has(run.approval)) continue
-			const retained = run.approval.messageId && byId.get(run.approval.messageId)
-			if (retained) {
-				run.approval = retained
+			if (run.owner !== owner || !run.approval) continue
+			const find = (message: ClineMessage) =>
+				approvals.has(message) ? message : message.messageId ? byId.get(message.messageId) : undefined
+			const retained = find(run.approval)
+			const followUps = run.followUps.map(find).filter((message) => message !== undefined)
+			if (retained) run.approval = retained
+			if (retained && followUps.length === run.followUps.length) {
+				run.followUps = followUps
 				continue
 			}
 			this.cancel(run)
+			// This result can come from a follow-up that is no longer in the chat.
+			if (retained) delete retained.subagentResult
 			this.runs.delete(id)
 			this.stepLog.get(owner)?.delete(id)
 		}
@@ -187,6 +195,7 @@ export class SubagentManager {
 			controller: new AbortController(),
 			worker,
 			inbox: [],
+			followUps: [],
 			approval,
 			snapshot: {
 				id,
@@ -204,7 +213,17 @@ export class SubagentManager {
 	}
 
 	/** Sends a follow-up. An active run reads it before its next request. A finished run starts again. */
-	message(owner: Owner, id: string, text: string) {
+	message(owner: Owner, id: string, text: string, approval?: ClineMessage) {
+		const run = this.messageTarget(owner, id)
+		if (run.snapshot.ended !== undefined) this.requeue(run, run.unread)
+		this.addStep(run, { kind: "message", text })
+		run.inbox.push(text)
+		if (approval) run.followUps.push(approval)
+		this.pump()
+		return { ...run.snapshot }
+	}
+
+	private messageTarget(owner: Owner, id: string) {
 		if (this.disposed || !this.enabled) throw new Error("Subagents are disabled.")
 		const run = this.runs.get(id)
 		if (!run || run.owner !== owner) {
@@ -212,13 +231,9 @@ export class SubagentManager {
 			throw new Error("This agent is no longer available. Start a new agent and include the earlier result.")
 		}
 		if (run.snapshot.state === "stopping") throw new Error("This agent is stopping. Wait for it, then try again.")
-		if (run.inbox.length >= MAX_MESSAGES)
+		if (run.snapshot.ended === undefined && run.inbox.length >= MAX_MESSAGES)
 			throw new Error("This agent has too many unread messages. Wait for its result first.")
-		if (run.snapshot.ended !== undefined) this.requeue(run, run.unread)
-		this.addStep(run, { kind: "message", text })
-		run.inbox.push(text)
-		this.pump()
-		return { ...run.snapshot }
+		return run
 	}
 
 	private requeue(run: Run, keepAnswer = false) {
@@ -250,8 +265,9 @@ export class SubagentManager {
 			.map(({ snapshot }) => snapshot)
 	}
 
-	title(owner: Owner, id: string) {
-		return this.select(owner, [id])[0].snapshot.title
+	/** Throws if the run cannot get a message, so that the user does not approve one that fails. */
+	messageTitle(owner: Owner, id: string) {
+		return this.messageTarget(owner, id).snapshot.title
 	}
 
 	// Call this when a result goes to the parent model.

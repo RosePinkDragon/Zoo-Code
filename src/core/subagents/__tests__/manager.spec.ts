@@ -125,6 +125,26 @@ describe("SubagentManager", () => {
 			manager.dispose()
 		})
 
+		it("drops a run when a rewind removes its follow-up", async () => {
+			const manager = setup(1)
+			const { worker, release } = echo()
+			const approval: ClineMessage = { type: "ask", ask: "tool", ts: 1, messageId: "spawn" }
+			const followUp: ClineMessage = { type: "ask", ask: "tool", ts: 2, messageId: "message" }
+			const id = manager.spawn(owner, "a", "work", worker, approval)
+			await release()
+			await wait(manager, id)
+			manager.message(owner, id, "fix it", followUp)
+			await release()
+			await wait(manager, id)
+			manager.restore(owner, [{ ...approval }, { ...followUp }], [])
+			expect(manager.messageTitle(owner, id)).toBe("work")
+			const kept = { ...approval }
+			manager.restore(owner, [kept], [])
+			expect(kept.subagentResult).toBeUndefined()
+			expect(() => manager.message(owner, id, "again")).toThrow("Unknown subagent ID")
+			manager.dispose()
+		})
+
 		it("waits for a free slot and limits the number of unread messages", async () => {
 			const manager = setup(1)
 			const { worker, release } = echo()
@@ -135,9 +155,12 @@ describe("SubagentManager", () => {
 			for (let i = 0; i < 8; i++) expect(manager.message(owner, id, "m").state).toBe("queued")
 			expect(() => manager.message(owner, id, "m")).toThrow("too many unread")
 			expect(worker).toHaveBeenCalledTimes(1)
+			manager.stop(id, owner)
+			expect(manager.message(owner, id, "after a stop").state).toBe("queued")
 			expect(() => manager.message({ taskId: "other" }, id, "m")).toThrow("Unknown subagent ID")
 			manager.release(owner)
 			expect(() => manager.message(owner, id, "m")).toThrow("no longer available")
+			expect(() => manager.messageTitle(owner, id)).toThrow("no longer available")
 			manager.dispose()
 		})
 	})

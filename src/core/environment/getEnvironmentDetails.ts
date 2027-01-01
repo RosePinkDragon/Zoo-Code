@@ -16,6 +16,7 @@ import { getGitStatus } from "../../utils/git"
 
 import { Task } from "../task/Task"
 import { subagents } from "../subagents/manager"
+import { isToolAllowedForMode } from "../tools/validateToolUse"
 import { formatReminderSection } from "./reminder"
 import { getFullModeDetails } from "./getFullModeDetails"
 
@@ -205,13 +206,6 @@ export async function getEnvironmentDetails(cline: Task, includeFileDetails: boo
 	// Add current mode and any mode-specific warnings.
 	const { customModes, customModePrompts, customInstructions: globalCustomInstructions, language } = state ?? {}
 
-	// The model can do other work while agents run, so tell it when a result is ready.
-	const unread = subagents.unread(cline)
-	if (unread.length) {
-		details += "\n\n# Finished Subagents\nYou have not read these results yet. Use wait_agent to read them."
-		for (const { id, title, state } of unread) details += `\n- ${id} ${JSON.stringify(title)} (${state})`
-	}
-
 	// Read the task-local mode, not the shared provider mode.
 	// A delegated child task may run in a different mode than its parent.
 	const currentMode = await cline.getTaskMode()
@@ -226,6 +220,22 @@ export async function getEnvironmentDetails(cline: Task, includeFileDetails: boo
 	details += `<slug>${currentMode}</slug>\n`
 	details += `<name>${modeDetails.name}</name>\n`
 	details += `<model>${modelId}</model>\n`
+
+	// The model can do other work while agents run, so tell it when a result is ready.
+	const canWait = isToolAllowedForMode(
+		"wait_agent",
+		currentMode,
+		customModes ?? [],
+		undefined,
+		undefined,
+		state?.experiments,
+	)
+	const unread = canWait ? subagents.unread(cline) : []
+	if (unread.length) {
+		details += "\n\n# Finished Subagents\nYou have not read these results yet. Use wait_agent to read them."
+		for (const { id, title, state } of unread)
+			details += `\n- ${id} ${JSON.stringify(title.replace(/[<>]/g, ""))} (${state})`
+	}
 
 	if (includeFileDetails) {
 		details += `\n\n# Current Workspace Directory (${cline.cwd.toPosix()}) Files\n`

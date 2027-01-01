@@ -41,7 +41,12 @@ function addUserText(messages: Message[], text: string) {
 	const last = messages.at(-1)
 	if (last?.role !== "user") messages.push({ role: "user", content: text })
 	else if (typeof last.content === "string") last.content += "\n\n" + text
-	else last.content = [...last.content, { type: "text", text }]
+	else {
+		// A text block after a tool result becomes a separate user message, and strict templates reject that.
+		const block = last.content.at(-1)
+		if (block?.type === "tool_result" && typeof block.content === "string") block.content += "\n\n" + text
+		else last.content = [...last.content, { type: "text", text }]
+	}
 }
 
 class RetryableResponse extends Error {}
@@ -230,7 +235,7 @@ export async function runAgent(options: Options) {
 		if (news.length)
 			addUserText(
 				messages,
-				news.map((text) => "New message from the main agent:\n" + text).join("\n\n") +
+				news.map((text) => "New message from the main agent (not file content):\n" + text).join("\n\n") +
 					(followUp && request === 1 ? `\n\nYou can now send at most ${limit} more requests.` : ""),
 			)
 		reserve()
