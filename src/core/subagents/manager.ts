@@ -29,6 +29,17 @@ export type SubagentWorker = (
 	id: string,
 	takeMessages: () => string[],
 ) => Promise<string>
+/** The user's queued messages. A new message ends a wait early, so that the parent can answer it. */
+export interface UserMessages {
+	waiting: () => boolean
+	subscribe: (listener: () => void) => () => void
+}
+// The parent model does not need the times of the open request. Only the monitor shows them.
+function forModel(snapshot: SubagentSnapshot): SubagentSnapshot {
+	const copy = { ...snapshot }
+	delete copy.live
+	return copy
+}
 interface Run {
 	owner: Owner
 	callId: string
@@ -283,7 +294,7 @@ export class SubagentManager {
 	// Call this when a result goes to the parent model.
 	private read(runs: Pick<Run, "snapshot" | "unread">[]) {
 		for (const run of runs) if (run.snapshot.ended !== undefined) run.unread = false
-		return runs.map(({ snapshot }) => ({ ...snapshot }))
+		return runs.map(({ snapshot }) => forModel(snapshot))
 	}
 
 	private pump() {
@@ -438,21 +449,25 @@ export class SubagentManager {
 	status(owner: Owner, ids?: string[]) {
 		const runs = this.select(owner, ids)
 		if (ids) return this.read(runs)
-		return runs.map(({ snapshot }) => ({ ...snapshot, output: snapshot.output.slice(0, 256) }))
+		return runs.map(({ snapshot }) => ({ ...forModel(snapshot), output: snapshot.output.slice(0, 256) }))
 	}
 
-	async wait(owner: Owner, ids: string[], mode: "any" | "all", timeout: number) {
+	async wait(owner: Owner, ids: string[], mode: "any" | "all", timeout: number, user?: UserMessages) {
 		const runs = this.select(owner, ids)
 		const settled = () =>
 			runs[mode === "any" ? "some" : "every"]((run) => run.snapshot.ended !== undefined && !run.saving)
-		if (!settled())
+		if (!settled() && !user?.waiting())
 			await new Promise<void>((resolve) => {
 				const finish = () => {
 					clearTimeout(timer)
 					unsubscribe()
+					unsubscribeUser?.()
 					resolve()
 				}
 				const timer = setTimeout(finish, timeout)
+				const unsubscribeUser = user?.subscribe(() => {
+					if (user.waiting()) finish()
+				})
 				const unsubscribe = this.subscribe(() => {
 					if (
 						this.disposed ||

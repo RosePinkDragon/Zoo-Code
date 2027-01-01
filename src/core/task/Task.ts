@@ -1234,6 +1234,19 @@ export class Task extends EventEmitter<TaskEvents> implements TaskLike {
 		this.pendingAction = pendingAction
 	}
 
+	public hasQueuedFeedback(): boolean {
+		return this.mayDrainQueuedMessageForAsk()
+	}
+
+	/** Takes the next queued message as feedback for a tool result. A message that cannot be saved stays queued. */
+	public async takeQueuedFeedback(): Promise<Pick<QueuedMessage, "text" | "images"> | undefined> {
+		if (this.abort || !this.hasQueuedFeedback()) return undefined
+		const message = this.messageQueueService.claimNextMessage()
+		if (!message) return undefined
+		const { id, text, images } = message
+		return (await this.persistQueuedFeedbackAndAcknowledge(id, text, images)) ? { text, images } : undefined
+	}
+
 	public async persistQueuedFeedbackAndAcknowledge(
 		messageId: string,
 		text?: string,

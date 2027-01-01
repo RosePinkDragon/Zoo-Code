@@ -104,7 +104,8 @@ export const agentDefinitions = [
 	tool(
 		"wait_agent",
 		"Wait for results when you have no independent work left. Check each agent's state before using its output. " +
-			"A timeout leaves agents active. If timedOut is true, wait again for unfinished IDs as needed.",
+			"A timeout leaves agents active. If timedOut is true, wait again for unfinished IDs as needed. " +
+			"A message from the user also ends the wait. Answer it before you wait again.",
 		{
 			ids: { ...ids, description: "Supply 1 to 8 IDs from spawn_agent." },
 			mode: {

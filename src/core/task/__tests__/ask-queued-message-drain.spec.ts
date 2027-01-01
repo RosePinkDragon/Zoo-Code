@@ -451,6 +451,30 @@ describe("Task.ask queued message drain", () => {
 		}
 	})
 
+	it("takes a queued message for a tool result once, and keeps it when the write fails", async () => {
+		vi.useFakeTimers()
+		try {
+			const task = await createTask()
+			const taskAccess = getQueueTaskTestAccess(task)
+			taskAccess.say = vi.fn().mockResolvedValue(undefined)
+			taskAccess.saveClineMessages = vi.fn().mockResolvedValue(false)
+			expect(await task.takeQueuedFeedback()).toBeUndefined()
+
+			task.messageQueueService.addMessage("status?")
+			const failed = task.takeQueuedFeedback()
+			await vi.runAllTimersAsync()
+			expect(await failed).toBeUndefined()
+			expect(task.hasQueuedFeedback()).toBe(true)
+
+			taskAccess.saveClineMessages = vi.fn().mockResolvedValue(true)
+			expect(await task.takeQueuedFeedback()).toEqual({ text: "status?", images: undefined })
+			expect(task.messageQueueService.isEmpty()).toBe(true)
+			expect(await task.takeQueuedFeedback()).toBeUndefined()
+		} finally {
+			vi.useRealTimers()
+		}
+	})
+
 	it("retries a failed feedback write without duplicating the history row", async () => {
 		vi.useFakeTimers()
 		try {

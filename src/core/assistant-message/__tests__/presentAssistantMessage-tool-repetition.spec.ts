@@ -255,6 +255,26 @@ describe("presentAssistantMessage - Tool Repetition Detection", () => {
 		},
 	)
 
+	it.each(["wait_agent", "get_agent_status"] as const)(
+		"gives a queued user message to the model with %s",
+		async (name) => {
+			const dispatch = vi.spyOn(agentDispatch, "dispatchSubagent").mockResolvedValueOnce([])
+			const pushToolResultToUserContent = vi.fn()
+			Object.assign(mockTask, {
+				takeQueuedFeedback: vi.fn().mockResolvedValueOnce({ text: "status?" }),
+				pushToolResultToUserContent,
+			})
+			startNextTurn([{ type: "tool_use", id: "poll", name, params: {}, nativeArgs: { ids: [] }, partial: false }])
+			await present()
+			expect(JSON.parse(pushToolResultToUserContent.mock.lastCall?.[0].content)).toEqual({
+				userMessage: "status?",
+				next: expect.stringContaining("First answer it in plain text"),
+				result: [],
+			})
+			dispatch.mockRestore()
+		},
+	)
+
 	it.each(["stop_agent", "spawn_agent"] as const)("blocks completion after %s dispatch fails", async (name) => {
 		const dispatch = vi.spyOn(agentDispatch, "dispatchSubagent").mockRejectedValueOnce(new Error("unavailable"))
 		try {

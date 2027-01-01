@@ -1125,7 +1125,25 @@ async function presentAssistantMessageBlock(cline: Task, policySnapshot: Request
 								approval,
 							)
 							cline.consecutiveMistakeCount = 0
-							pushToolResult(JSON.stringify(result))
+							// The agents keep running. Answer the user now, not after the last agent.
+							const feedback =
+								block.name === "wait_agent" || block.name === "get_agent_status"
+									? await cline.takeQueuedFeedback()
+									: undefined
+							pushToolResult(
+								feedback
+									? formatResponse.toolResult(
+											JSON.stringify({
+												userMessage: feedback.text,
+												next:
+													"The user sent userMessage just now. First answer it in plain text. " +
+													"If agents are still active and you need them, call wait_agent again in the same response.",
+												result,
+											}),
+											feedback.images,
+										)
+									: JSON.stringify(result),
+							)
 						} catch (error) {
 							cline.consecutiveMistakeCount++
 							cline.didToolFailInCurrentTurn = true

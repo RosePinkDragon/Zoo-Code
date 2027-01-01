@@ -9,6 +9,7 @@ import { onTestFinished } from "vitest"
 import { mkdtemp, realpath, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { MessageQueueService } from "../../message-queue/MessageQueueService"
 import type { ClineMessage } from "@roo-code/types"
 import { providerIdentifiers } from "@roo-code/types/provider-identifiers"
 import type { ApiHandler } from "../../../api"
@@ -38,7 +39,7 @@ function setup(apiProvider: string = providerIdentifiers.openai) {
 	build.mockReturnValue({ createMessage, dispose, getModel: () => ({ info: { inputPrice: 1, outputPrice: 2 } }) })
 	const budget = { reserveAgentRequest: vi.fn(), addAgentCost: vi.fn() }
 	// The double supplies the task identity, provider, read policy, message history and approval budget.
-	const task = {
+	const task: Task = {
 		taskId: "parent",
 		taskMode: "code",
 		cwd: process.cwd(),
@@ -47,6 +48,8 @@ function setup(apiProvider: string = providerIdentifiers.openai) {
 		autoApprovalHandler: budget,
 		clineMessages: [],
 		combineMessages: () => [],
+		messageQueueService: new MessageQueueService(),
+		hasQueuedFeedback: () => task.messageQueueService.hasUnclaimed(),
 		rooIgnoreController: { getInstructions: () => "", validateAccess: (path: string) => !path.endsWith("private") },
 	} as unknown as Task
 	onTestFinished(() => subagents.release(task))
@@ -255,6 +258,27 @@ describe("subagent tool dispatch", () => {
 			expect(JSON.stringify(last)).toContain("+second")
 			// The diff must not look like an instruction of the main agent.
 			expect(JSON.stringify(last)).toMatch(/Check again.*You review the changes of another agent.*\+second/)
+		})
+
+		it("ends a wait when the user sends a message, and keeps the agent running", async () => {
+			const { task, policy, createMessage } = await run([])
+			createMessage.mockImplementationOnce(async function* () {
+				await new Promise(() => {})
+				yield { type: "text", text: "never" }
+			})
+			const started = await dispatchSubagent(task, "spawn_agent", { message: "slow" }, "slow", policy)
+			if (!("id" in started)) throw new Error("Missing run ID")
+			const input = { ids: [started.id], timeout_ms: 120_000 }
+			const wait = () => dispatchSubagent(task, "wait_agent", input, "wait", policy)
+			const waiting = wait()
+			task.messageQueueService.addMessage("status?")
+			const expected = { timedOut: true, agents: [{ state: "running" }] }
+			expect(await waiting).toMatchObject(expected)
+			expect(task.messageQueueService.listenerCount("stateChanged")).toBe(0)
+			// A message that is already in the queue also ends the wait.
+			const again = await wait()
+			expect(again).toMatchObject(expected)
+			expect(JSON.stringify(again)).not.toContain('"live"')
 		})
 
 		it("starts a normal agent when a model makes up a review_id", async () => {

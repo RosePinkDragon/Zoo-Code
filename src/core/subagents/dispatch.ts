@@ -241,7 +241,13 @@ export async function dispatchSubagent(
 		}
 		case "wait_agent": {
 			const request = readInput(waitInput, input)
-			return subagents.wait(task, request.ids, request.mode ?? "all", request.timeout_ms ?? 30000)
+			return subagents.wait(task, request.ids, request.mode ?? "all", request.timeout_ms ?? 30000, {
+				waiting: () => task.hasQueuedFeedback(),
+				subscribe: (listener) => {
+					task.messageQueueService.on("stateChanged", listener)
+					return () => task.messageQueueService.off("stateChanged", listener)
+				},
+			})
 		}
 		case "spawn_agent": {
 			const { message, title, edit, review_id, note } = readStart(task, input)
