@@ -28,10 +28,14 @@ if (JSON.parse(originals.get(manifestPath)).name === LAB_NAME) {
 	process.exit(1)
 }
 
+// Counts from a fixed commit of this fork, so the number is also right in a clone without the full history.
+const NUMBERED_COMMIT = "fc6538d26bc752f8360b07e5a60916b040086c85"
+const NUMBERED_BUILD = 1703
 // Each commit gives a higher version, so VS Code installs the new build as an update and the user can recognize it.
-const commits = spawnSync("git", ["rev-list", "--count", "HEAD"], { cwd: root, encoding: "utf8" })
-const build = commits.status === 0 ? commits.stdout.trim() : ""
-if (!/^\d+$/.test(build)) {
+const commits = spawnSync("git", ["rev-list", "--count", `${NUMBERED_COMMIT}..HEAD`], { cwd: root, encoding: "utf8" })
+const count = commits.stdout?.trim()
+const build = String(NUMBERED_BUILD + Number(count))
+if (commits.status !== 0 || !/^\d+$/.test(count)) {
 	console.error("Git could not count the commits for the build number.")
 	process.exit(1)
 }
