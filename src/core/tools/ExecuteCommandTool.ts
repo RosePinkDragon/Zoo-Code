@@ -10,6 +10,8 @@ import { CommandExecutionStatus, DEFAULT_TERMINAL_OUTPUT_PREVIEW_SIZE, Persisted
 import { TelemetryService } from "@roo-code/telemetry"
 
 import { buildAutoDenyReason, checkAutoApproval } from "../auto-approval"
+import { reviewCommand } from "../auto-approval/commandReviewer"
+import type { CommandReview } from "../../shared/command-review"
 import { BLANKET_DENY_AUTO_DENY_KINDS, isBlanketDenyEngaged, Task } from "../task/Task"
 import type { ClineProvider } from "../webview/ClineProvider"
 
@@ -228,19 +230,33 @@ export class ExecuteCommandTool extends BaseTool<"execute_command"> {
 			// reason delivered to the model (blanket mode), or presented as Zoo's
 			// normal command prompt, with isProtected forcing the user to explicitly
 			// choose whether to execute it.
+			const commandReview =
+				provider && providerState && dcgDecision?.decision !== "deny"
+					? await this.reviewIfNeeded(
+							task,
+							provider,
+							providerState,
+							canonicalCommand,
+							workingDirectory,
+							dcgDecision,
+						)
+					: undefined
 			let didApprove: boolean
 			if (dcgDecision === undefined) {
 				didApprove = await askApproval("command", canonicalCommand, undefined, false, {
+					commandReview,
 					commandCwd: workingDirectory,
 				})
 			} else if (dcgDecision.decision === "allow") {
 				didApprove = await askApproval("command", canonicalCommand, undefined, false, {
 					dcgDecision,
+					commandReview,
 					commandCwd: workingDirectory,
 				})
 			} else if (blanketAutoDeny) {
 				didApprove = await askApproval("command", canonicalCommand, undefined, false, {
 					dcgDecision,
+					commandReview,
 					commandCwd: workingDirectory,
 				})
 			} else {
@@ -288,6 +304,7 @@ export class ExecuteCommandTool extends BaseTool<"execute_command"> {
 					text: canonicalCommand,
 					isProtected: false,
 					dcgDecision,
+					commandReview,
 				})
 				if (recheck.decision === "deny") {
 					const detail = recheck.autoDeny
@@ -411,7 +428,51 @@ export class ExecuteCommandTool extends BaseTool<"execute_command"> {
 		}
 	}
 
+	/** Runs the command reviewer when it is on and the command lists leave the command to the user. */
+	private async reviewIfNeeded(
+		task: Task,
+		provider: ClineProvider,
+		state: Awaited<ReturnType<ClineProvider["getState"]>>,
+		command: string,
+		cwd: string,
+		dcgDecision?: DcgDecision,
+	): Promise<CommandReview | undefined> {
+		if (!state.commandReviewerEnabled || !state.autoApprovalEnabled || !state.alwaysAllowExecute) return undefined
+		const policy = await checkAutoApproval({ state, cwd, ask: "command", text: command, dcgDecision })
+		const isUnsettled =
+			policy.decision === "ask" || (policy.decision === "deny" && policy.autoDeny?.kind === "not_allowlisted")
+		if (!isUnsettled) return undefined
+
+		const followUps = task.clineMessages.filter(({ say }) => say === "user_feedback")
+		const review = await reviewCommand({
+			command,
+			cwd,
+			workspaceRoot: task.cwd,
+			request: [task.metadata.task ?? task.clineMessages[0]?.text, followUps[followUps.length - 1]?.text]
+				.filter(Boolean)
+				.join("\n\n"),
+			getApiConfiguration: async () => {
+				const id = state.commandReviewerApiConfigId
+				if (!id) return task.apiConfiguration
+				const { name: _, ...settings } = await provider.providerSettingsManager.getProfile({ id })
+				return settings
+			},
+		})
+		await task.say(
+			"text",
+			t(`tools:executeCommand.reviewer.${review.decision === "allow" ? "safe" : "ask"}`, {
+				reason: review.reason.charAt(0).toUpperCase() + review.reason.slice(1),
+				interpolation: { escapeValue: false },
+			}),
+		)
+		return review
+	}
+
 	override async handlePartial(task: Task, block: ToolUse<"execute_command">): Promise<void> {
+		// The reviewer posts its answer before the final prompt, which would leave this
+		// partial prompt behind as an empty row.
+		const provider = await task.providerRef?.deref()
+		if (provider?.contextProxy?.getValue("commandReviewerEnabled") === true) return
 		const command = block.params.command
 		await task.ask("command", command ?? "", block.partial).catch(() => {})
 	}

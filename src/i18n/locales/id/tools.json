@@ -14,6 +14,10 @@
 			"blockedWithReason": "Destructive Command Guard memblokir perintah ini. Pesan dari DCG: {{reason}}",
 			"blockedWithRule": "Destructive Command Guard memblokir perintah ini. (Aturan: {{ruleId}})",
 			"blockedWithReasonAndRule": "Destructive Command Guard memblokir perintah ini. Pesan dari DCG: {{reason}} (Aturan: {{ruleId}})"
+		},
+		"reviewer": {
+			"safe": "Pemeriksaan perintah: aman. {{reason}}",
+			"ask": "Pemeriksaan perintah: perlu persetujuan Anda. {{reason}}"
 		}
 	},
 	"searchFiles": {

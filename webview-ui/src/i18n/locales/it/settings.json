@@ -341,7 +341,13 @@
 			"deniedCommandsDescription": "Prefissi di comandi che verranno automaticamente negati senza richiedere approvazione. In caso di conflitti con comandi consentiti, la corrispondenza del prefisso più lungo ha la precedenza. Aggiungi * per negare tutti i comandi.",
 			"commandPlaceholder": "Inserisci prefisso comando (es. 'git ')",
 			"deniedCommandPlaceholder": "Inserisci prefisso comando da negare (es. 'rm -rf')",
-			"addButton": "Aggiungi"
+			"addButton": "Aggiungi",
+			"reviewer": {
+				"label": "Consenti a un modello di approvare i comandi sicuri",
+				"description": "Per i comandi non decisi dalle tue liste, un modello stabilisce se sono sicuri. I comandi sicuri che restano nello spazio di lavoro vengono eseguiti automaticamente. Quelli che ne escono, usano la rete o inviano codice chiedono sempre a te. Uno script del progetto può fare più di quanto indica il nome.",
+				"model": "Modello per il controllo dei comandi",
+				"currentModel": "Stesso modello dell’attività"
+			}
 		},
 		"apiRequestLimit": {
 			"title": "Richieste massime",

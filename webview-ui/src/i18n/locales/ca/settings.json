@@ -341,7 +341,13 @@
 			"deniedCommandsDescription": "Prefixos de comandes que es rebutjaran automàticament sense requerir aprovació. En cas de conflicte amb comandes permeses, la coincidència de prefix més llarga té prioritat. Afegeix * per denegar totes les comandes.",
 			"commandPlaceholder": "Introduïu prefix de comanda (ex. 'git ')",
 			"deniedCommandPlaceholder": "Introduïu prefix de comanda a denegar (ex. 'rm -rf')",
-			"addButton": "Afegir"
+			"addButton": "Afegir",
+			"reviewer": {
+				"label": "Permet que un model aprovi ordres segures",
+				"description": "Per a les ordres que les teves llistes no resolen, un model decideix si són segures. Les ordres segures que es queden a l’espai de treball s’executen automàticament. Les que en surten, usen la xarxa o pugen codi sempre et pregunten. Un script del projecte pot fer més del que indica el seu nom.",
+				"model": "Model per comprovar ordres",
+				"currentModel": "El mateix model que la tasca"
+			}
 		},
 		"apiRequestLimit": {
 			"title": "Màximes Sol·licituds",

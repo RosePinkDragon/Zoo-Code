@@ -341,7 +341,13 @@
 			"deniedCommandsDescription": "Préfixes de commandes qui seront automatiquement refusés sans demander d'approbation. En cas de conflit avec les commandes autorisées, la correspondance de préfixe la plus longue prend la priorité. Ajoutez * pour refuser toutes les commandes.",
 			"commandPlaceholder": "Entrez le préfixe de commande (ex. 'git ')",
 			"deniedCommandPlaceholder": "Entrez le préfixe de commande à refuser (ex. 'rm -rf')",
-			"addButton": "Ajouter"
+			"addButton": "Ajouter",
+			"reviewer": {
+				"label": "Laisser un modèle approuver les commandes sûres",
+				"description": "Pour les commandes que vos listes ne règlent pas, un modèle décide si elles sont sûres. Les commandes sûres qui restent dans l'espace de travail s'exécutent automatiquement. Celles qui en sortent, utilisent le réseau ou poussent du code vous demandent toujours. Un script du projet peut faire plus que son nom ne l'indique.",
+				"model": "Modèle pour vérifier les commandes",
+				"currentModel": "Même modèle que la tâche"
+			}
 		},
 		"apiRequestLimit": {
 			"title": "Requêtes maximales",

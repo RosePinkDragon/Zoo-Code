@@ -349,6 +349,8 @@ const SettingsView = forwardRef<SettingsViewRef, SettingsViewProps>(({ onDone, t
 		alwaysAllowExecute,
 		destructiveCommandGuardEnabled,
 		alwaysDenyUnapprovedCommands,
+		commandReviewerEnabled,
+		commandReviewerApiConfigId,
 		alwaysAllowMcp,
 		alwaysAllowModeSwitch,
 		alwaysAllowSubtasks,
@@ -744,6 +746,8 @@ const SettingsView = forwardRef<SettingsViewRef, SettingsViewProps>(({ onDone, t
 					alwaysAllowExecute: alwaysAllowExecute ?? undefined,
 					destructiveCommandGuardEnabled: destructiveCommandGuardEnabled ?? false,
 					alwaysDenyUnapprovedCommands: alwaysDenyUnapprovedCommands ?? false,
+					commandReviewerEnabled: commandReviewerEnabled ?? false,
+					commandReviewerApiConfigId: commandReviewerApiConfigId ?? "",
 					alwaysAllowMcp,
 					alwaysAllowModeSwitch,
 					allowedCommands: allowedCommands ?? [],
@@ -1357,6 +1361,9 @@ const SettingsView = forwardRef<SettingsViewRef, SettingsViewProps>(({ onDone, t
 								alwaysAllowExecute={alwaysAllowExecute}
 								destructiveCommandGuardEnabled={destructiveCommandGuardEnabled}
 								alwaysDenyUnapprovedCommands={alwaysDenyUnapprovedCommands}
+								commandReviewerEnabled={commandReviewerEnabled}
+								commandReviewerApiConfigId={commandReviewerApiConfigId}
+								listApiConfigMeta={listApiConfigMeta}
 								alwaysAllowFollowupQuestions={alwaysAllowFollowupQuestions}
 								followupAutoApproveTimeoutMs={followupAutoApproveTimeoutMs}
 								allowedCommands={allowedCommands}

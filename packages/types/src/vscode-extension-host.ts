@@ -335,6 +335,8 @@ export type ExtensionState = Pick<
 	| "alwaysAllowExecute"
 	| "destructiveCommandGuardEnabled"
 	| "alwaysDenyUnapprovedCommands"
+	| "commandReviewerEnabled"
+	| "commandReviewerApiConfigId"
 	| "followupAutoApproveTimeoutMs"
 	| "allowedCommands"
 	| "deniedCommands"

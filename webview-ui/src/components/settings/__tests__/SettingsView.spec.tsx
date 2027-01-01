@@ -1372,6 +1372,35 @@ describe("SettingsView - Blanket Auto-Deny", () => {
 	// AGENTS.md "Persisted Setting Checklist" for the blanket auto-deny
 	// toggle: UI binding buffers in cachedState, and only Save persists the
 	// value to the extension host.
+	it("saves the command reviewer and keeps the command lists visible beside the guard", () => {
+		const { activateTab, getSettingsContent } = renderSettingsView()
+		activateTab("autoApprove")
+		const content = getSettingsContent()
+		fireEvent.click(within(content).getByTestId("always-allow-execute-toggle"))
+		fireEvent.click(within(content).getByTestId("destructive-command-guard-checkbox"))
+		expect(within(content).queryByTestId("allowed-commands-heading")).not.toBeInTheDocument()
+		expect(
+			within(content).queryByText("settings:autoApprove.execute.reviewer.currentModel"),
+		).not.toBeInTheDocument()
+
+		fireEvent.click(within(content).getByTestId("command-reviewer-checkbox"))
+		expect(within(content).getByTestId("allowed-commands-heading")).toBeInTheDocument()
+		expect(within(content).getByText("settings:autoApprove.execute.reviewer.currentModel")).toBeInTheDocument()
+
+		// The Select mock picks "test-change" when its button, which shows the current value, is clicked.
+		fireEvent.click(within(content).getByRole("button", { name: "-" }))
+		fireEvent.click(screen.getByTestId("save-button"))
+		expect(vscode.postMessage).toHaveBeenCalledWith(
+			expect.objectContaining({
+				type: "updateSettings",
+				updatedSettings: expect.objectContaining({
+					commandReviewerEnabled: true,
+					commandReviewerApiConfigId: "test-change",
+				}),
+			}),
+		)
+	})
+
 	it("saves the blanket auto-deny toggle when clicking Save", () => {
 		const { activateTab, getSettingsContent } = renderSettingsView()
 

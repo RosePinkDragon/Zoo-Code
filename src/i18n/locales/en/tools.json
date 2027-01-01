@@ -14,6 +14,10 @@
 			"blockedWithReason": "Destructive Command Guard blocked this command. Message from DCG: {{reason}}",
 			"blockedWithRule": "Destructive Command Guard blocked this command. (Rule: {{ruleId}})",
 			"blockedWithReasonAndRule": "Destructive Command Guard blocked this command. Message from DCG: {{reason}} (Rule: {{ruleId}})"
+		},
+		"reviewer": {
+			"safe": "Command check: safe. {{reason}}",
+			"ask": "Command check: needs your approval. {{reason}}"
 		}
 	},
 	"generateImage": {

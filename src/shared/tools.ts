@@ -2,6 +2,7 @@ import type { Anthropic } from "@anthropic-ai/sdk"
 
 import type { ClineAsk, ToolProgressStatus, ToolGroup, ToolName, GenerateImageParams } from "@roo-code/types"
 
+import type { CommandReview } from "./command-review"
 import type { DcgDecision } from "../services/destructive-command-guard/runner"
 
 export type ToolResponse = string | Array<Anthropic.TextBlockParam | Anthropic.ImageBlockParam>
@@ -37,6 +38,8 @@ export type AutoApprovalContext = {
 	 * produce a verdict — they surface as a retryable tool error beforehand.
 	 */
 	dcgDecision?: DcgDecision
+	/** The command reviewer's answer for this command and directory (`execute_command` only). */
+	commandReview?: CommandReview
 	/**
 	 * The directory that the command actually runs in (`execute_command` only).
 	 * Command lists judge this directory, so a command in another workspace folder

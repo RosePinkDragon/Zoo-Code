@@ -1,3 +1,4 @@
+import type { CommandReview } from "../../shared/command-review"
 import {
 	firstUsableSuggestion,
 	type ClineAsk,
@@ -62,6 +63,7 @@ export type AutoApprovalStateOptions =
 	| "globalAllowedCommands" // Raw global layer feeding the per-folder command-list composition.
 	| "globalDeniedCommands"
 	| "destructiveCommandGuardEnabled"
+	| "commandReviewerEnabled" // For `alwaysAllowExecute`.
 	| "alwaysDenyUnapprovedCommands" // For `alwaysAllowExecute` (blanket auto-deny).
 
 /**
@@ -311,6 +313,7 @@ export async function checkAutoApproval({
 	text,
 	isProtected,
 	dcgDecision,
+	commandReview,
 	fileTargets,
 	currentMode,
 }: {
@@ -337,6 +340,8 @@ export async function checkAutoApproval({
 	 * error before this check, so a verdict here is authoritative.
 	 */
 	dcgDecision?: DcgDecision
+	/** See `AutoApprovalContext.commandReview`. */
+	commandReview?: CommandReview
 	/** See `AutoApprovalContext.fileTargets`. */
 	fileTargets?: readonly ApprovalFileTarget[]
 	/**
@@ -457,8 +462,9 @@ export async function checkAutoApproval({
 				}
 
 				// The guard returned an explicit allow verdict: DCG is the
-				// authoritative policy — approve.
-				return { decision: "approve" }
+				// authoritative policy — approve. With the command reviewer on, the
+				// guard only blocks: the lists and the reviewer below decide the rest.
+				if (state.commandReviewerEnabled !== true) return { decision: "approve" }
 			}
 
 			// The pair on `state` follows the window's first folder, so enforcement
@@ -520,6 +526,16 @@ export async function checkAutoApproval({
 						}
 					: { decision: "ask" }
 			} else {
+				// A review counts only for the exact command and directory it judged.
+				if (
+					state.commandReviewerEnabled === true &&
+					commandReview?.decision === "allow" &&
+					commandReview.command === text &&
+					commandReview.cwd === cwd
+				) {
+					return { decision: "approve" }
+				}
+
 				// ask_user: with the blanket setting on, unapproved commands are
 				// auto-denied instead of interrupting a hands-free session.
 				if (!blanketDeny) {

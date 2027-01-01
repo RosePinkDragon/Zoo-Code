@@ -342,7 +342,13 @@
 			"deniedCommandsDescription": "Prefiksy poleceń, które będą automatycznie odrzucane bez pytania o zatwierdzenie. W przypadku konfliktów z dozwolonymi poleceniami, najdłuższe dopasowanie prefiksu ma pierwszeństwo. Dodaj * aby odrzucić wszystkie polecenia.",
 			"commandPlaceholder": "Wprowadź prefiks polecenia (np. 'git ')",
 			"deniedCommandPlaceholder": "Wprowadź prefiks polecenia do odrzucenia (np. 'rm -rf')",
-			"addButton": "Dodaj"
+			"addButton": "Dodaj",
+			"reviewer": {
+				"label": "Pozwól modelowi zatwierdzać bezpieczne polecenia",
+				"description": "Gdy listy nie rozstrzygają o poleceniu, model ocenia, czy jest bezpieczne. Bezpieczne polecenia w obszarze roboczym uruchamiają się automatycznie. Polecenia, które wychodzą poza obszar roboczy, używają sieci lub wypychają kod, zawsze pytają Ciebie. Skrypt projektu może robić więcej, niż wskazuje jego nazwa.",
+				"model": "Model do sprawdzania poleceń",
+				"currentModel": "Ten sam model co w zadaniu"
+			}
 		},
 		"apiRequestLimit": {
 			"title": "Maksymalna liczba żądań",

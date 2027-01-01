@@ -192,6 +192,14 @@ export const globalSettingsSchema = z.object({
 	 * @default false
 	 */
 	alwaysDenyUnapprovedCommands: z.boolean().optional(),
+	/**
+	 * When true (and command auto-approval is on), a model reviews each command that the
+	 * command lists do not settle. Only a clear "safe" runs without the user.
+	 * @default false
+	 */
+	commandReviewerEnabled: z.boolean().optional(),
+	/** The configuration profile for the command reviewer. Empty means the task's own model. */
+	commandReviewerApiConfigId: z.string().optional(),
 	alwaysAllowFollowupQuestions: z.boolean().optional(),
 	followupAutoApproveTimeoutMs: z.number().optional(),
 	allowedCommands: z.array(z.string()).optional(),

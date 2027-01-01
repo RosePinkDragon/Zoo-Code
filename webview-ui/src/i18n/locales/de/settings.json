@@ -340,7 +340,13 @@
 			"deniedCommandsDescription": "Befehlspräfixe, die automatisch verweigert werden, ohne nach Genehmigung zu fragen. Bei Konflikten mit erlaubten Befehlen hat die längste Präfix-Übereinstimmung Vorrang. Fügen Sie * hinzu, um alle Befehle zu verweigern.",
 			"commandPlaceholder": "Befehlspräfix eingeben (z.B. 'git ')",
 			"deniedCommandPlaceholder": "Befehlspräfix zum Verweigern eingeben (z.B. 'rm -rf')",
-			"addButton": "Hinzufügen"
+			"addButton": "Hinzufügen",
+			"reviewer": {
+				"label": "Ein Modell sichere Befehle genehmigen lassen",
+				"description": "Bei Befehlen, die deine Listen nicht regeln, entscheidet ein Modell, ob sie sicher sind. Sichere Befehle im Arbeitsbereich laufen automatisch. Befehle, die den Arbeitsbereich verlassen, das Netzwerk nutzen oder Code pushen, fragen dich immer. Ein Projektskript kann mehr tun, als sein Name zeigt.",
+				"model": "Modell für Befehlsprüfungen",
+				"currentModel": "Gleiches Modell wie die Aufgabe"
+			}
 		},
 		"apiRequestLimit": {
 			"title": "Maximale Anfragen",

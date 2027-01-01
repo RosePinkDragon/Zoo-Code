@@ -1,6 +1,6 @@
 // npx vitest run src/core/tools/__tests__/executeCommandTool.spec.ts
 
-import type { ToolUsage } from "@roo-code/types"
+import { providerIdentifiers, type ToolUsage } from "@roo-code/types"
 import fs from "fs/promises"
 import { constants as fsConstants, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, type Stats } from "fs"
 import * as os from "os"
@@ -73,6 +73,9 @@ vitest.mock("../../../services/destructive-command-guard", () => ({
 	runDcg: mockRunDcg,
 	ensureDcgInstalled: mockEnsureDcgInstalled,
 }))
+
+const mockReviewCommand = vitest.hoisted(() => vitest.fn())
+vitest.mock("../../auto-approval/commandReviewer", () => ({ reviewCommand: mockReviewCommand }))
 
 // Import the module
 import * as executeCommandModule from "../ExecuteCommandTool"
@@ -299,6 +302,84 @@ describe("executeCommandTool", () => {
 	// by its own folder while the process starts in the target. The tool
 	// canonicalizes the working directory before any approval decision, so every
 	// consumer (ask, DCG, re-check, spawn) sees the physical directory.
+	describe("Command reviewer", () => {
+		const profile = { name: "small", apiProvider: providerIdentifiers.openai }
+		const review = { command: "npm test", cwd: "/test/workspace", decision: "allow", reason: "Runs tests." }
+
+		const runWith = async (settings: object, guard?: "allow" | "deny") => {
+			const policy = vitest
+				.spyOn(autoApprovalModule, "checkAutoApproval")
+				.mockImplementation(realCheckAutoApproval)
+			mockReviewCommand.mockResolvedValue(review)
+			const provider = await mockCline.providerRef.deref()
+			provider.context = { globalStorageUri: { fsPath: "/test/storage" } }
+			provider.contextProxy.getValue.mockReturnValue(guard !== undefined)
+			provider.providerSettingsManager = { getProfile: vitest.fn().mockResolvedValue(profile) }
+			provider.getState.mockResolvedValue({
+				autoApprovalEnabled: true,
+				alwaysAllowExecute: true,
+				commandReviewerEnabled: true,
+				destructiveCommandGuardEnabled: guard !== undefined,
+				...settings,
+			})
+			if (guard) mockRunDcg.mockResolvedValue({ decision: guard })
+			mockCline.metadata = { task: "Run the tests" }
+			mockCline.apiConfiguration = { apiProvider: providerIdentifiers.ollama }
+			mockCline.clineMessages = [{ say: "user_feedback", text: "Only unit tests" }]
+			mockToolUse.params.command = "npm test"
+			mockToolUse.nativeArgs = { command: "npm test" }
+			await executeCommandTool.handle(mockCline as unknown as Task, mockToolUse as ToolUse<"execute_command">, {
+				askApproval: mockAskApproval as unknown as AskApproval,
+				handleError: mockHandleError as unknown as HandleError,
+				pushToolResult: mockPushToolResult as unknown as PushToolResult,
+				toolCallId: "call_1",
+			})
+			policy.mockRestore()
+			return provider
+		}
+
+		it("passes the review to the approval and uses the chosen profile", async () => {
+			const provider = await runWith({ commandReviewerApiConfigId: "p1" })
+			const request = mockReviewCommand.mock.calls[0][0]
+			expect(request).toMatchObject({
+				command: "npm test",
+				workspaceRoot: "/test/workspace",
+				request: "Run the tests\n\nOnly unit tests",
+			})
+			expect(await request.getApiConfiguration()).toEqual({ apiProvider: providerIdentifiers.openai })
+			expect(provider.providerSettingsManager.getProfile).toHaveBeenCalledWith({ id: "p1" })
+			expect(mockAskApproval.mock.calls[0][4]).toMatchObject({ commandReview: review })
+		})
+
+		it.each([
+			[true, 0],
+			[false, 1],
+		])("shows the streaming prompt only without the reviewer (on: %s)", async (enabled, prompts) => {
+			const provider = await mockCline.providerRef.deref()
+			provider.contextProxy.getValue.mockReturnValue(enabled)
+			await executeCommandTool.handlePartial(mockCline as unknown as Task, mockToolUse)
+			expect(mockCline.ask).toHaveBeenCalledTimes(prompts)
+		})
+
+		it("uses the model of the task when no profile is chosen", async () => {
+			await runWith({})
+			expect(await mockReviewCommand.mock.calls[0][0].getApiConfiguration()).toEqual({
+				apiProvider: providerIdentifiers.ollama,
+			})
+		})
+
+		it.each([
+			["the setting is off", { commandReviewerEnabled: false }, undefined],
+			["auto-approval is off", { autoApprovalEnabled: false }, undefined],
+			["the allow list settles it", { allowedCommands: ["npm test"] }, undefined],
+			["the deny list settles it", { deniedCommands: ["npm test"] }, undefined],
+			["the guard blocks it", {}, "deny" as const],
+		])("does not call the model when %s", async (_, settings, guard) => {
+			await runWith(settings, guard)
+			expect(mockReviewCommand).not.toHaveBeenCalled()
+		})
+	})
+
 	describe("Working directory canonicalization", () => {
 		it("forwards the physical directory behind a symlinked custom cwd to the approval ask", async () => {
 			mockToolUse.params.command = "echo test"

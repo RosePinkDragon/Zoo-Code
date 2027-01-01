@@ -14,6 +14,10 @@
 			"blockedWithReason": "Destructive Command Guard가 이 명령어를 차단했습니다. DCG 메시지: {{reason}}",
 			"blockedWithRule": "Destructive Command Guard가 이 명령어를 차단했습니다. (규칙: {{ruleId}})",
 			"blockedWithReasonAndRule": "Destructive Command Guard가 이 명령어를 차단했습니다. DCG 메시지: {{reason}} (규칙: {{ruleId}})"
+		},
+		"reviewer": {
+			"safe": "명령 확인: 안전합니다. {{reason}}",
+			"ask": "명령 확인: 승인이 필요합니다. {{reason}}"
 		}
 	},
 	"generateImage": {

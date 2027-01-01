@@ -412,7 +412,13 @@
 			"deniedCommandsDescription": "Command prefixes that will be automatically denied without asking for approval. In case of conflicts with allowed commands, the longest prefix match takes precedence. Add * to deny all commands.",
 			"commandPlaceholder": "Enter command prefix (e.g., 'git ')",
 			"deniedCommandPlaceholder": "Enter command prefix to deny (e.g., 'rm -rf')",
-			"addButton": "Add"
+			"addButton": "Add",
+			"reviewer": {
+				"label": "Let a model approve safe commands",
+				"description": "For commands that your lists do not settle, a model decides if the command is safe. Safe commands that stay in the workspace run automatically. Commands that leave the workspace, use the network or push code always ask you. A project script can still do more than its name shows.",
+				"model": "Model for command checks",
+				"currentModel": "Same model as the task"
+			}
 		},
 		"apiRequestLimit": {
 			"title": "Max Count",

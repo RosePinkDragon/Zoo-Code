@@ -14,6 +14,10 @@
 			"blockedWithReason": "Destructive Command Guard zablokował to polecenie. Komunikat od DCG: {{reason}}",
 			"blockedWithRule": "Destructive Command Guard zablokował to polecenie. (Reguła: {{ruleId}})",
 			"blockedWithReasonAndRule": "Destructive Command Guard zablokował to polecenie. Komunikat od DCG: {{reason}} (Reguła: {{ruleId}})"
+		},
+		"reviewer": {
+			"safe": "Sprawdzenie polecenia: bezpieczne. {{reason}}",
+			"ask": "Sprawdzenie polecenia: wymaga Twojej zgody. {{reason}}"
 		}
 	},
 	"generateImage": {

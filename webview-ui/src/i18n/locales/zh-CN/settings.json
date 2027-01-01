@@ -339,7 +339,13 @@
 			"deniedCommandsDescription": "将自动拒绝的命令前缀，无需用户批准。与允许命令冲突时，最长前缀匹配优先。添加 * 拒绝所有命令。",
 			"commandPlaceholder": "输入命令前缀（例如 'git '）",
 			"deniedCommandPlaceholder": "输入要拒绝的命令前缀（例如 'rm -rf'）",
-			"addButton": "添加"
+			"addButton": "添加",
+			"reviewer": {
+				"label": "让模型批准安全命令",
+				"description": "对于列表未能决定的命令，由模型判断是否安全。工作区内的安全命令会自动运行。离开工作区、使用网络或推送代码的命令始终会询问你。项目脚本实际执行的内容可能比名称显示的更多。",
+				"model": "命令检查模型",
+				"currentModel": "与任务相同的模型"
+			}
 		},
 		"apiRequestLimit": {
 			"title": "最大请求数",

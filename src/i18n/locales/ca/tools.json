@@ -14,6 +14,10 @@
 			"blockedWithReason": "Destructive Command Guard ha bloquejat aquesta ordre. Missatge de DCG: {{reason}}",
 			"blockedWithRule": "Destructive Command Guard ha bloquejat aquesta ordre. (Regla: {{ruleId}})",
 			"blockedWithReasonAndRule": "Destructive Command Guard ha bloquejat aquesta ordre. Missatge de DCG: {{reason}} (Regla: {{ruleId}})"
+		},
+		"reviewer": {
+			"safe": "Comprovació de l’ordre: segura. {{reason}}",
+			"ask": "Comprovació de l’ordre: cal la teva aprovació. {{reason}}"
 		}
 	},
 	"generateImage": {

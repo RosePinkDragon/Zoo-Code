@@ -341,7 +341,13 @@
 			"deniedCommandsDescription": "Prefijos de comandos que serán automáticamente denegados sin pedir aprobación. En caso de conflictos con comandos permitidos, la coincidencia de prefijo más larga tiene prioridad. Añade * para denegar todos los comandos.",
 			"commandPlaceholder": "Ingrese prefijo de comando (ej. 'git ')",
 			"deniedCommandPlaceholder": "Ingrese prefijo de comando a denegar (ej. 'rm -rf')",
-			"addButton": "Añadir"
+			"addButton": "Añadir",
+			"reviewer": {
+				"label": "Permitir que un modelo apruebe comandos seguros",
+				"description": "Para los comandos que tus listas no resuelven, un modelo decide si son seguros. Los comandos seguros dentro del espacio de trabajo se ejecutan automáticamente. Los que salen de él, usan la red o suben código siempre te preguntan. Un script del proyecto puede hacer más de lo que indica su nombre.",
+				"model": "Modelo para revisar comandos",
+				"currentModel": "El mismo modelo que la tarea"
+			}
 		},
 		"apiRequestLimit": {
 			"title": "Solicitudes máximas",

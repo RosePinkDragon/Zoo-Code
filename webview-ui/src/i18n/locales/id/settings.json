@@ -339,7 +339,13 @@
 			"deniedCommandsDescription": "Prefix perintah yang akan ditolak secara otomatis tanpa memerlukan persetujuan. Dalam kasus konflik dengan perintah yang diizinkan, pencocokan prefix terpanjang diprioritaskan. Tambahkan * untuk menolak semua perintah.",
 			"commandPlaceholder": "Masukkan prefix perintah (misalnya, 'git ')",
 			"deniedCommandPlaceholder": "Masukkan prefix perintah untuk ditolak (misalnya, 'rm -rf')",
-			"addButton": "Tambah"
+			"addButton": "Tambah",
+			"reviewer": {
+				"label": "Izinkan model menyetujui perintah yang aman",
+				"description": "Untuk perintah yang tidak diputuskan oleh daftar Anda, model menentukan apakah perintah itu aman. Perintah aman yang tetap di ruang kerja berjalan otomatis. Perintah yang keluar dari ruang kerja, memakai jaringan, atau melakukan push kode selalu bertanya kepada Anda. Skrip proyek dapat melakukan lebih dari yang ditunjukkan namanya.",
+				"model": "Model untuk pemeriksaan perintah",
+				"currentModel": "Model yang sama dengan tugas"
+			}
 		},
 		"apiRequestLimit": {
 			"title": "Permintaan Maks",

@@ -340,7 +340,13 @@
 			"deniedCommandsDescription": "Commando-prefixen die automatisch worden geweigerd zonder om goedkeuring te vragen. Bij conflicten met toegestane commando's heeft de langste prefixovereenkomst voorrang. Voeg * toe om alle commando's te weigeren.",
 			"commandPlaceholder": "Voer commando-prefix in (bijv. 'git ')",
 			"deniedCommandPlaceholder": "Voer te weigeren commando-prefix in (bijv. 'rm -rf')",
-			"addButton": "Toevoegen"
+			"addButton": "Toevoegen",
+			"reviewer": {
+				"label": "Laat een model veilige opdrachten goedkeuren",
+				"description": "Voor opdrachten die je lijsten niet regelen, bepaalt een model of ze veilig zijn. Veilige opdrachten binnen de werkruimte worden automatisch uitgevoerd. Opdrachten die de werkruimte verlaten, het netwerk gebruiken of code pushen vragen het altijd aan jou. Een projectscript kan meer doen dan de naam laat zien.",
+				"model": "Model voor opdrachtcontrole",
+				"currentModel": "Zelfde model als de taak"
+			}
 		},
 		"apiRequestLimit": {
 			"title": "Maximale verzoeken",

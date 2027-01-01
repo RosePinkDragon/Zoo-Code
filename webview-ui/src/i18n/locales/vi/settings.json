@@ -339,7 +339,13 @@
 			"deniedCommandsDescription": "Tiền tố lệnh sẽ được tự động từ chối mà không yêu cầu phê duyệt. Trong trường hợp xung đột với lệnh được phép, khớp tiền tố dài nhất sẽ được ưu tiên. Thêm * để từ chối tất cả lệnh.",
 			"commandPlaceholder": "Nhập tiền tố lệnh (ví dụ: 'git ')",
 			"deniedCommandPlaceholder": "Nhập tiền tố lệnh để từ chối (ví dụ: 'rm -rf')",
-			"addButton": "Thêm"
+			"addButton": "Thêm",
+			"reviewer": {
+				"label": "Cho phép mô hình phê duyệt lệnh an toàn",
+				"description": "Với các lệnh mà danh sách của bạn không quyết định, mô hình sẽ đánh giá lệnh có an toàn không. Lệnh an toàn trong không gian làm việc sẽ tự động chạy. Lệnh ra ngoài không gian làm việc, dùng mạng hoặc đẩy mã luôn hỏi bạn. Script của dự án có thể làm nhiều hơn tên của nó.",
+				"model": "Mô hình kiểm tra lệnh",
+				"currentModel": "Cùng mô hình với tác vụ"
+			}
 		},
 		"apiRequestLimit": {
 			"title": "Số lượng yêu cầu tối đa",

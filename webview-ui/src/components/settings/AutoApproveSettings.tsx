@@ -2,11 +2,12 @@ import { FormEvent, HTMLAttributes, useState } from "react"
 import { X } from "lucide-react"
 import { Trans } from "react-i18next"
 import { Package } from "@roo/package"
+import type { ProviderSettingsEntry } from "@roo-code/types"
 
 import { useAppTranslation } from "@/i18n/TranslationContext"
 import { VSCodeCheckbox } from "@vscode/webview-ui-toolkit/react"
 import { vscode } from "@/utils/vscode"
-import { Button, Input, Slider } from "@/components/ui"
+import { Button, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Slider } from "@/components/ui"
 
 import { SetCachedStateField } from "./types"
 import { SectionHeader } from "./SectionHeader"
@@ -33,6 +34,9 @@ type AutoApproveSettingsProps = HTMLAttributes<HTMLDivElement> & {
 	alwaysAllowExecute?: boolean
 	destructiveCommandGuardEnabled?: boolean
 	alwaysDenyUnapprovedCommands?: boolean
+	commandReviewerEnabled?: boolean
+	commandReviewerApiConfigId?: string
+	listApiConfigMeta?: ProviderSettingsEntry[]
 	alwaysAllowFollowupQuestions?: boolean
 	followupAutoApproveTimeoutMs?: number
 	allowedCommands?: string[]
@@ -53,6 +57,8 @@ type AutoApproveSettingsProps = HTMLAttributes<HTMLDivElement> & {
 		| "alwaysAllowExecute"
 		| "destructiveCommandGuardEnabled"
 		| "alwaysDenyUnapprovedCommands"
+		| "commandReviewerEnabled"
+		| "commandReviewerApiConfigId"
 		| "alwaysAllowFollowupQuestions"
 		| "followupAutoApproveTimeoutMs"
 		| "allowedCommands"
@@ -83,6 +89,9 @@ export const AutoApproveSettings = ({
 	alwaysAllowExecute,
 	destructiveCommandGuardEnabled,
 	alwaysDenyUnapprovedCommands,
+	commandReviewerEnabled,
+	commandReviewerApiConfigId,
+	listApiConfigMeta,
 	alwaysAllowFollowupQuestions,
 	followupAutoApproveTimeoutMs = 60000,
 	allowedCommands,
@@ -373,7 +382,51 @@ export const AutoApproveSettings = ({
 							</div>
 						</SearchableSetting>
 
-						{!destructiveCommandGuardEnabled && (
+						<SearchableSetting
+							settingId="auto-approve-command-reviewer"
+							section="autoApprove"
+							label={t("settings:autoApprove.execute.reviewer.label")}>
+							<VSCodeCheckbox
+								checked={commandReviewerEnabled}
+								onChange={(e: Event | FormEvent<HTMLElement>) => {
+									if (!isCheckboxTarget(e.target)) {
+										return
+									}
+									setCachedStateField("commandReviewerEnabled", e.target.checked)
+								}}
+								data-testid="command-reviewer-checkbox">
+								<span className="font-medium">{t("settings:autoApprove.execute.reviewer.label")}</span>
+							</VSCodeCheckbox>
+							<div className="text-vscode-descriptionForeground text-sm mt-1">
+								{t("settings:autoApprove.execute.reviewer.description")}
+							</div>
+							{commandReviewerEnabled && (
+								<Select
+									value={commandReviewerApiConfigId || "-"}
+									onValueChange={(value) =>
+										setCachedStateField("commandReviewerApiConfigId", value === "-" ? "" : value)
+									}>
+									<SelectTrigger
+										className="w-full mt-2"
+										aria-label={t("settings:autoApprove.execute.reviewer.model")}
+										data-testid="command-reviewer-profile">
+										<SelectValue />
+									</SelectTrigger>
+									<SelectContent>
+										<SelectItem value="-">
+											{t("settings:autoApprove.execute.reviewer.currentModel")}
+										</SelectItem>
+										{listApiConfigMeta?.map(({ id, name }) => (
+											<SelectItem key={id} value={id}>
+												{name}
+											</SelectItem>
+										))}
+									</SelectContent>
+								</Select>
+							)}
+						</SearchableSetting>
+
+						{(!destructiveCommandGuardEnabled || commandReviewerEnabled) && (
 							<>
 								<SearchableSetting
 									settingId="auto-approve-allowed-commands"

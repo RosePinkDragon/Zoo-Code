@@ -14,6 +14,10 @@
 			"blockedWithReason": "Destructive Command Guard bu komutu engelledi. DCG mesajı: {{reason}}",
 			"blockedWithRule": "Destructive Command Guard bu komutu engelledi. (Kural: {{ruleId}})",
 			"blockedWithReasonAndRule": "Destructive Command Guard bu komutu engelledi. DCG mesajı: {{reason}} (Kural: {{ruleId}})"
+		},
+		"reviewer": {
+			"safe": "Komut denetimi: güvenli. {{reason}}",
+			"ask": "Komut denetimi: onayınız gerekiyor. {{reason}}"
 		}
 	},
 	"generateImage": {

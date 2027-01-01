@@ -14,6 +14,10 @@
 			"blockedWithReason": "Destructive Command Guard がこのコマンドをブロックしました。DCG からのメッセージ: {{reason}}",
 			"blockedWithRule": "Destructive Command Guard がこのコマンドをブロックしました。（ルール: {{ruleId}}）",
 			"blockedWithReasonAndRule": "Destructive Command Guard がこのコマンドをブロックしました。DCG からのメッセージ: {{reason}}（ルール: {{ruleId}}）"
+		},
+		"reviewer": {
+			"safe": "コマンド確認: 安全です。{{reason}}",
+			"ask": "コマンド確認: 承認が必要です。{{reason}}"
 		}
 	},
 	"generateImage": {

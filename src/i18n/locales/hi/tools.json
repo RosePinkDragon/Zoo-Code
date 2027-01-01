@@ -14,6 +14,10 @@
 			"blockedWithReason": "Destructive Command Guard ने इस कमांड को ब्लॉक कर दिया। DCG का संदेश: {{reason}}",
 			"blockedWithRule": "Destructive Command Guard ने इस कमांड को ब्लॉक कर दिया। (नियम: {{ruleId}})",
 			"blockedWithReasonAndRule": "Destructive Command Guard ने इस कमांड को ब्लॉक कर दिया। DCG का संदेश: {{reason}} (नियम: {{ruleId}})"
+		},
+		"reviewer": {
+			"safe": "कमांड जाँच: सुरक्षित। {{reason}}",
+			"ask": "कमांड जाँच: आपकी स्वीकृति चाहिए। {{reason}}"
 		}
 	},
 	"generateImage": {

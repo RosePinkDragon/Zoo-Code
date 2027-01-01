@@ -1415,11 +1415,13 @@ export class Task extends EventEmitter<TaskEvents> implements TaskLike {
 			text,
 			isProtected,
 			dcgDecision,
+			commandReview,
 			commandCwd,
 		}: {
 			text?: string
 			isProtected?: boolean
 			dcgDecision?: AutoApprovalContext["dcgDecision"]
+			commandReview?: AutoApprovalContext["commandReview"]
 			commandCwd?: AutoApprovalContext["commandCwd"]
 		},
 		abortSignal?: AbortSignal,
@@ -1458,6 +1460,7 @@ export class Task extends EventEmitter<TaskEvents> implements TaskLike {
 			text,
 			isProtected,
 			dcgDecision,
+			commandReview,
 		})
 		if (signal?.aborted) {
 			return { action: "release" }
@@ -2166,6 +2169,7 @@ export class Task extends EventEmitter<TaskEvents> implements TaskLike {
 					text,
 					isProtected,
 					dcgDecision: autoApprovalContext?.dcgDecision,
+					commandReview: autoApprovalContext?.commandReview,
 					fileTargets: autoApprovalContext?.fileTargets,
 					// The task's own mode, so a cross-mode `new_task` ask is
 					// judged as the mode switch it is (issue #2906).
@@ -2445,6 +2449,7 @@ export class Task extends EventEmitter<TaskEvents> implements TaskLike {
 							text,
 							isProtected,
 							dcgDecision: autoApprovalContext?.dcgDecision,
+							commandReview: autoApprovalContext?.commandReview,
 							commandCwd: autoApprovalContext?.commandCwd,
 						},
 						recheckAbort.signal,
@@ -2519,6 +2524,7 @@ export class Task extends EventEmitter<TaskEvents> implements TaskLike {
 						text,
 						isProtected,
 						dcgDecision: autoApprovalContext?.dcgDecision,
+						commandReview: autoApprovalContext?.commandReview,
 						commandCwd: autoApprovalContext?.commandCwd,
 					},
 					recheckAbort.signal,

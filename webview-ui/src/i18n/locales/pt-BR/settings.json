@@ -341,7 +341,13 @@
 			"deniedCommandsDescription": "Prefixos de comandos que serão automaticamente negados sem pedir aprovação. Em caso de conflitos com comandos permitidos, a correspondência de prefixo mais longa tem precedência. Adicione * para negar todos os comandos.",
 			"commandPlaceholder": "Digite o prefixo do comando (ex. 'git ')",
 			"deniedCommandPlaceholder": "Digite o prefixo do comando para negar (ex. 'rm -rf')",
-			"addButton": "Adicionar"
+			"addButton": "Adicionar",
+			"reviewer": {
+				"label": "Permitir que um modelo aprove comandos seguros",
+				"description": "Para comandos que suas listas não resolvem, um modelo decide se são seguros. Comandos seguros dentro do espaço de trabalho são executados automaticamente. Os que saem dele, usam a rede ou enviam código sempre perguntam a você. Um script do projeto pode fazer mais do que o nome mostra.",
+				"model": "Modelo para verificar comandos",
+				"currentModel": "Mesmo modelo da tarefa"
+			}
 		},
 		"apiRequestLimit": {
 			"title": "Máximo de Solicitações",
