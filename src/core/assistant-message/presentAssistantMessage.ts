@@ -1086,10 +1086,14 @@ async function presentAssistantMessageBlock(cline: Task, policySnapshot: Request
 							}
 							if (block.name === "message_agent") {
 								const { id, message } = readInput(messageInput, block.nativeArgs)
-								const agentTitle = subagents.messageTitle(cline, id)
+								const { title: agentTitle, mode } = subagents.messageDetails(cline, id)
 								const text = JSON.stringify({
 									tool: "spawnAgent",
 									agentTitle,
+									...(mode && {
+										agentMode: getModeBySlug(mode, policySnapshot.customModes)?.name ?? mode,
+										modeSlug: mode,
+									}),
 									content: message,
 									toolCallId,
 								})

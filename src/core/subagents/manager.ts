@@ -292,8 +292,9 @@ export class SubagentManager {
 	}
 
 	/** Throws if the run cannot get a message, so that the user does not approve one that fails. */
-	messageTitle(owner: Owner, id: string) {
-		return this.messageTarget(owner, id).snapshot.title
+	messageDetails(owner: Owner, id: string) {
+		const { title, mode } = this.messageTarget(owner, id).snapshot
+		return { title, mode }
 	}
 
 	// Call this when a result goes to the parent model.

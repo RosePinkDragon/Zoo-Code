@@ -203,6 +203,15 @@ describe("subagent tool dispatch", () => {
 			await expect(readChanges(task, id, policy)).rejects.toThrow("no changes")
 		})
 
+		it("names the mode of the agent after a conflict, when the task cannot make the changes", async () => {
+			const { task, policy, id } = await run([write("agent\n")], "architect", "code")
+			Object.assign(task, { say: vi.fn(async () => {}) })
+			await fs.writeFile(path.join(repo, "a.ts"), "user\n")
+			const result = await dispatchSubagent(task, "apply_agent_changes", { id }, "apply", policy)
+			expect(result).toMatchObject({ note: expect.stringContaining("new agent with edit and the mode code") })
+			expect(subagents.messageDetails(task, id)).toMatchObject({ mode: "code" })
+		})
+
 		it("shows hidden and long changes in full before approval", async () => {
 			await fs.writeFile(path.join(repo, ".gitattributes"), "* -diff\n")
 			const long = Array.from({ length: 5000 }, (_, line) => `line ${line}`).join("\n")

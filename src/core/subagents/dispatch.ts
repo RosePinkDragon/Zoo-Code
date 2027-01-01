@@ -249,8 +249,9 @@ export async function dispatchSubagent(
 					note:
 						"Nothing changed in the project, because these files also changed there. " +
 						(diff.length > CONFLICT_DIFF_LIMIT || (mode && mode !== task.taskMode)
-							? "Do not make these changes yourself. Do not discard the changes. Start a new agent with edit " +
-								"for the same task, because its copy has the current files."
+							? "Do not make these changes yourself. Do not discard the changes. Start a new agent with edit" +
+								(mode ? ` and the mode ${mode}` : "") +
+								" for the same task, because its copy has the current files."
 							: "Make the changes yourself with the diff below, then discard the changes of the agent."),
 					diff: shorten(diff, CONFLICT_DIFF_LIMIT),
 				}

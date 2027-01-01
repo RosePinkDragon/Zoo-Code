@@ -137,7 +137,7 @@ describe("SubagentManager", () => {
 			await release()
 			await wait(manager, id)
 			manager.restore(owner, [{ ...approval }, { ...followUp }], [])
-			expect(manager.messageTitle(owner, id)).toBe("work")
+			expect(manager.messageDetails(owner, id)).toEqual({ title: "work", mode: undefined })
 			const kept = { ...approval }
 			manager.restore(owner, [kept], [])
 			expect(kept.subagentResult).toBeUndefined()
@@ -160,7 +160,7 @@ describe("SubagentManager", () => {
 			expect(() => manager.message({ taskId: "other" }, id, "m")).toThrow("Unknown subagent ID")
 			manager.release(owner)
 			expect(() => manager.message(owner, id, "m")).toThrow("no longer available")
-			expect(() => manager.messageTitle(owner, id)).toThrow("no longer available")
+			expect(() => manager.messageDetails(owner, id)).toThrow("no longer available")
 			manager.dispose()
 		})
 	})
