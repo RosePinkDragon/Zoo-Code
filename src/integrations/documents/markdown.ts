@@ -117,18 +117,19 @@ function readText(tokens: Token[] | undefined, style: TextStyle = {}): TextPart[
 			case "link": {
 				// A footnote reference looks like a link to its text.
 				if (token.raw.startsWith("[^")) return [{ ...style, text: readRaw(token.raw) }]
-				const link = clean(decode(token.href))
+				const link = clean(decode(token.href)).replace(/[\s<>"{}|\\^`]/g, encodeURIComponent)
 				return readText(token.tokens, SAFE_LINK.test(link) ? { ...style, link } : style)
 			}
 			case "checkbox":
 				return []
 			case "br":
 				return [{ ...style, text: "\n" }]
-			case "html":
-				if (token.raw.trimStart().startsWith("<!--")) return []
-				return /^<br\s*\/?>$/i.test(token.raw.trim())
-					? [{ ...style, text: "\n" }]
-					: [{ ...style, text: clean(token.raw) }]
+			case "html": {
+				// Markdown puts the text after a comment in the same token.
+				const text = token.raw.replace(/<!--[\s\S]*?-->/g, "")
+				if (text !== token.raw) return text.trim() ? readText(marked.Lexer.lexInline(text.trim()), style) : []
+				return [{ ...style, text: /^<br\s*\/?>$/i.test(text.trim()) ? "\n" : clean(text) }]
+			}
 			case "image":
 				return [{ ...style, text: clean(token.text || token.href) }]
 			default:

@@ -59,17 +59,25 @@ function runs(parts: TextPart[], style: PptxGenJS.TextPropsOptions = {}): Run[] 
 	)
 }
 
-/** Cuts text that is longer than one slide. */
-function splitParts(parts: TextPart[], width: number): TextPart[][] {
-	const height = (items: TextPart[]) => lineCount(plainText(items), TEXT_SIZE, width) * lineHeight(TEXT_SIZE)
-	if (height(parts) <= HEIGHT) return [parts]
+/** Cuts text that is higher than the limit. */
+function splitParts(parts: TextPart[], width: number, size = TEXT_SIZE, height = HEIGHT): TextPart[][] {
+	if (lineCount(plainText(parts), size, width) * lineHeight(size) <= height) return [parts]
 	const words = parts.flatMap((part) =>
 		(part.text.match(/\n|\S{1,80}[^\S\n]*|[^\S\n]+/g) ?? []).map((text) => ({ ...part, text })),
 	)
-	// A line breaks between words, so a part of the slide stays empty.
-	const size = ({ text }: TextPart) => (text === "\n" ? width : textWidth(text, TEXT_SIZE) * 1.15)
-	const limit = width * Math.floor(HEIGHT / lineHeight(TEXT_SIZE))
-	return chunk(words, size, limit).map(({ items }) => items)
+	// A line breaks between words, so a part of each line stays empty.
+	const length = ({ text }: TextPart) => (text === "\n" ? width : Math.min(width, textWidth(text, size) * 1.15))
+	return chunk(words, length, width * Math.floor(height / lineHeight(size))).map(({ items }) => items)
+}
+
+/** Continues a table row that is higher than one slide in more rows. */
+function splitRow(row: Row, width: number, height: number): Row[] {
+	const cells = row.map(({ parts }) =>
+		splitParts(parts, width - CELL_PADDING * 2, SMALL_SIZE, (height - CELL_PADDING) * 0.85),
+	)
+	return Array.from({ length: Math.max(...cells.map(({ length }) => length)) }, (_, i) =>
+		row.map(({ align }, column) => ({ align, parts: cells[column][i] ?? [] })),
+	)
 }
 
 function chunk<T>(items: T[], height: (item: T) => number, limit: number): { items: T[]; height: number }[] {
@@ -133,7 +141,7 @@ function toPieces(block: Block, numbers: Map<number, number>): Piece[] {
 									? {
 											type: "number",
 											style: NUMBER_STYLES[level % NUMBER_STYLES.length],
-											numberStartAt: number,
+											numberStartAt: Math.min(Math.max(number, 1), 32_767),
 										}
 									: { indent: 18 },
 							}),
@@ -158,7 +166,8 @@ function toPieces(block: Block, numbers: Map<number, number>): Piece[] {
 			const [header, ...rows] = block.rows
 			const width = WIDTH / header.length
 			const top = rowHeight(header, width)
-			const pages = chunk(rows, (row) => rowHeight(row, width), HEIGHT - top)
+			const parts = rows.flatMap((row) => splitRow(row, width, HEIGHT - top))
+			const pages = chunk(parts, (row) => rowHeight(row, width), HEIGHT - top)
 			if (!pages.length) return [{ type: "table", height: top, rows: [header] }]
 			return pages.map(({ items, height }) => ({ type: "table", height: top + height, rows: [header, ...items] }))
 		}
@@ -176,7 +185,9 @@ function paragraph(parts: TextPart[], style: PptxGenJS.TextPropsOptions, first: 
 }
 
 function numberFormat({ unit }: Chart, values: (number | null)[]) {
-	const number = values.every((value) => value === null || Number.isInteger(value)) ? "#,##0" : "General"
+	const whole = values.every((value) => value === null || Number.isInteger(value))
+	// The axis can have steps below one. Then whole numbers would repeat on it.
+	const number = whole && values.some((value) => Math.abs(value ?? 0) >= 10) ? "#,##0" : "General"
 	const text = unit.replace(/["\\]/g, "")
 	if (!text) return number
 	if (/^\p{Sc}$/u.test(text)) return `"${text}"${number}`
@@ -351,12 +362,17 @@ const isCover = ({ title, blocks }: Section) =>
 	blocks.length <= 2 &&
 	blocks.every((block) => block.type === "paragraph" && plainText(block.parts).length <= 150)
 
-/** The library repeats the paragraph settings before each run. The format permits them only at the start. */
+/**
+ * The library repeats the paragraph settings before each run, but the format permits them only at the start.
+ * It also gives a table the ID of another shape. PowerPoint can report both as damage.
+ */
 async function repair(file: Buffer) {
 	const zip = await JSZip.loadAsync(file)
 	for (const slide of zip.file(/^ppt\/slides\/slide\d+\.xml$/)) {
 		const xml = await slide.async("string")
-		const fixed = xml.replace(/<a:p>.*?<\/a:p>/gs, (paragraph) => {
+		let id = 0
+		const unique = xml.replace(/(<p:cNvPr\b[^>]*?\bid=")\d+"/g, (_, start: string) => `${start}${++id}"`)
+		const fixed = unique.replace(/<a:p>.*?<\/a:p>/gs, (paragraph) => {
 			let first = true
 			return paragraph.replace(/<a:pPr\b[^>]*(?:\/>|>.*?<\/a:pPr>)/gs, (settings) => {
 				const keep = first

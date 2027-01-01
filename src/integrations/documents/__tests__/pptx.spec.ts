@@ -90,6 +90,20 @@ describe("createPptx", () => {
 		for (const xml of slides) expect(xml).not.toMatch(/&(?!amp;|lt;|gt;|quot;|apos;|#)/)
 	})
 
+	it("gives each shape its own ID", async () => {
+		const { slides } = await read("## A\n\ntext\n\n|H|\n|-|\n|x|\n\ntext\n\n|I|\n|-|\n|y|")
+		const ids = [...slides[0].matchAll(/<p:cNvPr\b[^>]*?\bid="(\d+)"/g)].map(([, id]) => id)
+		expect(ids.length).toBeGreaterThan(4)
+		expect(new Set(ids).size).toBe(ids.length)
+	})
+
+	it("continues a table row that is higher than a slide", async () => {
+		const words = Array.from({ length: 900 }, (_, i) => `word${i}`).join(" ")
+		const { text } = await read(`## A\n\n|H|V|\n|-|-|\n|name|${words}|`)
+		expect(text.length).toBeGreaterThan(1)
+		expect(text.flatMap((slide) => slide.filter((value) => value.startsWith("word"))).join("")).toBe(words)
+	})
+
 	it("accepts an empty document", async () => {
 		expect((await read("")).text).toEqual([[]])
 	})

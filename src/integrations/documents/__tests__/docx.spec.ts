@@ -48,6 +48,15 @@ describe("createDocx", () => {
 		expect(result).toContain("\u2014 \u2192 &amp;foo;")
 	})
 
+	it("keeps the text after a comment, and encodes links", async () => {
+		const result = await html(
+			"<!-- a --> Revenue *rose*.\n\n<!-- b -->**Keep** this\n\n[x](<https://a.example/b c{}>)",
+		)
+		expect(result).toContain("Revenue <em>rose</em>.")
+		expect(result).toContain("<strong>Keep</strong> this")
+		expect(result).toContain('href="https://a.example/b%20c%7B%7D"')
+	})
+
 	it("keeps the order inside a list item, and shows one box for each task", async () => {
 		const result = await html("1. Run:\n\n   ```\n   npm i\n   ```\n\n   Then restart.\n\n- [ ] a\n\n- [x] b")
 		expect(result).toMatch(/Run:.*npm i.*Then restart/)
