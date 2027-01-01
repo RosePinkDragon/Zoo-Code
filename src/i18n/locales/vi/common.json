@@ -250,5 +250,8 @@
 	},
 	"subagents": {
 		"title": "Tác nhân phụ"
+	},
+	"htmlPreview": {
+		"title": "Xem trước HTML"
 	}
 }

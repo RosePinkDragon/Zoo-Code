@@ -122,5 +122,16 @@
 			"timeout": "Lượt chạy đã đạt giới hạn 10 phút.",
 			"disabled": "Tác nhân phụ đã bị tắt trong cài đặt Thử nghiệm."
 		}
+	},
+	"chart": {
+		"chart": "Biểu đồ",
+		"table": "Bảng",
+		"other": "Khác",
+		"error": "Không thể vẽ biểu đồ này"
+	},
+	"html": {
+		"preview": "Xem trước",
+		"run": "Chạy trong bảng điều khiển",
+		"runHint": "Mở trong một bảng riêng nơi script có thể chạy. Trang không có quyền truy cập mạng hoặc tệp."
 	}
 }

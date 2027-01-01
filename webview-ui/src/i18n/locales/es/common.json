@@ -138,5 +138,16 @@
 			"timeout": "La ejecución alcanzó el límite de 10 minutos.",
 			"disabled": "Los subagentes se desactivaron en la configuración experimental."
 		}
+	},
+	"chart": {
+		"chart": "Gráfico",
+		"table": "Tabla",
+		"other": "Otros",
+		"error": "No se puede dibujar este gráfico"
+	},
+	"html": {
+		"preview": "Vista previa",
+		"run": "Ejecutar en un panel",
+		"runHint": "Abrir en un panel aparte donde se pueden ejecutar scripts. La página no tiene acceso a la red ni a los archivos."
 	}
 }

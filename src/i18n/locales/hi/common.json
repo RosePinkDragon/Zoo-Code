@@ -241,5 +241,8 @@
 	},
 	"subagents": {
 		"title": "उप-एजेंट"
+	},
+	"htmlPreview": {
+		"title": "HTML पूर्वावलोकन"
 	}
 }

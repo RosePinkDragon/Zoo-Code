@@ -122,5 +122,16 @@
 			"timeout": "Eksekusi mencapai batas waktu 10 menit.",
 			"disabled": "Subagen dinonaktifkan di pengaturan Eksperimental."
 		}
+	},
+	"chart": {
+		"chart": "Grafik",
+		"table": "Tabel",
+		"other": "Lainnya",
+		"error": "Grafik ini tidak dapat digambar"
+	},
+	"html": {
+		"preview": "Pratinjau",
+		"run": "Jalankan di panel",
+		"runHint": "Buka di panel terpisah tempat skrip dapat berjalan. Halaman tidak memiliki akses jaringan atau file."
 	}
 }

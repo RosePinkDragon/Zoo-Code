@@ -138,5 +138,16 @@
 			"timeout": "L’esecuzione ha raggiunto il limite di 10 minuti.",
 			"disabled": "I sottoagenti sono stati disabilitati nelle impostazioni sperimentali."
 		}
+	},
+	"chart": {
+		"chart": "Grafico",
+		"table": "Tabella",
+		"other": "Altro",
+		"error": "Impossibile disegnare questo grafico"
+	},
+	"html": {
+		"preview": "Anteprima",
+		"run": "Esegui in un pannello",
+		"runHint": "Apri in un pannello separato dove gli script possono essere eseguiti. La pagina non ha accesso alla rete o ai file."
 	}
 }

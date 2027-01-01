@@ -130,5 +130,16 @@
 			"timeout": "De uitvoering heeft de limiet van 10 minuten bereikt.",
 			"disabled": "Subagenten zijn uitgeschakeld in de experimentele instellingen."
 		}
+	},
+	"chart": {
+		"chart": "Grafiek",
+		"table": "Tabel",
+		"other": "Overig",
+		"error": "Deze grafiek kan niet worden getekend"
+	},
+	"html": {
+		"preview": "Voorbeeld",
+		"run": "Uitvoeren in paneel",
+		"runHint": "Openen in een apart paneel waar scripts kunnen draaien. De pagina heeft geen toegang tot het netwerk of bestanden."
 	}
 }

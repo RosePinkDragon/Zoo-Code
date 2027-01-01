@@ -241,5 +241,8 @@
 	},
 	"subagents": {
 		"title": "Subagenten"
+	},
+	"htmlPreview": {
+		"title": "HTML-voorbeeld"
 	}
 }

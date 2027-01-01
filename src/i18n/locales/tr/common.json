@@ -241,5 +241,8 @@
 	},
 	"subagents": {
 		"title": "Alt ajanlar"
+	},
+	"htmlPreview": {
+		"title": "HTML Önizlemesi"
 	}
 }

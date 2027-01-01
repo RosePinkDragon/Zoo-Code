@@ -239,5 +239,8 @@
 	},
 	"subagents": {
 		"title": "サブエージェント"
+	},
+	"htmlPreview": {
+		"title": "HTML プレビュー"
 	}
 }

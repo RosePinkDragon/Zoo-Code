@@ -130,5 +130,16 @@
 			"timeout": "The run reached its 10-minute limit.",
 			"disabled": "Subagents were disabled in Experimental settings."
 		}
+	},
+	"chart": {
+		"chart": "Chart",
+		"table": "Table",
+		"other": "Other",
+		"error": "Cannot draw this chart"
+	},
+	"html": {
+		"preview": "Preview",
+		"run": "Run in panel",
+		"runHint": "Open in a separate panel where scripts can run. The page has no network or file access."
 	}
 }

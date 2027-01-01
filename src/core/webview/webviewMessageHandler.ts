@@ -49,6 +49,7 @@ import { findOriginalContent } from "./stripOriginalContent"
 import { handleCheckpointRestoreOperation } from "./checkpointRestoreHandler"
 import { assertRecordedCheckpoint } from "../checkpoints/recordedCheckpoint"
 import { generateErrorDiagnostics } from "./diagnosticsHandler"
+import { showHtmlPreview } from "./htmlPreview"
 import {
 	handleRequestSkills,
 	handleCreateSkill,
@@ -4409,6 +4410,11 @@ export const webviewMessageHandler = async (
 					vscode.window.showErrorMessage(`Failed to open markdown preview: ${errorMessage}`)
 				}
 			}
+			break
+		}
+
+		case "openHtmlPreview": {
+			if (message.text) showHtmlPreview(message.text)
 			break
 		}
 

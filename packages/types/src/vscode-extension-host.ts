@@ -735,6 +735,7 @@ export interface WebviewMessage {
 		| "dismissUpsell"
 		| "getDismissedUpsells"
 		| "openMarkdownPreview"
+		| "openHtmlPreview"
 		| "updateSettings"
 		| "getTaskWithAggregatedCosts"
 		| "openDebugApiHistory"

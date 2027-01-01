@@ -244,5 +244,8 @@
 	},
 	"subagents": {
 		"title": "子智能体"
+	},
+	"htmlPreview": {
+		"title": "HTML 预览"
 	}
 }

@@ -245,5 +245,8 @@
 	},
 	"subagents": {
 		"title": "Субагенты"
+	},
+	"htmlPreview": {
+		"title": "Просмотр HTML"
 	}
 }

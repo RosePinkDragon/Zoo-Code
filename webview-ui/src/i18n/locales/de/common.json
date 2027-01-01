@@ -130,5 +130,16 @@
 			"timeout": "Die Ausführung hat das 10-Minuten-Limit erreicht.",
 			"disabled": "Subagenten wurden in den experimentellen Einstellungen deaktiviert."
 		}
+	},
+	"chart": {
+		"chart": "Diagramm",
+		"table": "Tabelle",
+		"other": "Sonstige",
+		"error": "Dieses Diagramm kann nicht gezeichnet werden"
+	},
+	"html": {
+		"preview": "Vorschau",
+		"run": "Im Panel ausführen",
+		"runHint": "In einem separaten Panel öffnen, in dem Skripte laufen können. Die Seite hat keinen Netzwerk- oder Dateizugriff."
 	}
 }

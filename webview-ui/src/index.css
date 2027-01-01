@@ -185,6 +185,30 @@
 		--radius: 0.5rem;
 	}
 
+	/* Chart series colors. The order keeps neighbors distinct for color-blind readers, so do not reorder them. */
+	body {
+		--zoo-chart-1: #338ced;
+		--zoo-chart-2: #e76624;
+		--zoo-chart-3: #00a888;
+		--zoo-chart-4: #d28e05;
+		--zoo-chart-5: #e24d8b;
+		--zoo-chart-6: #0aac23;
+		--zoo-chart-7: #9887ef;
+		--zoo-chart-8: #eb6263;
+	}
+
+	body.vscode-light,
+	body.vscode-high-contrast-light {
+		--zoo-chart-1: #257de0;
+		--zoo-chart-2: #f47230;
+		--zoo-chart-3: #00b894;
+		--zoo-chart-4: #f2a600;
+		--zoo-chart-5: #ee7fac;
+		--zoo-chart-6: #008a17;
+		--zoo-chart-7: #6a4ce2;
+		--zoo-chart-8: #ec4647;
+	}
+
 	/* Higher specififty than VSCode's theme and root. */
 	/* Used for baseline theme overrides, but avoid using for styling. */
 

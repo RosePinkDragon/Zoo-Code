@@ -146,5 +146,16 @@
 			"timeout": "Uruchomienie osiągnęło limit 10 minut.",
 			"disabled": "Podagenci zostali wyłączeni w ustawieniach eksperymentalnych."
 		}
+	},
+	"chart": {
+		"chart": "Wykres",
+		"table": "Tabela",
+		"other": "Inne",
+		"error": "Nie można narysować tego wykresu"
+	},
+	"html": {
+		"preview": "Podgląd",
+		"run": "Uruchom w panelu",
+		"runHint": "Otwórz w osobnym panelu, w którym mogą działać skrypty. Strona nie ma dostępu do sieci ani plików."
 	}
 }

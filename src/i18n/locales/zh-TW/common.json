@@ -239,5 +239,8 @@
 	},
 	"subagents": {
 		"title": "子代理程式"
+	},
+	"htmlPreview": {
+		"title": "HTML 預覽"
 	}
 }

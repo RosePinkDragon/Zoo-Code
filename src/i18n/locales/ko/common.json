@@ -239,5 +239,8 @@
 	},
 	"subagents": {
 		"title": "서브 에이전트"
+	},
+	"htmlPreview": {
+		"title": "HTML 미리보기"
 	}
 }

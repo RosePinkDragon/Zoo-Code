@@ -138,5 +138,16 @@
 			"timeout": "L’exécution a atteint la limite de 10 minutes.",
 			"disabled": "Les sous-agents ont été désactivés dans les paramètres expérimentaux."
 		}
+	},
+	"chart": {
+		"chart": "Graphique",
+		"table": "Tableau",
+		"other": "Autres",
+		"error": "Impossible de dessiner ce graphique"
+	},
+	"html": {
+		"preview": "Aperçu",
+		"run": "Exécuter dans un panneau",
+		"runHint": "Ouvrir dans un panneau séparé où les scripts peuvent s'exécuter. La page n'a accès ni au réseau ni aux fichiers."
 	}
 }

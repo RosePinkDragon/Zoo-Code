@@ -138,5 +138,16 @@
 			"timeout": "L’execució ha arribat al límit de 10 minuts.",
 			"disabled": "Els subagents s’han desactivat a la configuració experimental."
 		}
+	},
+	"chart": {
+		"chart": "Gràfic",
+		"table": "Taula",
+		"other": "Altres",
+		"error": "No es pot dibuixar aquest gràfic"
+	},
+	"html": {
+		"preview": "Vista prèvia",
+		"run": "Executa en un panell",
+		"runHint": "Obre en un panell separat on es poden executar scripts. La pàgina no té accés a la xarxa ni als fitxers."
 	}
 }

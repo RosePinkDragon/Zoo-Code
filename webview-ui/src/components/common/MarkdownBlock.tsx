@@ -11,6 +11,8 @@ import { type AlertType, remarkGithubAlerts } from "@src/utils/markdown"
 
 import CodeBlock from "./CodeBlock"
 import MermaidBlock from "./MermaidBlock"
+import ChartBlock from "./chart/ChartBlock"
+import HtmlPreview from "./chart/HtmlPreview"
 
 // Codicon glyphs used as the leading icon for each GitHub-style alert type.
 const ALERT_ICONS: Record<AlertType, string> = {
@@ -346,6 +348,23 @@ const MarkdownBlock = memo(({ markdown }: MarkdownBlockProps) => {
 					return (
 						<div style={{ margin: "1em 0" }}>
 							<MermaidBlock code={codeString} />
+						</div>
+					)
+				}
+
+				const visual = /(?:^|\s)language-(chart|html-preview|html|svg)(?:\s|$)/.exec(className)?.[1]
+				if (visual) {
+					return (
+						<div className="my-4">
+							{visual === "chart" ? (
+								<ChartBlock code={codeString} />
+							) : (
+								<HtmlPreview
+									code={codeString}
+									language={visual === "svg" ? "svg" : "html"}
+									startWithPreview={visual !== "html"}
+								/>
+							)}
 						</div>
 					)
 				}

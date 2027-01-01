@@ -1196,9 +1196,9 @@ const ChatViewComponent: React.ForwardRefRenderFunction<ChatViewRef, ChatViewPro
 				!lastMessage.text.startsWith("{") // not a json object
 			) {
 				let text = lastMessage?.text || ""
-				const mermaidRegex = /```mermaid[\s\S]*?```/g
-				// remove mermaid diagrams from text
-				text = text.replace(mermaidRegex, "")
+				const visualBlockRegex = /```(?:mermaid|chart|html-preview|svg)\b[\s\S]*?```/g
+				// remove diagrams, charts and previews from text
+				text = text.replace(visualBlockRegex, "")
 				// remove markdown from text
 				text = removeMd(text)
 

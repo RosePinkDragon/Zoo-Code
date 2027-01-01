@@ -239,5 +239,8 @@
 	},
 	"subagents": {
 		"title": "Subagen"
+	},
+	"htmlPreview": {
+		"title": "Pratinjau HTML"
 	}
 }

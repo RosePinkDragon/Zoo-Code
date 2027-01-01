@@ -245,5 +245,8 @@
 	},
 	"subagents": {
 		"title": "Podagenci"
+	},
+	"htmlPreview": {
+		"title": "Podgląd HTML"
 	}
 }

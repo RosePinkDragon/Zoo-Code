@@ -130,5 +130,16 @@
 			"timeout": "Çalıştırma 10 dakikalık sınıra ulaştı.",
 			"disabled": "Alt ajanlar Deneysel ayarlarda devre dışı bırakıldı."
 		}
+	},
+	"chart": {
+		"chart": "Grafik",
+		"table": "Tablo",
+		"other": "Diğer",
+		"error": "Bu grafik çizilemiyor"
+	},
+	"html": {
+		"preview": "Önizleme",
+		"run": "Panelde çalıştır",
+		"runHint": "Betiklerin çalışabildiği ayrı bir panelde aç. Sayfanın ağ veya dosya erişimi yoktur."
 	}
 }
