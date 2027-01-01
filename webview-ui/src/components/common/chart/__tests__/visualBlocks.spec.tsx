@@ -3,6 +3,7 @@ import { vscode } from "@src/utils/vscode"
 
 import MarkdownBlock from "../../MarkdownBlock"
 import { buildStaticDocument } from "../HtmlPreview"
+import { VisualBoundary } from "../VisualBoundary"
 
 vi.mock("@src/utils/vscode", () => ({ vscode: { postMessage: vi.fn() } }))
 vi.mock("@src/context/ExtensionStateContext", () => ({ useExtensionState: () => ({ theme: "dark" }) }))
@@ -56,6 +57,26 @@ describe("chart blocks", () => {
 		} finally {
 			vi.useRealTimers()
 		}
+	})
+})
+
+describe("VisualBoundary", () => {
+	it("shows the code when a visual fails, and tries again with new code", () => {
+		const log = vi.spyOn(console, "error").mockImplementation(() => {})
+		const Broken = ({ code }: { code: string }) => {
+			if (code === "bad") throw new Error("cannot draw")
+			return <b>drawn</b>
+		}
+		const view = (code: string) => (
+			<VisualBoundary code={code} language="json">
+				<Broken code={code} />
+			</VisualBoundary>
+		)
+		const { rerender } = render(view("bad"))
+		expect(screen.getByText("bad")).toBeInTheDocument()
+		rerender(view("good"))
+		expect(screen.getByText("drawn")).toBeInTheDocument()
+		log.mockRestore()
 	})
 })
 
