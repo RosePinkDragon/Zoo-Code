@@ -964,6 +964,7 @@
 			"name": "Tác nhân phụ",
 			"description": "Chạy các tác vụ chỉ đọc bằng các yêu cầu riêng gửi đến mô hình. Quyền truy cập tệp cần phê duyệt đọc tự động. Có thể phát sinh phí bổ sung.",
 			"limit": "Số lượt chạy đồng thời tối đa",
+			"requestLimit": "Số yêu cầu mô hình tối đa mỗi lần chạy",
 			"show": "Hiện tác nhân phụ"
 		},
 		"DYNAMIC_THINKING_EFFORT": {

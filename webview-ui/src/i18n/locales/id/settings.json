@@ -964,6 +964,7 @@
 			"name": "Subagen",
 			"description": "Jalankan tugas hanya baca dengan permintaan terpisah ke model. Akses berkas memerlukan persetujuan baca otomatis. Biaya tambahan mungkin berlaku.",
 			"limit": "Jumlah maksimum tugas bersamaan",
+			"requestLimit": "Maksimum permintaan model per proses",
 			"show": "Tampilkan subagen"
 		},
 		"DYNAMIC_THINKING_EFFORT": {

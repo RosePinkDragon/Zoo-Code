@@ -965,6 +965,7 @@
 			"name": "Subagenten",
 			"description": "Voer alleen-lezen taken uit met afzonderlijke modelverzoeken. Voor bestandstoegang is automatische goedkeuring van leesacties vereist. Er kunnen extra kosten gelden.",
 			"limit": "Maximaal aantal gelijktijdige taken",
+			"requestLimit": "Maximaal aantal modelverzoeken per uitvoering",
 			"show": "Subagenten tonen"
 		},
 		"DYNAMIC_THINKING_EFFORT": {

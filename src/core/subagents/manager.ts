@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto"
 import {
 	DEFAULT_SUBAGENT_CONCURRENCY,
+	DEFAULT_SUBAGENT_REQUEST_LIMIT,
 	subagentConcurrencySchema,
 	type ClineMessage,
 	type FinishedSubagent,
@@ -127,12 +128,24 @@ export class SubagentManager {
 		this.history.set(owner, history)
 	}
 
-	spawn(owner: Owner, callId: string, title: string, worker: SubagentWorker, approval?: ClineMessage) {
+	spawn(
+		owner: Owner,
+		callId: string,
+		title: string,
+		worker: SubagentWorker,
+		approval?: ClineMessage,
+		requestLimit = DEFAULT_SUBAGENT_REQUEST_LIMIT,
+	) {
 		if (this.disposed) throw new Error("Subagents are shutting down.")
 		if (!this.enabled) throw new Error("Subagents are disabled.")
 		const duplicate = Array.from(this.runs.values()).find((run) => run.owner === owner && run.callId === callId)
 		if (duplicate) return duplicate.snapshot.id
-		if (this.runs.size >= 64) throw new Error("The subagent limit for this session was reached.")
+		if (this.runs.size >= 64) {
+			// The saved result of a finished run stays visible in its task.
+			const oldest = Array.from(this.runs.values()).find((run) => run.snapshot.ended && !run.saving)
+			if (!oldest) throw new Error("Too many subagents are waiting. Wait for some of them to finish.")
+			this.runs.delete(oldest.snapshot.id)
+		}
 		const id = randomUUID()
 		this.runs.set(id, {
 			owner,
@@ -148,6 +161,7 @@ export class SubagentManager {
 				activity: "",
 				output: "",
 				tokens: 0,
+				requestLimit,
 			},
 		})
 		this.pump()
@@ -170,7 +184,9 @@ export class SubagentManager {
 
 	private async execute(run: Run, worker: SubagentWorker) {
 		const { snapshot, controller } = run
-		const timer = setTimeout(() => this.cancel(run, "timeout"), 600_000)
+		// A higher request limit needs more time. The default limit gives ten minutes.
+		const time = 50_000 * Math.max(DEFAULT_SUBAGENT_REQUEST_LIMIT, snapshot.requestLimit ?? 0)
+		const timer = setTimeout(() => this.cancel(run, "timeout"), time)
 		try {
 			const result = await worker(
 				controller.signal,

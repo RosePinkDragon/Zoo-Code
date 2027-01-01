@@ -14,7 +14,7 @@ import {
 } from "lucide-react"
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
-import { SUBAGENT_REQUEST_LIMIT, type SubagentSnapshot as Agent } from "@roo-code/types"
+import { DEFAULT_SUBAGENT_REQUEST_LIMIT, type SubagentSnapshot as Agent } from "@roo-code/types"
 import type { TFunction } from "i18next"
 import { FALLBACK_LANGUAGE } from "../i18n/setup"
 import { LanguageTranslationProvider, useAppTranslation } from "../i18n/TranslationContext"
@@ -142,7 +142,8 @@ function Detail({ agent, now }: { agent: Agent; now: number }) {
 						<span className="inline-flex items-center gap-1.5">
 							<Activity className="size-3.5" />
 							{agent.state === "running" ? phase : t("common:subagents.phases.request")}{" "}
-							{agent.request && agent.request + "/" + SUBAGENT_REQUEST_LIMIT}
+							{agent.request &&
+								agent.request + "/" + (agent.requestLimit ?? DEFAULT_SUBAGENT_REQUEST_LIMIT)}
 						</span>
 						{agent.activity && (
 							<span

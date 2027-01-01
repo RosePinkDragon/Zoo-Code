@@ -8,6 +8,20 @@ function setup(limit = 2) {
 }
 
 describe("SubagentManager", () => {
+	it("makes room for new runs by dropping the oldest finished run", async () => {
+		const manager = setup(8)
+		const first = manager.spawn(owner, "0", "first", async () => "done")
+		for (let i = 1; i < 64; i++) manager.spawn(owner, String(i), "run", () => new Promise(() => {}))
+		await vi.waitFor(() => expect(manager.status(owner, [first])[0].state).toBe("succeeded"))
+		const next = manager.spawn(owner, "64", "next", async () => "done", undefined, 30)
+		expect(manager.snapshots(owner).find(({ id }) => id === next)?.requestLimit).toBe(30)
+		expect(manager["runs"].has(first)).toBe(false)
+		// The result stays visible in its task.
+		expect(manager.snapshots(owner).find(({ id }) => id === first)?.output).toBe("done")
+		expect(() => manager.spawn(owner, "65", "too many", async () => "")).toThrow("Too many subagents")
+		manager.dispose()
+	})
+
 	it("bounds shutdown without cancelling a delayed write or reopening the manager", async () => {
 		vi.useFakeTimers()
 		const warn = vi.spyOn(console, "warn").mockImplementation(() => {})

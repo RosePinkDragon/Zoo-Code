@@ -1038,6 +1038,7 @@
 			"name": "Subagents",
 			"description": "Run read-only tasks with separate model requests. File access requires automatic read approval. Additional charges can apply.",
 			"limit": "Maximum concurrent runs",
+			"requestLimit": "Maximum model requests per run",
 			"show": "Show Subagents"
 		},
 		"DYNAMIC_THINKING_EFFORT": {

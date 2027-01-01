@@ -966,6 +966,7 @@
 			"name": "Subagentes",
 			"description": "Ejecuta tareas de solo lectura con solicitudes independientes al modelo. El acceso a archivos requiere la aprobación automática de lectura. Pueden aplicarse cargos adicionales.",
 			"limit": "Máximo de ejecuciones simultáneas",
+			"requestLimit": "Máximo de solicitudes al modelo por ejecución",
 			"show": "Mostrar subagentes"
 		},
 		"DYNAMIC_THINKING_EFFORT": {

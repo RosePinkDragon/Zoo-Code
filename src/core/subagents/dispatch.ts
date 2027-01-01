@@ -2,7 +2,14 @@ import { detachOnAbort } from "../../api/providers/utils/abort-signal"
 import { prepareApiConversationMessage } from "../task/apiConversationHistory"
 import * as vscode from "vscode"
 import { z } from "zod"
-import { type ClineMessage, getApiProtocol, getModelId, isRetiredProvider } from "@roo-code/types"
+import {
+	type ClineMessage,
+	DEFAULT_SUBAGENT_REQUEST_LIMIT,
+	getApiProtocol,
+	getModelId,
+	isRetiredProvider,
+	subagentRequestLimitSchema,
+} from "@roo-code/types"
 import { disposeApiHandler } from "../../api/dispose-api-handler"
 import { buildApiHandler } from "../../api"
 import { calculateApiCostAnthropic, calculateApiCostOpenAI } from "../../shared/cost"
@@ -75,6 +82,9 @@ export async function dispatchSubagent(
 					),
 			)
 			subagents.configure(true, context.getGlobalState("subagentMaxConcurrency"))
+			const requestLimit = subagentRequestLimitSchema
+				.catch(DEFAULT_SUBAGENT_REQUEST_LIMIT)
+				.parse(context.getGlobalState("subagentRequestLimit"))
 			const worker: SubagentWorker = async (signal, report, id) => {
 				const state = await detachOnAbort(provider.getState({ includeTaskHistory: false }), signal)
 				signal.throwIfAborted()
@@ -115,6 +125,7 @@ export async function dispatchSubagent(
 						signal,
 						api,
 						message,
+						requestLimit,
 						prepareAssistant: (message) =>
 							prepareApiConversationMessage({
 								message,
@@ -198,7 +209,7 @@ export async function dispatchSubagent(
 					disposeApiHandler(api)
 				}
 			}
-			const id = subagents.spawn(task, callId, title || message, worker, approval)
+			const id = subagents.spawn(task, callId, title || message, worker, approval, requestLimit)
 			return subagents.status(task, [id])[0]
 		}
 	}

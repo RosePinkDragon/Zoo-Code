@@ -40,7 +40,10 @@ export const DEFAULT_SUBAGENT_CONCURRENCY = 2
 export const MAX_SUBAGENT_CONCURRENCY = 8
 export const subagentConcurrencySchema = z.number().int().min(1).max(MAX_SUBAGENT_CONCURRENCY)
 
-export const SUBAGENT_REQUEST_LIMIT = 12
+/** The number of model requests that one subagent can make. The last one is for its summary. */
+export const DEFAULT_SUBAGENT_REQUEST_LIMIT = 12
+export const SUBAGENT_REQUEST_LIMITS = [6, 12, 20, 30, 50] as const
+export const subagentRequestLimitSchema = z.number().int().min(2).max(50)
 
 export const finishedSubagentSchema = z.object({
 	id: z.string().uuid(),
@@ -53,6 +56,7 @@ export const finishedSubagentSchema = z.object({
 	started: z.number().optional(),
 	ended: z.number(),
 	request: z.number().optional(),
+	requestLimit: z.number().optional(),
 	phase: z.enum(["request", "reading", "retry", "summary"]).optional(),
 	stopReason: z.enum(["user", "timeout", "disabled"]).optional(),
 	error: z.string().max(500).optional(),

@@ -991,6 +991,7 @@
 			"name": "子代理程式",
 			"description": "透過獨立的模型請求執行唯讀工作。存取檔案需要自動核准讀取操作。可能會產生額外費用。",
 			"limit": "同時執行的數量上限",
+			"requestLimit": "每次執行的最大模型請求數",
 			"show": "顯示子代理程式"
 		},
 		"DYNAMIC_THINKING_EFFORT": {

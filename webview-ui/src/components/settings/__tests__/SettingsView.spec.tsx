@@ -1268,6 +1268,9 @@ describe("SettingsView - Experimental Settings", () => {
 		const select = content.getByRole("combobox", { name: "settings:experimental.SUBAGENTS.limit" })
 		expect(select).toHaveValue("3")
 		fireEvent.change(select, { target: { value: "5" } })
+		const requests = content.getByRole("combobox", { name: "settings:experimental.SUBAGENTS.requestLimit" })
+		expect(requests).toHaveValue("12")
+		fireEvent.change(requests, { target: { value: "30" } })
 		if (enabled) fireEvent.click(checkbox)
 		expect(vscode.postMessage).not.toHaveBeenCalledWith(expect.objectContaining({ type: "updateSettings" }))
 		fireEvent.click(screen.getByTestId("save-button"))
@@ -1277,6 +1280,7 @@ describe("SettingsView - Experimental Settings", () => {
 				updatedSettings: expect.objectContaining({
 					experiments: expect.objectContaining({ subagents: !enabled }),
 					subagentMaxConcurrency: 5,
+					subagentRequestLimit: 30,
 				}),
 			}),
 		)

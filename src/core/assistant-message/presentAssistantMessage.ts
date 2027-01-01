@@ -43,6 +43,7 @@ import { generateImageTool } from "../tools/GenerateImageTool"
 import { applyDiffTool as applyDiffToolClass } from "../tools/ApplyDiffTool"
 import { isValidToolName, validateToolUse } from "../tools/validateToolUse"
 import { dispatchSubagent, startInput } from "../subagents/dispatch"
+import { subagents } from "../subagents/manager"
 import { buildToolRequirements, type RequestPolicySnapshot } from "../prompts/tools/effective-tool-policy"
 import { codebaseSearchTool } from "../tools/CodebaseSearchTool"
 
@@ -842,8 +843,11 @@ async function presentAssistantMessageBlock(cline: Task, policySnapshot: Request
 				}
 			}
 
-			// Identical waits and status queries can observe new progress.
-			if (!block.partial && block.name !== "wait_agent" && block.name !== "get_agent_status") {
+			// Identical waits and status queries can observe new progress while a subagent works.
+			const canSeeProgress =
+				(block.name === "wait_agent" || block.name === "get_agent_status") &&
+				subagents.pendingIds(cline).length > 0
+			if (!block.partial && !canSeeProgress) {
 				// Use the detector to check for repetition, passing the ToolUse
 				// block directly.
 				const repetitionCheck = cline.toolRepetitionDetector.check(block)
@@ -1077,8 +1081,10 @@ async function presentAssistantMessageBlock(cline: Task, policySnapshot: Request
 								policySnapshot,
 								approval,
 							)
+							cline.consecutiveMistakeCount = 0
 							pushToolResult(JSON.stringify(result))
 						} catch (error) {
+							cline.consecutiveMistakeCount++
 							cline.didToolFailInCurrentTurn = true
 							cline.recordToolError(block.name)
 							await handleError(

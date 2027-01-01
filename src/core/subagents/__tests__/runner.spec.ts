@@ -124,8 +124,54 @@ describe("subagent research", () => {
 		const request = options([
 			{ type: "tool_call", id: "large", name: "read_file", arguments: '{"path":"file"}' + " ".repeat(4096) },
 		])
-		await expect(runAgent(request)).rejects.toThrow("Invalid tool stream")
+		expect(await runAgent(request)).toBe("found")
 		expect(request.inspect).not.toHaveBeenCalled()
+	})
+
+	it.each([
+		[
+			"incomplete arguments",
+			{ type: "tool_call", id: "a", name: "read_file", arguments: '{"path":' },
+			"complete JSON",
+		],
+		[
+			"a tool call as text",
+			{ type: "text", text: 'I will look.\n<tool_call>{"name":"read_file"}</tool_call>' },
+			"as text",
+		],
+	] as [string, ApiStreamChunk, string][])("tells the model about %s", async (_name, chunk, hint) => {
+		const request = options([chunk])
+		expect(await runAgent(request)).toBe("found")
+		expect(request.inspect).not.toHaveBeenCalled()
+		const history = request.api.createMessage.mock.calls[1][1]
+		expect(history.map(({ role }: { role: string }) => role)).toEqual(["user", "assistant", "user"])
+		expect(history[2].content).toContain(hint)
+	})
+
+	it("stops after two corrections in a row and names the likely cause", async () => {
+		const request = options([])
+		request.api.createMessage
+			.mockReset()
+			.mockImplementation(() => asyncStreamFrom([{ type: "text", text: "<tool_call>{}</tool_call>" }]))
+		await expect(runAgent(request)).rejects.toThrow("tool call parser")
+		expect(request.reserve).toHaveBeenCalledTimes(3)
+	})
+
+	it("accepts an answer that only mentions a tool call tag", async () => {
+		const request = options([{ type: "text", text: "The parser looks for <tool_call> in line 4." }])
+		expect(await runAgent(request)).toContain("line 4")
+	})
+
+	it("uses the configured request limit", async () => {
+		const request = options([])
+		request.api.createMessage
+			.mockReset()
+			.mockReturnValueOnce(
+				asyncStreamFrom([{ type: "tool_call", id: "a", name: "read_file", arguments: '{"path":"x"}' }]),
+			)
+			.mockReturnValueOnce(asyncStreamFrom([{ type: "text", text: "summary" }]))
+		expect(await runAgent({ ...request, requestLimit: 2 })).toBe("summary")
+		expect(request.report).toHaveBeenCalledWith({ request: 2, phase: "summary" })
 	})
 
 	it.each(["read_file", "search_files"] as const)(

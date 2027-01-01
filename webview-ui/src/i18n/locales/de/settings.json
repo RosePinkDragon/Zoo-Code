@@ -965,6 +965,7 @@
 			"name": "Subagenten",
 			"description": "Führt schreibgeschützte Aufgaben mit separaten Modellanfragen aus. Der Dateizugriff erfordert eine automatische Lesegenehmigung. Es können zusätzliche Kosten anfallen.",
 			"limit": "Maximale Anzahl gleichzeitiger Ausführungen",
+			"requestLimit": "Maximale Modellanfragen pro Ausführung",
 			"show": "Subagenten anzeigen"
 		},
 		"DYNAMIC_THINKING_EFFORT": {

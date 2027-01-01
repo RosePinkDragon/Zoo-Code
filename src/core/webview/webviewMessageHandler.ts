@@ -89,7 +89,7 @@ import { CodeIndexManagerRegistry } from "../../services/code-index/code-index-m
 import { checkExistKey } from "../../shared/checkExistApiConfig"
 import { getRouterRemovalMessage, getRouterUnavailableSignInMessage } from "../config/routerRemoval"
 import { showSubagents, updateSubagentsLanguage } from "../subagents/panel"
-import { subagentConcurrencySchema } from "@roo-code/types"
+import { subagentConcurrencySchema, subagentRequestLimitSchema } from "@roo-code/types"
 import { experimentDefault } from "../../shared/experiments"
 import { Terminal } from "../../integrations/terminal/Terminal"
 import { TerminalRegistry } from "../../integrations/terminal/TerminalRegistry"
@@ -1172,6 +1172,10 @@ export const webviewMessageHandler = async (
 						newValue = value ?? true
 					} else if (key === "subagentMaxConcurrency") {
 						const parsed = subagentConcurrencySchema.safeParse(value)
+						if (!parsed.success) continue
+						newValue = parsed.data
+					} else if (key === "subagentRequestLimit") {
+						const parsed = subagentRequestLimitSchema.safeParse(value)
 						if (!parsed.success) continue
 						newValue = parsed.data
 					} else if (key === "experiments") {

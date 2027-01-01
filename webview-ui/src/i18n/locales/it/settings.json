@@ -966,6 +966,7 @@
 			"name": "Sottoagenti",
 			"description": "Esegui attività di sola lettura con richieste separate al modello. L’accesso ai file richiede l’approvazione automatica della lettura. Potrebbero essere applicati costi aggiuntivi.",
 			"limit": "Numero massimo di esecuzioni simultanee",
+			"requestLimit": "Numero massimo di richieste al modello per esecuzione",
 			"show": "Mostra sottoagenti"
 		},
 		"DYNAMIC_THINKING_EFFORT": {

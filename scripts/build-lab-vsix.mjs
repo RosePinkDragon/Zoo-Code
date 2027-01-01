@@ -19,6 +19,15 @@ const nlsPaths = readdirSync(src)
 	.map((name) => path.join(src, name))
 const originals = new Map([manifestPath, ...nlsPaths].map((file) => [file, readFileSync(file, "utf8")]))
 
+// A second run would save the renamed files as the originals.
+if (JSON.parse(originals.get(manifestPath)).name === LAB_NAME) {
+	console.error(
+		"The manifests are already renamed. Another lab build is running, or one was stopped.\n" +
+			"If none is running, restore them: git checkout -- src/package.json src/package.nls*.json",
+	)
+	process.exit(1)
+}
+
 /** Renames contributed identifiers such as `zoo-code.newTask` and `zoo-code-ActivityBar`. */
 function renameIds(value) {
 	if (typeof value === "string") return value.replace(/\bzoo-code(?=\.|-ActivityBar)/g, LAB_NAME)
@@ -38,7 +47,7 @@ const TITLE_KEYS = [
 ]
 
 // Keep this process alive on Ctrl+C. The child build stops, then the files are restored below.
-for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => {})
+for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, () => {})
 
 let status = 1
 try {

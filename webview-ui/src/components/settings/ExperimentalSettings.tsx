@@ -1,6 +1,11 @@
 import { HTMLAttributes } from "react"
 
-import { DEFAULT_SUBAGENT_CONCURRENCY, MAX_SUBAGENT_CONCURRENCY } from "@roo-code/types"
+import {
+	DEFAULT_SUBAGENT_CONCURRENCY,
+	DEFAULT_SUBAGENT_REQUEST_LIMIT,
+	SUBAGENT_REQUEST_LIMITS,
+	MAX_SUBAGENT_CONCURRENCY,
+} from "@roo-code/types"
 import type { Experiments, ImageGenerationProvider, ProviderSettings } from "@roo-code/types"
 
 import { EXPERIMENT_IDS, experimentConfigsMap } from "@roo/experiments"
@@ -17,6 +22,8 @@ import { ImageGenerationSettings } from "./ImageGenerationSettings"
 
 type ExperimentalSettingsProps = HTMLAttributes<HTMLDivElement> & {
 	subagentMaxConcurrency?: number
+	subagentRequestLimit?: number
+	onRequestLimitChange?: (value: number) => void
 	onConcurrencyChange?: (value: number) => void
 	experiments: Experiments
 	setExperimentEnabled: SetExperimentEnabled
@@ -32,6 +39,8 @@ type ExperimentalSettingsProps = HTMLAttributes<HTMLDivElement> & {
 
 export const ExperimentalSettings = ({
 	subagentMaxConcurrency = DEFAULT_SUBAGENT_CONCURRENCY,
+	subagentRequestLimit = DEFAULT_SUBAGENT_REQUEST_LIMIT,
+	onRequestLimitChange,
 	onConcurrencyChange,
 	experiments,
 	setExperimentEnabled,
@@ -107,19 +116,38 @@ export const ExperimentalSettings = ({
 									}
 								/>
 								{experimentKey === "SUBAGENTS" && experiments.subagents && (
-									<label className="flex items-center justify-between gap-2">
-										{t("settings:experimental.SUBAGENTS.limit")}
-										<select
-											className="bg-vscode-dropdown-background text-vscode-dropdown-foreground px-2 py-1"
-											value={subagentMaxConcurrency}
-											onChange={(event) => onConcurrencyChange?.(Number(event.target.value))}>
-											{Array.from({ length: MAX_SUBAGENT_CONCURRENCY }, (_, i) => (
-												<option key={i} value={i + 1}>
-													{i + 1}
-												</option>
-											))}
-										</select>
-									</label>
+									<>
+										<label className="flex items-center justify-between gap-2">
+											{t("settings:experimental.SUBAGENTS.limit")}
+											<select
+												className="bg-vscode-dropdown-background text-vscode-dropdown-foreground px-2 py-1"
+												value={subagentMaxConcurrency}
+												onChange={(event) => onConcurrencyChange?.(Number(event.target.value))}>
+												{Array.from({ length: MAX_SUBAGENT_CONCURRENCY }, (_, i) => (
+													<option key={i} value={i + 1}>
+														{i + 1}
+													</option>
+												))}
+											</select>
+										</label>
+										<label className="flex items-center justify-between gap-2">
+											{t("settings:experimental.SUBAGENTS.requestLimit")}
+											<select
+												className="bg-vscode-dropdown-background text-vscode-dropdown-foreground px-2 py-1"
+												value={subagentRequestLimit}
+												onChange={(event) =>
+													onRequestLimitChange?.(Number(event.target.value))
+												}>
+												{[...new Set([...SUBAGENT_REQUEST_LIMITS, subagentRequestLimit])]
+													.sort((a, b) => a - b)
+													.map((limit) => (
+														<option key={limit} value={limit}>
+															{limit}
+														</option>
+													))}
+											</select>
+										</label>
+									</>
 								)}
 							</SearchableSetting>
 						)

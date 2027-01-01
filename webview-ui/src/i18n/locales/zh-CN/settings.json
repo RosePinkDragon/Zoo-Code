@@ -964,6 +964,7 @@
 			"name": "子智能体",
 			"description": "通过独立的模型请求运行只读任务。访问文件需要自动批准读取操作。可能会产生额外费用。",
 			"limit": "最大并发运行数",
+			"requestLimit": "每次运行的最大模型请求数",
 			"show": "显示子智能体"
 		},
 		"DYNAMIC_THINKING_EFFORT": {

@@ -967,6 +967,7 @@
 			"name": "Podagenci",
 			"description": "Uruchamiaj zadania tylko do odczytu za pomocą osobnych żądań do modelu. Dostęp do plików wymaga automatycznego zatwierdzania odczytu. Mogą obowiązywać dodatkowe opłaty.",
 			"limit": "Maksymalna liczba jednoczesnych zadań",
+			"requestLimit": "Maksymalna liczba zapytań do modelu na uruchomienie",
 			"show": "Pokaż podagentów"
 		},
 		"DYNAMIC_THINKING_EFFORT": {
