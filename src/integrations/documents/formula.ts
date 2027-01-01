@@ -3,6 +3,8 @@ interface Rule {
 	min: number
 	max: number
 	refs?: (index: number) => boolean
+	/** Ranges and conditions come in pairs, after this number of other arguments. */
+	pairsAfter?: number
 }
 const many: Rule = { min: 1, max: 255 }
 const one: Rule = { min: 1, max: 1 }
@@ -16,10 +18,10 @@ const FUNCTIONS = new Map<string, Rule>([
 	...["ROUND", "ROUNDUP", "ROUNDDOWN", "MOD", "POWER", "IFERROR"].map((name): [string, Rule] => [name, two]),
 	["IF", { min: 2, max: 3 }],
 	["COUNTIF", { ...two, refs: (i) => i === 0 }],
-	["COUNTIFS", { min: 2, max: 254, refs: (i) => i % 2 === 0 }],
+	["COUNTIFS", { min: 2, max: 254, refs: (i) => i % 2 === 0, pairsAfter: 0 }],
 	["SUMIF", firstAndThird],
 	["AVERAGEIF", firstAndThird],
-	["SUMIFS", { min: 3, max: 255, refs: (i) => i === 0 || i % 2 === 1 }],
+	["SUMIFS", { min: 3, max: 255, refs: (i) => i === 0 || i % 2 === 1, pairsAfter: 1 }],
 ])
 const CELL = String.raw`\$?[A-Z]{1,3}\$?[1-9]\d{0,6}`
 const TOKEN = new RegExp(
@@ -29,6 +31,7 @@ const TOKEN = new RegExp(
 	"iy",
 )
 const MAX_DEPTH = 50
+const MAX_LENGTH = 8_000
 
 /** Excel has columns A to XFD and 1,048,576 rows. */
 const inSheet = (ref: string) =>
@@ -46,6 +49,7 @@ export function readFormula(source: string): string | undefined {
 	const tokens: { type: string; text: string }[] = []
 	TOKEN.lastIndex = 0
 	const text = source.trimEnd()
+	if (text.length > MAX_LENGTH) return undefined
 	while (TOKEN.lastIndex < text.length) {
 		const groups = TOKEN.exec(text)?.groups
 		const found = groups && Object.entries(groups).find(([, value]) => value !== undefined)
@@ -84,6 +88,7 @@ export function readFormula(source: string): string | undefined {
 			if (!kind || (rule.refs?.(count) && kind !== "ref")) return undefined
 			count++
 		} while (take(/^,$/))
+		if (rule.pairsAfter !== undefined && (count - rule.pairsAfter) % 2) return undefined
 		return take(/^\)$/) && count >= rule.min && count <= rule.max ? "value" : undefined
 	}
 	return expression(0) && index === tokens.length ? tokens.map(({ text }) => text).join("") : undefined

@@ -14,12 +14,28 @@ interface Sheet {
 const MAX_DIGITS = 15
 const MAX_CELL_TEXT = 32_767
 
+interface Amount {
+	column: number
+	row: number
+	currency: string
+}
+
 /** Returns the currency of a total. A count, a ratio or a comparison of amounts is not an amount. */
-function totalCurrency(formula: string, currencyOf: (cell: string) => string | undefined) {
+function totalCurrency(formula: string, amounts: Amount[]) {
 	const names = [...formula.matchAll(/[A-Z]+(?=\()/g)].map(([name]) => name)
 	if (/[/^&<>="]/.test(formula) || !names.every((name) => /^(SUM|AVERAGE|MIN|MAX|MEDIAN|ABS|ROUND.*)$/.test(name)))
 		return undefined
-	const currencies = [...formula.matchAll(/\$?([A-Z]+)\$?(\d+)/g)].map(([, column, row]) => currencyOf(column + row))
+	const refs = [...formula.matchAll(/\$?([A-Z]+)\$?(\d+)(?::\$?([A-Z]+)\$?(\d+))?/g)]
+	const currencies = refs.flatMap(([, column, row, endColumn = column, endRow = row]) => {
+		const [left, right] = [column, endColumn]
+			.map((name) => [...name].reduce((sum, char) => sum * 26 + char.charCodeAt(0) - 64, 0))
+			.sort((a, b) => a - b)
+		const [top, bottom] = [Number(row), Number(endRow)].sort((a, b) => a - b)
+		const found = amounts.filter(
+			(amount) => amount.column >= left && amount.column <= right && amount.row >= top && amount.row <= bottom,
+		)
+		return found.length ? found.map(({ currency }) => currency) : [undefined]
+	})
 	// An amount times a quantity is an amount. All parts of a sum must be amounts.
 	const found = new Set(formula.includes("*") ? currencies.filter(Boolean) : currencies)
 	return found.size === 1 ? [...found][0] : undefined
@@ -104,7 +120,7 @@ export async function createXlsx(markdown: string): Promise<Buffer> {
 	for (const { name, rows } of sheets) {
 		const sheet = workbook.addWorksheet(name, { views: [{ state: "frozen", ySplit: 1 }] })
 		const widths: number[] = []
-		const currencies = new Map<string, string>()
+		const amounts: Amount[] = []
 		rows.forEach((row, rowIndex) => {
 			row.forEach(({ parts, align, value: number }, column) => {
 				const text = plainText(parts).trim().slice(0, MAX_CELL_TEXT)
@@ -115,11 +131,11 @@ export async function createXlsx(markdown: string): Promise<Buffer> {
 				if (format) cell.numFmt = format
 				const total =
 					value && typeof value === "object" && "formula" in value && value.formula
-						? totalCurrency(value.formula, (name) => currencies.get(name))
+						? totalCurrency(value.formula, amounts)
 						: undefined
 				if (total) cell.numFmt = `${total}#,##0.00`
 				const currency = total ?? format?.match(/^"."/)?.[0]
-				if (currency) currencies.set(cell.address, currency)
+				if (currency) amounts.push({ column: column + 1, row: rowIndex + 1, currency })
 				if (rowIndex === 0) {
 					cell.font = { bold: true }
 					cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE8EDF3" } }

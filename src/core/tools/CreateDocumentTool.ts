@@ -4,7 +4,7 @@ import type { ClineSayTool, CreateDocumentParams } from "@roo-code/types"
 import type { ToolUse } from "../../shared/tools"
 import { fileExistsAtPath } from "../../utils/fs"
 import { getReadablePath } from "../../utils/path"
-import { isPathOutsideWorkspace, isRealPathOutsideWorkspace, realPathOfExistingAncestor } from "../../utils/pathUtils"
+import { isPathOutsideWorkspace, isRealPathOutsideWorkspace } from "../../utils/pathUtils"
 import { formatResponse } from "../prompts/responses"
 import type { Task } from "../task/Task"
 import { BaseTool, type ToolCallbacks } from "./BaseTool"
@@ -16,16 +16,22 @@ const WRITERS: Record<string, (content: string) => Promise<Buffer>> = {
 	".xlsx": async (content) => (await import("../../integrations/documents/xlsx")).createXlsx(content),
 }
 
+/** Follows the links in the part of the path that exists, and keeps the rest. */
+async function realPath(name: string): Promise<string> {
+	try {
+		return await fs.realpath(name)
+	} catch {
+		const parent = path.dirname(name)
+		return parent === name ? name : path.join(await realPath(parent), path.basename(name))
+	}
+}
+
 /** A link can lead to a protected folder, so this also checks the real path. */
 async function isWriteProtected(task: Task, fullPath: string) {
-	const [realPath, realRoot] = await Promise.all([fullPath, task.cwd].map(realPathOfExistingAncestor))
-	const paths = [path.relative(task.cwd, fullPath)]
-	if (realPath && realRoot) {
-		const relative = path.relative(realRoot, realPath)
-		// The real path can be a folder that gets the new file.
-		paths.push(relative, path.join(relative, path.basename(fullPath)))
-	}
-	return paths.some((name) => name && task.rooProtectedController?.isWriteProtected(name))
+	const linked = path.relative(await realPath(task.cwd), await realPath(fullPath))
+	return [path.relative(task.cwd, fullPath), linked].some(
+		(name) => name && task.rooProtectedController?.isWriteProtected(name),
+	)
 }
 
 export class CreateDocumentTool extends BaseTool<"create_document"> {

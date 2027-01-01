@@ -65,6 +65,9 @@ describe("createXlsx", () => {
 			"=ROUND(A1)",
 			"=SUMIF(1,2)",
 			"=A0",
+			"=COUNTIFS(A1,1,B1)",
+			"=SUMIFS(A1,B1,1,C1)",
+			`=${"1+".repeat(5000)}1`,
 			"=XFE1",
 			"=(1))",
 			"=" + "(".repeat(500),
@@ -84,6 +87,13 @@ describe("createXlsx", () => {
 		const amount = '"$"#,##0.00'
 		expect(["C2", "A3", "A4", "C4"].map((name) => sheet.getCell(name).numFmt)).toEqual(Array(4).fill(amount))
 		expect(["D2", "B3", "C3", "B4"].map((name) => sheet.getCell(name).numFmt)).toEqual(Array(4).fill(undefined))
+	})
+
+	it("gives no currency to a total of different currencies", async () => {
+		const mixed = (await read(table("$1", "€5", "$3", "=SUM(A2:A4)"))).worksheets[0]
+		expect(mixed.getCell("A5").numFmt).toBeUndefined()
+		const gap = (await read(table("text", "$5", "7", "=SUM(A2:A4)"))).worksheets[0]
+		expect(gap.getCell("A5").numFmt).toBe('"$"#,##0.00')
 	})
 
 	it("writes the values of a chart, and needs a table", async () => {
