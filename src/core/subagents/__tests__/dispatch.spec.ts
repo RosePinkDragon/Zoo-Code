@@ -145,7 +145,7 @@ describe("subagent tool dispatch", () => {
 						)
 					: [],
 			)
-			return { agent: waited.agents[0], id: started.id, results, createMessage, task, policy, provider }
+			return { agent: waited.agents[0], started, id: started.id, results, createMessage, task, policy, provider }
 		}
 		const write = (content: string, file = "a.ts"): [string, object] => ["write_file", { path: file, content }]
 		const reply = (createMessage: Awaited<ReturnType<typeof run>>["createMessage"], call?: [string, object]) => {
@@ -375,6 +375,15 @@ describe("subagent tool dispatch", () => {
 			const architect = await run([["write_file", { path: "b.ts", content: "x" }]], "architect")
 			expect(architect.results).toEqual([expect.stringContaining("b.ts")])
 			expect(architect.agent.changes).toEqual([])
+			expect(architect.agent).toMatchObject({ state: "failed", output: "done" })
+			expect(architect.agent.error).toMatch(/changed no files.*can only edit files matching/)
+			expect(JSON.stringify(architect.createMessage.mock.calls[0])).toContain("can change only files that match")
+			expect(architect.started).toMatchObject({
+				note: expect.stringContaining("ask the user to change the mode"),
+			})
+			// One refused file does not hide the other changes.
+			const mixed = await run([write("x", "b.ts"), write("# Plan\n", "plan.md")], "architect")
+			expect(mixed.agent).toMatchObject({ state: "succeeded", changes: [{ path: "plan.md", status: "added" }] })
 			const failed = await run([["write_file", { path: "../x.ts", content: "x" }]])
 			expect(JSON.stringify(failed.results)).not.toContain(directory)
 			await expect(run([], "ask")).rejects.toThrow("do not allow an agent to edit")

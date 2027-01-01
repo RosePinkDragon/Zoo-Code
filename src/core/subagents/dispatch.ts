@@ -30,6 +30,7 @@ import { subagents, type SubagentWorker } from "./manager"
 import { runAgent, type Conversation } from "./runner"
 import { t } from "../../i18n"
 import { editWorkspace } from "./edit"
+import { getEditRestriction } from "../prompts/tools/effective-tool-policy"
 import { applyInput, messageInput, readInput, startInput, statusInput, stopInput, waitInput } from "./input"
 import {
 	type EditOperation,
@@ -283,6 +284,11 @@ export async function dispatchSubagent(
 				checkEdit(policy.customModes ?? [], policy.experiments ?? {})
 				allowed.push(...editOperationSchema.options)
 			}
+			const modeConfig = getModeBySlug(mode, policy.customModes)
+			const restriction = edit && modeConfig ? getEditRestriction(modeConfig.groups) : undefined
+			const limit =
+				restriction &&
+				`This agent can change only files that match ${restriction.fileRegex}, because the mode is ${modeConfig?.name}.`
 			let copy: AgentWorkspace | undefined
 			const storage = edit || review_id ? agentStorage(context) : ""
 			const cleanUp = async () => {
@@ -342,6 +348,7 @@ export async function dispatchSubagent(
 					if (!current) report({ changes: [] })
 				}
 				signal.throwIfAborted()
+				let refused = ""
 				const api = buildApiHandler(config)
 				try {
 					const providerName = config.apiProvider
@@ -350,7 +357,7 @@ export async function dispatchSubagent(
 							providerName && !isRetiredProvider(providerName) ? providerName : undefined,
 							getModelId(config),
 						) === "anthropic"
-					return await runAgent({
+					const answer = await runAgent({
 						id,
 						signal,
 						api,
@@ -372,7 +379,7 @@ export async function dispatchSubagent(
 								apiConversationHistory: [],
 							}),
 						cumulativeOutput: anthropic,
-						rules,
+						rules: [limit, rules].filter(Boolean).join("\n"),
 						allowed,
 						canRetry: () => context.getGlobalState("autoApprovalEnabled") === true,
 						retryDelayMs: Math.max(state.requestDelaySeconds ?? 5, config.rateLimitSeconds ?? 0, 1) * 1000,
@@ -426,12 +433,17 @@ export async function dispatchSubagent(
 									editing.data,
 									args,
 									(relative) => {
-										checkEdit(
-											current.customModes ?? [],
-											current.experiments,
-											relative,
-											editing.data,
-										)
+										try {
+											checkEdit(
+												current.customModes ?? [],
+												current.experiments,
+												relative,
+												editing.data,
+											)
+										} catch (error) {
+											if (error instanceof OperationError) refused = error.message
+											throw error
+										}
 										checkFileRules(task, relative)
 									},
 									signal,
@@ -468,12 +480,20 @@ export async function dispatchSubagent(
 							)
 						},
 					})
+					// The answer can describe a change that does not exist.
+					if (refused && copy && !(await agentChanges(copy)).length)
+						throw new Error(`The agent changed no files. ${refused}`)
+					return answer
 				} finally {
 					disposeApiHandler(api)
 				}
 			}
 			const id = subagents.spawn(task, callId, title || message, worker, approval, requestLimit, cleanUp)
-			return { ...subagents.status(task, [id])[0], ...(note && { note }) }
+			const notes = [
+				note,
+				limit && `${limit} If the task needs other files, stop the agent and ask the user to change the mode.`,
+			].filter(Boolean)
+			return { ...subagents.status(task, [id])[0], ...(notes.length && { note: notes.join(" ") }) }
 		}
 	}
 }

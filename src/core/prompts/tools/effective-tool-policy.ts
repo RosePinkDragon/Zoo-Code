@@ -45,7 +45,7 @@ export const PROTOCOL_TOOLS: readonly string[] = ["attempt_completion"]
  * @returns The first `{ fileRegex, description }` found, or undefined when the
  *   mode declares no restricted edit group.
  */
-function getEditRestriction(groups: readonly GroupEntry[]):
+export function getEditRestriction(groups: readonly GroupEntry[]):
 	| {
 			fileRegex: string
 			description?: string
