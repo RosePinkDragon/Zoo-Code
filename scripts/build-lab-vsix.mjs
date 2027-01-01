@@ -28,6 +28,14 @@ if (JSON.parse(originals.get(manifestPath)).name === LAB_NAME) {
 	process.exit(1)
 }
 
+// Each commit gives a higher version, so VS Code installs the new build as an update and the user can recognize it.
+const commits = spawnSync("git", ["rev-list", "--count", "HEAD"], { cwd: root, encoding: "utf8" })
+const build = commits.status === 0 ? commits.stdout.trim() : ""
+if (!/^\d+$/.test(build)) {
+	console.error("Git could not count the commits for the build number.")
+	process.exit(1)
+}
+
 /** Renames contributed identifiers such as `zoo-code.newTask` and `zoo-code-ActivityBar`. */
 function renameIds(value) {
 	if (typeof value === "string") return value.replace(/\bzoo-code(?=\.|-ActivityBar)/g, LAB_NAME)
@@ -54,6 +62,7 @@ try {
 	const manifest = JSON.parse(originals.get(manifestPath))
 	manifest.name = LAB_NAME
 	manifest.publisher = LAB_PUBLISHER
+	manifest.version = manifest.version.replace(/\d+$/, build)
 	manifest.contributes = renameIds(manifest.contributes)
 	writeFileSync(manifestPath, JSON.stringify(manifest, null, "\t") + "\n")
 	for (const file of nlsPaths) {
