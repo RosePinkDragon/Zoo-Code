@@ -225,7 +225,13 @@ function isShellAllowed(shellPath: string): boolean {
 	// On Windows, try case-insensitive comparison
 	if (process.platform === "win32") {
 		const lowerPath = normalizedPath.toLowerCase()
-		for (const allowedPath of [...SHELL_ALLOWLIST, ...Terminal.getGitBashPaths()]) {
+		// The user's own shells run commands, so they must also be reported. Both come from
+		// user settings only. A workspace cannot choose them.
+		const userShells = [BaseTerminal.getExecaShellPath(), Terminal.getProfileShell()?.shellPath].filter(
+			(userShell): userShell is string => !!userShell && !Terminal.isPowerShell(userShell),
+		)
+
+		for (const allowedPath of [...SHELL_ALLOWLIST, ...Terminal.getGitBashPaths(), ...userShells]) {
 			if (allowedPath.toLowerCase() === lowerPath) {
 				return true
 			}
@@ -286,9 +292,7 @@ function getConfiguredShell(): string | null {
 /** Like getShell(), but undefined when getShell() has to guess or to replace the shell. */
 export function getKnownShell(): string | undefined {
 	const shell = getConfiguredShell()
-	// When the integrated terminal does not start, the command runs again in the execa shell.
-	const retryShell = usesWindowsTerminal() ? BaseTerminal.getExecaShellPath() : undefined
-	return shell && isShellAllowed(shell) && (!retryShell || retryShell === shell) ? shell : undefined
+	return shell && isShellAllowed(shell) ? shell : undefined
 }
 
 export function getShell(): string {

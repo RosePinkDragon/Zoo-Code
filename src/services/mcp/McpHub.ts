@@ -50,7 +50,6 @@ import { McpOAuthFlow, type McpOAuthFlowOutcome } from "./McpOAuthFlow"
 import { McpOAuthClientProvider, UnsafeOAuthEndpointError } from "./McpOAuthClientProvider"
 import { arePathsEqual, getWorkspacePath } from "../../utils/path"
 import { injectVariables } from "../../utils/config"
-import { BaseTerminal } from "../../integrations/terminal/BaseTerminal"
 import { safeWriteJson, SKIP_JSON_WRITE } from "../../utils/safeWriteJson"
 import { sanitizeMcpName, toolNamesMatch } from "../../utils/mcp-name"
 import { ToolRouter } from "../tools/ToolRouter"
@@ -180,6 +179,29 @@ const McpSettingsDocumentSchema = z
 	})
 	.passthrough()
 type McpSettingsDocument = z.infer<typeof McpSettingsDocumentSchema>
+
+// A folder, with a drive or a variable (spaces allowed) or without spaces.
+const programFolder = String.raw`(?:(?:[a-z]:|%[^%]+%)[\\/](?:[^\\/:]*[\\/])*|\S*[\\/])?`
+// cmd, its switches, and /c or /k. The program to run comes after this.
+const cmdPrefix = new RegExp(
+	String.raw`^\s*${programFolder}cmd(?:\.exe)?(?=\s|/|$)\s*(?:/(?![ck])[^\s/]+\s*)*/[ck]\s*`,
+	"i",
+)
+const powerShellProgram = new RegExp(
+	String.raw`^\s*${programFolder}(?:pwsh|powershell)(?:-preview)?(?:\.exe)?(?=\s|$|[&|<>])`,
+	"i",
+)
+
+/** True when a Windows command line starts PowerShell, also through cmd. */
+function startsPowerShell(command: string, args: string[] = []): boolean {
+	let line = [command, ...args].join(" ").replace(/["^]/g, "")
+
+	while (cmdPrefix.test(line)) {
+		line = line.replace(cmdPrefix, "")
+	}
+
+	return powerShellProgram.test(line)
+}
 
 export class McpHub {
 	private readonly serverListEvents = new EventEmitter()
@@ -786,10 +808,7 @@ export class McpHub {
 
 			if (configInjected.type === "stdio" && process.platform === "win32") {
 				// This fork never starts PowerShell on Windows, also not for an MCP server.
-				const { command, args = [] } = configInjected
-				const program = /^cmd(\.exe)?$/i.test(command) ? (args[1] ?? "") : command
-
-				if (BaseTerminal.isPowerShell(program)) {
+				if (startsPowerShell(configInjected.command, configInjected.args)) {
 					this.addStoppedConnection(name, config, source, "PowerShell is not available on Windows.")
 					await this.notifyWebviewOfServerChanges()
 					return

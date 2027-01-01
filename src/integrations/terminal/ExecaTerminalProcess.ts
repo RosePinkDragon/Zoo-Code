@@ -42,7 +42,8 @@ export class ExecaTerminalProcess extends BaseTerminalProcess {
 			this.isHot = true
 
 			this.subprocess = execa({
-				shell: BaseTerminal.getExecaShellPath() || getShell(),
+				// On Windows, getShell() also keeps a retry in the shell of the terminal.
+				shell: (process.platform !== "win32" && BaseTerminal.getExecaShellPath()) || getShell(),
 				cwd: this.terminal.getCurrentWorkingDirectory(),
 				all: true,
 				// Ignore stdin to ensure non-interactive mode and prevent hanging

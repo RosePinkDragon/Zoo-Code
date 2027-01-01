@@ -195,12 +195,12 @@ describe("Shell Detection Tests", () => {
 			expect(getShell()).toBe("C:\\Windows\\System32\\cmd.exe")
 		})
 
-		it("falls back to safe shell when the configured profile path is non-allowlisted", () => {
+		it("reports the user's own profile path, also when it is not in the allowlist", () => {
 			vi.mocked(existsSync).mockImplementation((p) => p === "C:\\Custom\\evil.exe")
 			mockVsCodeConfig("windows", "Custom", {
 				Custom: { path: "C:\\Custom\\evil.exe" },
 			})
-			expect(getShell()).toBe("C:\\Windows\\System32\\cmd.exe")
+			expect(getShell()).toBe("C:\\Custom\\evil.exe")
 		})
 
 		it("uses cmd.exe when a Command Prompt profile is explicitly configured", () => {
@@ -489,14 +489,14 @@ describe("Shell Detection Tests", () => {
 			expect(getShell()).toBe("C:\\Program Files\\Git\\bin\\bash.exe")
 		})
 
-		it("should reject non-allowed shell paths and fall back to safe defaults", () => {
+		it("should accept the shell path of the user's own profile", () => {
 			Object.defineProperty(process, "platform", { value: "win32" })
 			vi.mocked(existsSync).mockImplementation((p) => p === "C:\\malicious\\shell.exe")
 			mockVsCodeConfig("windows", "Malicious", {
 				Malicious: { path: "C:\\malicious\\shell.exe" },
 			})
 			process.env.COMSPEC = "C:\\Windows\\System32\\cmd.exe"
-			expect(getShell()).toBe("C:\\Windows\\System32\\cmd.exe")
+			expect(getShell()).toBe("C:\\malicious\\shell.exe")
 		})
 
 		it("should validate shells from VS Code config", () => {
@@ -798,11 +798,11 @@ describe("getKnownShell", () => {
 		expect(getKnownShell()).toBe("C:\\Windows\\System32\\cmd.exe")
 	})
 
-	it("does not report the replacement for a shell that is not allowed", () => {
+	it("reports the user's own Git Bash outside the usual folders", () => {
 		vi.mocked(existsSync).mockReturnValue(true)
 		configure({ path: "D:\\Tools\\Git\\bin\\bash.exe" })
 		vi.mocked(Terminal.getProfileShell).mockImplementation(getProfileShellOriginal)
-		expect(getKnownShell()).toBeUndefined()
+		expect(getKnownShell()).toBe("D:\\Tools\\Git\\bin\\bash.exe")
 	})
 
 	const gitBash = "C:\\Program Files\\Git\\bin\\bash.exe"
@@ -817,8 +817,8 @@ describe("getKnownShell", () => {
 
 	it.each([
 		["the same shell", gitBash, gitBash],
-		["another shell", otherBash, undefined],
-	])("checks the retry shell of execa: %s", (_name, execaShellPath, expected) => {
+		["another shell", otherBash, gitBash],
+	])("keeps the terminal shell when execa has %s", (_name, execaShellPath, expected) => {
 		vi.mocked(existsSync).mockReturnValue(true)
 		configure({ path: gitBash })
 		vi.mocked(Terminal.getProfileShell).mockReturnValue({ shellPath: gitBash })
