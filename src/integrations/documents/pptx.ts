@@ -59,11 +59,23 @@ function runs(parts: TextPart[], style: PptxGenJS.TextPropsOptions = {}): Run[] 
 	)
 }
 
+/** Cuts text without spaces, such as a long link or Chinese text, into pieces that fit on one line. */
+function cutWord(word: string, width: number, size: number): string[] {
+	if (textWidth(word, size) <= width) return [word]
+	const chars = Array.from(word)
+	const count = Math.max(1, Math.floor((width * 72) / size))
+	return Array.from({ length: Math.ceil(chars.length / count) }, (_, i) =>
+		chars.slice(i * count, (i + 1) * count).join(""),
+	)
+}
+
 /** Cuts text that is higher than the limit. */
 function splitParts(parts: TextPart[], width: number, size = TEXT_SIZE, height = HEIGHT): TextPart[][] {
 	if (lineCount(plainText(parts), size, width) * lineHeight(size) <= height) return [parts]
 	const words = parts.flatMap((part) =>
-		(part.text.match(/\n|\S{1,80}[^\S\n]*|[^\S\n]+/g) ?? []).map((text) => ({ ...part, text })),
+		(part.text.match(/\n|\S+[^\S\n]*|[^\S\n]+/g) ?? []).flatMap((word) =>
+			cutWord(word, width, size).map((text) => ({ ...part, text })),
+		),
 	)
 	// A line breaks between words, so a part of each line stays empty.
 	const length = ({ text }: TextPart) => (text === "\n" ? width : Math.min(width, textWidth(text, size) * 1.15))
@@ -326,7 +338,7 @@ function addPieces(pptx: PptxGenJS, slide: Slide, pieces: Piece[]) {
 						...box,
 						colW: piece.rows[0].map(() => WIDTH / piece.rows[0].length),
 						fontSize: SMALL_SIZE,
-						valign: "middle",
+						valign: "top",
 						border: { type: "solid", pt: 0.75, color: LINE },
 					},
 				)

@@ -108,6 +108,19 @@ describe("createPptx", () => {
 		expect(text.flatMap((slide) => slide.filter((value) => value.startsWith("word"))).join("")).toBe(words)
 	})
 
+	it("divides long text without spaces between slides", async () => {
+		const chinese = "\u6587".repeat(1500)
+		const page = async (markdown: string) =>
+			(await read(markdown)).text.map((slide) => slide.join("").split("\u6587").length - 1)
+		const slides = await page(`## A\n\n${chinese}`)
+		expect(slides.reduce((sum, count) => sum + count)).toBe(1500)
+		// One slide has space for 18 lines of 48 characters.
+		expect(Math.max(...slides)).toBeLessThanOrEqual(18 * 48)
+		const cells = await page(`## A\n\n|a|b|c|d|e|f|\n|-|-|-|-|-|-|\n|${chinese}|b|c|d|e|f|`)
+		expect(cells.reduce((sum, count) => sum + count)).toBe(1500)
+		expect(Math.max(...cells)).toBeLessThan(250)
+	})
+
 	it("accepts an empty document", async () => {
 		expect((await read("")).text).toEqual([[]])
 	})

@@ -57,6 +57,14 @@ describe("createXlsx", () => {
 		expect(values.slice(good.length).every((value) => typeof value === "string")).toBe(true)
 	})
 
+	it("gives a total the currency of its amounts", async () => {
+		const sheet = (await read("|A|B|C|D|\n|-|-|-|-|\n|$5|$6|=A2+B2|=A2/B2|\n|=SUM(A2:A2)|=COUNT(B2:B2)|x|9|"))
+			.worksheets[0]
+		const amount = '"$"#,##0.00'
+		expect(["C2", "A3"].map((name) => sheet.getCell(name).numFmt)).toEqual([amount, amount])
+		expect(["D2", "B3"].map((name) => sheet.getCell(name).numFmt)).toEqual([undefined, undefined])
+	})
+
 	it("writes the values of a chart, and needs a table", async () => {
 		const spec = { type: "bar", title: "Cost", unit: "%", labels: ["Q1"], series: [{ name: "Card", data: [1.5] }] }
 		const sheet = (await read("```chart\n" + JSON.stringify(spec) + "\n```")).worksheets[0]

@@ -101,13 +101,21 @@ export async function createXlsx(markdown: string): Promise<Buffer> {
 	for (const { name, rows } of sheets) {
 		const sheet = workbook.addWorksheet(name, { views: [{ state: "frozen", ySplit: 1 }] })
 		const widths: number[] = []
+		const currencies: string[] = []
 		rows.forEach((row, rowIndex) => {
+			let rowCurrency: string | undefined
 			row.forEach(({ parts, align }, column) => {
 				const text = plainText(parts).trim().slice(0, MAX_CELL_TEXT)
 				const cell = sheet.getCell(rowIndex + 1, column + 1)
 				const { value, format } = rowIndex ? readValue(text) : { value: text, format: undefined }
 				if (text) cell.value = value
 				if (format) cell.numFmt = format
+				const currency = format?.match(/^"."/)?.[0]
+				if (currency) currencies[column] = rowCurrency = currency
+				// A total of amounts is an amount, but a count or a ratio is not.
+				const sum = text.startsWith("=") && typeof value !== "string" && !/\/|COUNT/i.test(text)
+				const inherited = currencies[column] ?? rowCurrency
+				if (sum && inherited) cell.numFmt = `${inherited}#,##0.00`
 				if (rowIndex === 0) {
 					cell.font = { bold: true }
 					cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE8EDF3" } }

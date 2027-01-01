@@ -50,9 +50,9 @@ describe("createDocx", () => {
 
 	it("keeps the text after a comment, and encodes links", async () => {
 		const result = await html(
-			"<!-- a --> Revenue *rose*.\n\n<!-- b -->**Keep** this\n\n[x](<https://a.example/b c{}>)",
+			"<!-- a --> Revenue *rose* `<!-- x -->`.\n\n<!-- b -->**Keep** this\n\n[x](<https://a.example/b c{}>)",
 		)
-		expect(result).toContain("Revenue <em>rose</em>.")
+		expect(result).toContain("Revenue <em>rose</em> &lt;!-- x --&gt;.")
 		expect(result).toContain("<strong>Keep</strong> this")
 		expect(result).toContain('href="https://a.example/b%20c%7B%7D"')
 	})

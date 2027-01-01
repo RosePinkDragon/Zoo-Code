@@ -126,7 +126,7 @@ function readText(tokens: Token[] | undefined, style: TextStyle = {}): TextPart[
 				return [{ ...style, text: "\n" }]
 			case "html": {
 				// Markdown puts the text after a comment in the same token.
-				const text = token.raw.replace(/<!--[\s\S]*?-->/g, "")
+				const text = token.raw.replace(/(`+)[\s\S]*?\1|<!--[\s\S]*?-->/g, (part, code) => (code ? part : ""))
 				if (text !== token.raw) return text.trim() ? readText(marked.Lexer.lexInline(text.trim()), style) : []
 				return [{ ...style, text: /^<br\s*\/?>$/i.test(text.trim()) ? "\n" : clean(text) }]
 			}
