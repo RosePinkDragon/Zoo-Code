@@ -119,6 +119,9 @@
 			"summary": "正在摘要"
 		},
 		"changes": {
+			"wantsToApply": "Zoo 想將代理「{{title}}」的變更套用到專案",
+			"wantsToDiscard": "Zoo 想捨棄代理「{{title}}」的變更",
+			"showDiff": "顯示差異",
 			"title": "已變更的檔案",
 			"ownCopy": "在自己的專案副本中編輯檔案",
 			"added": "已新增",

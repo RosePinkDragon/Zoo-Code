@@ -153,14 +153,33 @@ export async function createAgentWorkspace(storage: string, cwd: string, id: str
 }
 
 /** Finds the copy of an agent, also after a restart. */
-export async function openAgentWorkspace(storage: string, id: string): Promise<AgentWorkspace | undefined> {
+/** `use` marks the copy as used, so that it is not deleted as an old one. */
+export async function openAgentWorkspace(storage: string, id: string, use = true): Promise<AgentWorkspace | undefined> {
 	try {
 		const workspace = workspaceSchema.parse(JSON.parse(await fs.readFile(metadataFile(storage, id), "utf8")))
 		const expected = await copyRoot(storage, id)
 		await fs.access(workspace.root)
-		return workspace.id === id && workspace.root === expected ? workspace : undefined
+		if (workspace.id !== id || workspace.root !== expected) return undefined
+		if (use) await fs.utimes(metadataFile(storage, id), new Date(), new Date())
+		return workspace
 	} catch {
 		return undefined
+	}
+}
+
+/** Deletes the copies that no task used for `maxAge` milliseconds. Other windows can still use newer copies. */
+export async function removeOldWorkspaces(storage: string, maxAge: number) {
+	const files = await fs.readdir(storage).catch(() => [])
+	for (const name of files.filter((file) => file.endsWith(".json"))) {
+		try {
+			const file = path.join(storage, name)
+			if (Date.now() - (await fs.stat(file)).mtimeMs < maxAge) continue
+			const workspace = await openAgentWorkspace(storage, name.slice(0, -".json".length), false)
+			if (workspace) await removeAgentWorkspace(storage, workspace)
+			else await fs.rm(file, { force: true })
+		} catch (error) {
+			console.error("Failed to delete an old agent workspace:", error)
+		}
 	}
 }
 
@@ -178,6 +197,8 @@ const folderPath = ({ prefix }: AgentWorkspace, name: string) =>
 
 export async function agentDiff(workspace: AgentWorkspace) {
 	const args = ["diff-tree", "-r", "-p", "--no-renames", "--no-ext-diff", "--no-textconv", "--no-color"]
+	// Show paths relative to the open folder, like the list of changes.
+	if (workspace.prefix) args.push(`--relative=${workspace.prefix.split(path.sep).join("/")}/`)
 	return (await git(workspace.root, [...args, workspace.base, await snapshot(workspace.root)])).toString("utf8")
 }
 

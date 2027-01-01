@@ -119,6 +119,9 @@
 			"summary": "結果を要約中"
 		},
 		"changes": {
+			"wantsToApply": "Zooはエージェント「{{title}}」の変更をプロジェクトに適用しようとしています",
+			"wantsToDiscard": "Zooはエージェント「{{title}}」の変更を破棄しようとしています",
+			"showDiff": "差分を表示",
 			"title": "変更されたファイル",
 			"ownCopy": "プロジェクトの専用コピーでファイルを編集します",
 			"added": "追加",

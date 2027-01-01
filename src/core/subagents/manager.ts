@@ -44,6 +44,8 @@ interface Run {
 	/** The approvals of the follow-up messages. */
 	followUps: ClineMessage[]
 	saving?: Promise<void>
+	/** Runs after the task released the run and its worker ended. */
+	cleanUp?: () => Promise<void>
 }
 
 export function nextAgentState(state: State, event: "start" | "stop" | "success" | "failure"): State {
@@ -64,6 +66,7 @@ export class SubagentManager {
 	private history = new WeakMap<Owner, Map<string, FinishedSubagent>>()
 	// Steps stay out of the snapshot because tool results copy the snapshot into the context of the parent.
 	private stepLog = new WeakMap<Owner, Map<string, SubagentStep[]>>()
+	private reminded = new WeakSet<object>()
 	private listeners = new Set<() => void>()
 	private limit = DEFAULT_SUBAGENT_CONCURRENCY
 	private enabled = false
@@ -179,6 +182,7 @@ export class SubagentManager {
 		worker: SubagentWorker,
 		approval?: ClineMessage,
 		requestLimit = DEFAULT_SUBAGENT_REQUEST_LIMIT,
+		cleanUp?: () => Promise<void>,
 	) {
 		if (this.disposed) throw new Error("Subagents are shutting down.")
 		if (!this.enabled) throw new Error("Subagents are disabled.")
@@ -189,6 +193,7 @@ export class SubagentManager {
 			const oldest = Array.from(this.runs.values()).find((run) => run.snapshot.ended && !run.saving)
 			if (!oldest) throw new Error("Too many subagents are waiting. Wait for some of them to finish.")
 			this.runs.delete(oldest.snapshot.id)
+			this.cleanUp(oldest)
 		}
 		const id = randomUUID()
 		this.runs.set(id, {
@@ -199,6 +204,7 @@ export class SubagentManager {
 			inbox: [],
 			followUps: [],
 			approval,
+			cleanUp,
 			snapshot: {
 				id,
 				parent: owner.taskId,
@@ -297,6 +303,12 @@ export class SubagentManager {
 			const result = await run.worker(
 				controller.signal,
 				({ step, ...change }) => {
+					if (change.changes && snapshot.state !== "running") {
+						// The last edit ended after a stop. The copy contains it, so the result must list it.
+						snapshot.changes = change.changes
+						if (this.runs.has(snapshot.id)) this.recordResult(run)
+						this.notify()
+					}
 					if (snapshot.state !== "running") return
 					if (step) this.addStep(run, step)
 					Object.assign(snapshot, change)
@@ -325,6 +337,7 @@ export class SubagentManager {
 					if (this.runs.has(snapshot.id)) this.recordResult(run)
 				}
 			}
+			if (!this.runs.has(snapshot.id)) this.cleanUp(run)
 			this.active--
 			this.pump()
 		}
@@ -360,8 +373,40 @@ export class SubagentManager {
 			if (run.owner !== owner) continue
 			this.cancel(run)
 			this.runs.delete(id)
+			if (run.snapshot.ended !== undefined) this.cleanUp(run)
 		}
 		this.notify()
+	}
+
+	private cleanUp(run: Run) {
+		run.cleanUp?.().catch((error) => console.error("Failed to clean up a subagent:", error))
+	}
+
+	/** Returns a finished run that has changes in its copy. Also finds runs from before a restart. */
+	changedRun(owner: Owner, id: string) {
+		const { snapshot } = this.select(owner, [id])[0]
+		if (snapshot.ended === undefined) throw new Error("This agent is still active. Wait for its result first.")
+		if (!snapshot.changes?.length) throw new Error("This agent has no changes that are still to apply.")
+		return { ...snapshot }
+	}
+
+	/** Records that the changes of a run went into the project, or are discarded. */
+	clearChanges(owner: Owner, id: string) {
+		const { snapshot } = this.select(owner, [id])[0]
+		snapshot.changes = []
+		const run = this.runs.get(id)
+		if (run) this.recordResult(run)
+		this.notify()
+	}
+
+	/** Returns each finished run with open changes one time, so that a refused request cannot block the task. */
+	takeUnapplied(owner: Owner) {
+		return this.snapshots(owner).filter(({ parent, ended, changes }) => {
+			if (parent !== owner.taskId || ended === undefined || !changes?.length || this.reminded.has(changes))
+				return false
+			this.reminded.add(changes)
+			return true
+		})
 	}
 
 	private select(owner: Owner, ids?: string[]): Pick<Run, "snapshot" | "saving" | "unread">[] {

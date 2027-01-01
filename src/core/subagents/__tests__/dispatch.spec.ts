@@ -1,3 +1,4 @@
+import * as vscode from "vscode"
 import { execFileSync } from "node:child_process"
 import fs from "node:fs/promises"
 import os from "node:os"
@@ -14,7 +15,7 @@ import { providerIdentifiers } from "@roo-code/types/provider-identifiers"
 import type { ApiHandler } from "../../../api"
 import { asyncStreamFrom } from "../../../test-utils/stream"
 import type { Task } from "../../task/Task"
-import { dispatchSubagent } from "../dispatch"
+import { dispatchSubagent, readChanges } from "../dispatch"
 import { subagents } from "../manager"
 
 const build = vi.hoisted(() => vi.fn())
@@ -142,8 +143,128 @@ describe("subagent tool dispatch", () => {
 						)
 					: [],
 			)
-			return { agent: waited.agents[0], results, createMessage }
+			return { agent: waited.agents[0], id: started.id, results, createMessage, task, policy, provider }
 		}
+		const write = (content: string, file = "a.ts"): [string, object] => ["write_file", { path: file, content }]
+		const reply = (createMessage: Awaited<ReturnType<typeof run>>["createMessage"], call?: [string, object]) => {
+			if (call)
+				createMessage.mockReturnValueOnce(
+					asyncStreamFrom([
+						{ type: "tool_call", id: "x", name: call[0], arguments: JSON.stringify(call[1]) },
+					]),
+				)
+			createMessage.mockReturnValueOnce(asyncStreamFrom([{ type: "text", text: "done" }]))
+		}
+		const copies = async () =>
+			(await fs.readdir(path.join(directory, "storage", "wt"))).filter((n) => !n.endsWith(".json"))
+
+		it("applies the changes, and later only the new changes of a follow-up", async () => {
+			const { task, policy, id, createMessage } = await run([write("agent\n"), write("b\n", "lib/b.ts")])
+			const trackFileContext = vi.fn(async () => {})
+			Object.assign(task, { fileContextTracker: { trackFileContext } })
+			const call = (name: "apply_agent_changes" | "message_agent" | "wait_agent", input: object) =>
+				dispatchSubagent(task, name, input, name, policy)
+			expect(await call("apply_agent_changes", { id })).toMatchObject({
+				applied: [{ path: "a.ts" }, { path: "lib/b.ts" }],
+			})
+			expect(await fs.readFile(path.join(repo, "a.ts"), "utf8")).toBe("agent\n")
+			expect(await fs.readFile(path.join(repo, "lib/b.ts"), "utf8")).toBe("b\n")
+			expect(trackFileContext).toHaveBeenCalledWith("lib/b.ts", "roo_edited")
+			await expect(call("apply_agent_changes", { id })).rejects.toThrow("no changes")
+			expect(subagents.takeUnapplied(task)).toEqual([])
+
+			await fs.writeFile(path.join(repo, "lib/b.ts"), "user\n")
+			reply(createMessage, write("fixed\n"))
+			await call("message_agent", { id, message: "Fix it" })
+			expect(await call("wait_agent", { ids: [id] })).toMatchObject({
+				agents: [{ changes: [{ path: "a.ts", status: "modified" }] }],
+			})
+			expect(await call("apply_agent_changes", { id })).toMatchObject({ applied: [{ path: "a.ts" }] })
+			expect(await fs.readFile(path.join(repo, "a.ts"), "utf8")).toBe("fixed\n")
+			expect(await fs.readFile(path.join(repo, "lib/b.ts"), "utf8")).toBe("user\n")
+		})
+
+		it("changes nothing after a conflict, and can discard the changes", async () => {
+			const { task, policy, id } = await run([write("agent\n"), write("b\n", "b.ts")])
+			const say = vi.fn(async () => {})
+			Object.assign(task, { say })
+			await fs.writeFile(path.join(repo, "a.ts"), "user\n")
+			const result = await dispatchSubagent(task, "apply_agent_changes", { id }, "apply", policy)
+			expect(result).toMatchObject({ conflicts: ["a.ts"], diff: expect.stringContaining("+agent") })
+			expect(say).toHaveBeenCalledWith("error", expect.any(String))
+			expect(await fs.readFile(path.join(repo, "a.ts"), "utf8")).toBe("user\n")
+			expect(await fs.readdir(repo)).toEqual([".git", "a.ts"])
+			expect(subagents.takeUnapplied(task)).toMatchObject([{ id }])
+			expect(subagents.takeUnapplied(task)).toEqual([])
+			await dispatchSubagent(task, "apply_agent_changes", { id, discard: true }, "discard", policy)
+			expect(await copies()).toEqual([])
+			await expect(readChanges(task, id, policy)).rejects.toThrow("no changes")
+		})
+
+		it("refuses to apply over unsaved editor changes or against the current mode", async () => {
+			const { task, policy, id } = await run([write("agent\n")])
+			const documents = vi.spyOn(vscode.workspace, "textDocuments", "get")
+			const uri = vscode.Uri.file(path.join(repo, "a.ts"))
+			documents.mockReturnValue([{ isDirty: true, uri } as vscode.TextDocument])
+			await expect(readChanges(task, id, policy)).rejects.toThrow("unsaved changes in the editor")
+			documents.mockRestore()
+			Object.assign(task, { taskMode: "architect" })
+			await expect(readChanges(task, id, policy)).rejects.toThrow("a.ts")
+			expect(await readChanges(task, id, policy, true)).toMatchObject({ changes: [{ path: "a.ts" }] })
+		})
+
+		it("lets another agent review the copy, also after a fix", async () => {
+			const { task, policy, id, createMessage } = await run([write("first\n")])
+			const spawn = (input: object) =>
+				dispatchSubagent(task, "spawn_agent", { message: "Review it", ...input }, JSON.stringify(input), policy)
+			await expect(spawn({ edit: true, review_id: id })).rejects.toThrow("not both")
+			reply(createMessage, ["read_file", { path: "a.ts" }])
+			const reviewer = await spawn({ review_id: id })
+			if (!("id" in reviewer)) throw new Error("Missing run ID")
+			await dispatchSubagent(task, "wait_agent", { ids: [reviewer.id] }, "wait", policy)
+			const sent = JSON.stringify(createMessage.mock.lastCall)
+			expect(sent).toContain("- modified: a.ts")
+			expect(sent).toContain("+first")
+			expect(sent).toContain('"content":"first\\n"')
+			expect(sent).not.toContain("your own copy")
+
+			reply(createMessage, write("second\n"))
+			await dispatchSubagent(task, "message_agent", { id, message: "Fix it" }, "fix", policy)
+			await expect(spawn({ review_id: id, title: "early" })).rejects.toThrow("still active")
+			await dispatchSubagent(task, "wait_agent", { ids: [id] }, "wait", policy)
+			reply(createMessage)
+			await dispatchSubagent(task, "message_agent", { id: reviewer.id, message: "Check again" }, "again", policy)
+			await dispatchSubagent(task, "wait_agent", { ids: [reviewer.id] }, "wait", policy)
+			expect(JSON.stringify(createMessage.mock.lastCall)).toContain("+second")
+		})
+
+		it("keeps open changes after the task closes, and deletes a copy without changes", async () => {
+			const changed = await run([write("agent\n")])
+			const unchanged = await run([])
+			expect(await copies()).toHaveLength(2)
+			subagents.release(unchanged.task)
+			await vi.waitFor(async () => expect(await copies()).toEqual([changed.id.slice(0, 8)]))
+
+			const { task, policy, id, agent } = changed
+			subagents.release(task)
+			const message: ClineMessage = {
+				type: "ask",
+				ask: "tool",
+				ts: 1,
+				subagentResult: { ...agent, state: "succeeded", ended: 2 },
+			}
+			const persistSubagentResult = vi.fn(async () => {})
+			Object.assign(task, {
+				clineMessages: [message],
+				persistSubagentResult,
+				fileContextTracker: { trackFileContext: async () => {} },
+			})
+			subagents.restore(task, [message], [])
+			await dispatchSubagent(task, "apply_agent_changes", { id }, "apply", policy)
+			expect(await fs.readFile(path.join(repo, "a.ts"), "utf8")).toBe("agent\n")
+			expect(message.subagentResult?.changes).toEqual([])
+			expect(persistSubagentResult).toHaveBeenCalledWith(message)
+		})
 
 		it("changes files only in the copy and lists them", async () => {
 			const { agent, results, createMessage } = await run([
@@ -365,7 +486,7 @@ describe("subagent tool dispatch", () => {
 		const input = { message: "a".repeat(16000), title: "b".repeat(120) }
 		const run = await dispatchSubagent(task, "spawn_agent", input, "call", policy, approval)
 		if (!("id" in run)) throw new Error("Missing run ID")
-		expect(run.title).toBe(input.title)
+		expect(run).toMatchObject({ title: input.title })
 		await expect(dispatchSubagent(task, "wait_agent", { ids: [run.id] }, "wait", policy)).resolves.toMatchObject({
 			agents: [{ state: "succeeded" }],
 		})

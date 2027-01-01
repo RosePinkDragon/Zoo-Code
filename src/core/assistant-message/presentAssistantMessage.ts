@@ -4,7 +4,7 @@ import { DispatchState, transitionDispatch } from "../task/dispatchState"
 import { serializeError } from "serialize-error"
 import { Anthropic } from "@anthropic-ai/sdk"
 
-import type { ToolName, ClineAsk, ClineMessage, ToolProgressStatus } from "@roo-code/types"
+import type { ToolName, ClineAsk, ClineMessage, ClineSayTool, ToolProgressStatus } from "@roo-code/types"
 import { TelemetryEventName } from "@roo-code/types"
 import { TelemetryService } from "@roo-code/telemetry"
 
@@ -42,7 +42,7 @@ import { mcpLoadTool } from "../tools/McpLoadTool"
 import { generateImageTool } from "../tools/GenerateImageTool"
 import { applyDiffTool as applyDiffToolClass } from "../tools/ApplyDiffTool"
 import { isValidToolName, validateToolUse } from "../tools/validateToolUse"
-import { dispatchSubagent, messageInput, startInput } from "../subagents/dispatch"
+import { dispatchSubagent, messageInput, startInput, applyInput, readChanges } from "../subagents/dispatch"
 import { subagents } from "../subagents/manager"
 import { buildToolRequirements, type RequestPolicySnapshot } from "../prompts/tools/effective-tool-policy"
 import { codebaseSearchTool } from "../tools/CodebaseSearchTool"
@@ -1059,6 +1059,7 @@ async function presentAssistantMessageBlock(cline: Task, policySnapshot: Request
 					break
 				case "spawn_agent":
 				case "message_agent":
+				case "apply_agent_changes":
 				case "get_agent_status":
 				case "wait_agent":
 				case "stop_agent":
@@ -1093,6 +1094,20 @@ async function presentAssistantMessageBlock(cline: Task, policySnapshot: Request
 									cline.clineMessages,
 									(item) => item.ask === "tool" && item.text === text,
 								)
+							}
+							if (block.name === "apply_agent_changes") {
+								const { id, discard } = applyInput.parse(block.nativeArgs)
+								const { title, changes, diff } = await readChanges(cline, id, policySnapshot, discard)
+								const text = JSON.stringify({
+									tool: "applyAgentChanges",
+									agentTitle: title,
+									agentChanges: changes,
+									...(discard && { agentDiscards: true }),
+									diff,
+									toolCallId,
+								} satisfies ClineSayTool & { toolCallId?: string })
+								if (!(await askApproval("tool", text))) break
+								if (!discard) await checkpointSaveAndMark(cline)
 							}
 							const result = await dispatchSubagent(
 								cline,

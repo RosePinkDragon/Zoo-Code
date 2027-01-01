@@ -1,5 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react"
 import { vscode } from "@src/utils/vscode"
+import { TooltipProvider } from "@src/components/ui/tooltip"
+import { AgentChangesCard } from "../AgentChanges"
 import { SubagentCard, SubagentShortcut } from "../SubagentChat"
 
 vi.mock("@src/utils/vscode", () => ({ vscode: { postMessage: vi.fn() } }))
@@ -35,4 +37,14 @@ it("says before approval that an agent edits files in its own copy", () => {
 	expect(screen.getByText(/ownCopy|own copy of the project/)).toBeInTheDocument()
 	rerender(<SubagentCard content="Fix it" />)
 	expect(screen.queryByText(/ownCopy|own copy of the project/)).toBeNull()
+})
+
+it("shows the files of an agent before they go into the project", () => {
+	const agentChanges = [{ path: "src/a.ts", status: "modified" as const }]
+	const tool = { tool: "applyAgentChanges" as const, agentTitle: "Fix", agentChanges, diff: "+new" }
+	const { rerender } = render(<AgentChangesCard tool={tool} />, { wrapper: TooltipProvider })
+	expect(screen.getByText("src/a.ts")).toBeInTheDocument()
+	expect(screen.getByText(/wantsToApply/)).toBeInTheDocument()
+	rerender(<AgentChangesCard tool={{ ...tool, agentDiscards: true }} />)
+	expect(screen.getByText(/wantsToDiscard/)).toBeInTheDocument()
 })

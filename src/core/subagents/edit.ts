@@ -87,8 +87,13 @@ export async function editWorkspace(
 
 	// A lossy conversion would damage the rest of the file.
 	if (!Buffer.from(text, "utf8").equals(bytes)) throw new OperationError("This file is not UTF-8 text.")
-	const from = withLineEndings(change.old_string)
-	const to = withLineEndings(change.new_string)
+	let from = withLineEndings(change.old_string)
+	let to = withLineEndings(change.new_string)
+	if (!text.includes(from) && text.includes("\r\n")) {
+		// Only some lines of the file have Windows line endings. The text can be in that part.
+		from = from.replace(/\r?\n/g, "\r\n")
+		to = to.replace(/\r?\n/g, "\r\n")
+	}
 	const at = text.indexOf(from)
 	if (at < 0)
 		throw new OperationError(

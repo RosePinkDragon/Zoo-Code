@@ -119,6 +119,9 @@
 			"summary": "正在总结"
 		},
 		"changes": {
+			"wantsToApply": "Zoo 想将代理“{{title}}”的更改应用到项目",
+			"wantsToDiscard": "Zoo 想放弃代理“{{title}}”的更改",
+			"showDiff": "显示差异",
 			"title": "已更改的文件",
 			"ownCopy": "在自己的项目副本中编辑文件",
 			"added": "已添加",

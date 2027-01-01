@@ -127,6 +127,9 @@
 			"summary": "Samenvatten"
 		},
 		"changes": {
+			"wantsToApply": "Zoo wil de wijzigingen van agent \"{{title}}\" in het project toepassen",
+			"wantsToDiscard": "Zoo wil de wijzigingen van agent \"{{title}}\" weggooien",
+			"showDiff": "Verschillen tonen",
 			"title": "Gewijzigde bestanden",
 			"ownCopy": "Bewerkt bestanden in een eigen kopie van het project",
 			"added": "Toegevoegd",

@@ -22,6 +22,20 @@ it.each([
 	},
 )
 
+it("always asks before the changes of an agent go into the project", async () => {
+	const state = {
+		autoApprovalEnabled: true,
+		alwaysAllowSubtasks: true,
+		alwaysAllowReadOnly: true,
+		alwaysAllowReadOnlyOutsideWorkspace: true,
+		alwaysAllowWrite: true,
+		alwaysAllowWriteOutsideWorkspace: true,
+		alwaysAllowWriteProtected: true,
+	}
+	const text = JSON.stringify({ tool: "applyAgentChanges", agentChanges: [{ path: "a.ts", status: "modified" }] })
+	expect(await checkAutoApproval({ state, ask: "tool", text })).toEqual({ decision: "ask" })
+})
+
 // Edge cases around the command auto-approval path that the blanket-deny
 // matrix does not cover: command lists absent from state entirely, a
 // DCG-enabled ask arriving without a verdict, and the original-cased denied

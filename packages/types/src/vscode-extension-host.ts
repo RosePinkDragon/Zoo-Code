@@ -4,7 +4,7 @@ import type { GlobalSettings, RooCodeSettings } from "./global-settings.js"
 import type { ProviderSettings, ProviderSettingsEntry } from "./provider-settings.js"
 import type { HistoryItem } from "./history.js"
 import type { ModeConfig, PromptComponent } from "./mode.js"
-import type { Experiments } from "./experiment.js"
+import type { Experiments, SubagentSnapshot } from "./experiment.js"
 import type { ClineMessage, MentionSegment, QueuedMessage } from "./message.js"
 import type { MarketplaceItem, MarketplaceInstalledMetadata, InstallMarketplaceItemOptions } from "./marketplace.js"
 import type { TodoItem } from "./todo.js"
@@ -1020,6 +1020,7 @@ export interface ClineSayTool {
 		| "switchMode"
 		| "newTask"
 		| "spawnAgent"
+		| "applyAgentChanges"
 		| "finishTask"
 		| "generateImage"
 		| "imageGenerated"
@@ -1030,6 +1031,10 @@ export interface ClineSayTool {
 	agentTitle?: string
 	/** The new subagent can edit files in its own copy of the project. */
 	agentEdits?: boolean
+	/** The files that an agent changed in its own copy. The user decides if they go into the project. */
+	agentChanges?: NonNullable<SubagentSnapshot["changes"]>
+	/** The changes are deleted and do not go into the project. */
+	agentDiscards?: boolean
 	path?: string
 	// For readCommandOutput
 	readStart?: number

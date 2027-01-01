@@ -84,6 +84,33 @@ describe("attemptCompletionTool", () => {
 		}
 	})
 
+	it("reminds the parent one time of changes that are not in the project", async () => {
+		const task = mockTask as Task
+		subagents.configure(true, 1)
+		try {
+			const id = subagents.spawn(task, "edit", "Fix it", async (_signal, report) => {
+				report({ changes: [{ path: "a.ts", status: "modified" }] })
+				return "done"
+			})
+			await subagents.wait(task, [id], "all", 1000)
+			const callbacks = {
+				askApproval: mockAskApproval,
+				handleError: mockHandleError,
+				pushToolResult: mockPushToolResult,
+				toolCallId: "complete",
+				askFinishSubTaskApproval: mockAskFinishSubTaskApproval,
+				toolDescription: mockToolDescription,
+			}
+			await attemptCompletionTool.execute({ result: "ready" }, task, callbacks)
+			expect(mockPushToolResult).toHaveBeenCalledWith(expect.stringContaining("apply_agent_changes"))
+			expect(task.ask).not.toHaveBeenCalled()
+			await attemptCompletionTool.execute({ result: "ready" }, task, callbacks)
+			expect(task.ask).toHaveBeenCalledOnce()
+		} finally {
+			subagents.release(task)
+		}
+	})
+
 	it("keeps the parent open until its subagents finish or stop", async () => {
 		const task = mockTask as Task
 		subagents.configure(true, 1)

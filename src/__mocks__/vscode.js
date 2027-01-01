@@ -38,6 +38,7 @@ const mockSelection = class extends mockRange {
 
 export const workspace = {
 	workspaceFolders: [],
+	textDocuments: [],
 	getWorkspaceFolder: () => null,
 	onDidChangeWorkspaceFolders: () => mockDisposable,
 	getConfiguration: () => ({

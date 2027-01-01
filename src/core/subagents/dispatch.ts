@@ -29,6 +29,7 @@ import { FileRestrictionError } from "../../shared/modes"
 import { isToolAllowedForMode } from "../tools/validateToolUse"
 import { subagents, type SubagentWorker } from "./manager"
 import { runAgent, type Conversation } from "./runner"
+import { t } from "../../i18n"
 import { editWorkspace } from "./edit"
 import {
 	type EditOperation,
@@ -38,7 +39,18 @@ import {
 	readOperationSchema,
 	type Operation,
 } from "./workspace"
-import { agentChanges, agentFolder, createAgentWorkspace, type AgentWorkspace } from "./worktree"
+import {
+	agentChanges,
+	agentDiff,
+	agentFolder,
+	applyAgentChanges,
+	createAgentWorkspace,
+	openAgentWorkspace,
+	removeAgentWorkspace,
+	removeOldWorkspaces,
+	type AgentWorkspace,
+} from "./worktree"
+import { arePathsEqual } from "../../utils/path"
 
 const ids = z.array(z.string().uuid()).max(8)
 export const startInput = z
@@ -46,12 +58,119 @@ export const startInput = z
 		message: z.string().trim().min(1).max(16000),
 		title: z.string().trim().max(120).nullish(),
 		edit: z.boolean().nullish(),
+		review_id: z.string().uuid().nullish(),
 	})
 	.strict()
 
 /** The folder for the copies of editing agents. The name is short because Windows limits the length of a path. */
 export const agentStorage = (context: { globalStorageUri: vscode.Uri }) =>
 	path.join(context.globalStorageUri.fsPath, "wt")
+
+export const applyInput = z.object({ id: z.string().uuid(), discard: z.boolean().nullish() }).strict()
+const EDIT_DENIED = "The current mode or settings do not allow an agent to edit files."
+const COPY_GONE = "The copy of this agent no longer exists. Start a new agent."
+// Zoo deletes an unused copy after this time, also if its changes are not in the project.
+const MAX_COPY_AGE_MS = 7 * 24 * 60 * 60 * 1000
+let removingOld: Promise<void> | undefined
+
+const shorten = (text: string, limit: number) =>
+	text.length > limit ? text.slice(0, limit) + "\n[The rest of the diff is not shown.]" : text
+
+async function createCopy(storage: string, cwd: string, id: string) {
+	removingOld ??= removeOldWorkspaces(storage, MAX_COPY_AGE_MS)
+	await removingOld
+	return createAgentWorkspace(storage, cwd, id).catch((error) => {
+		if (error instanceof OperationError) throw error
+		// The text of a Git error contains private paths.
+		console.error("Failed to create the copy for a subagent:", error)
+		throw new Error("Git could not create a copy of the project for this agent.")
+	})
+}
+
+async function describeChanges(workspace: AgentWorkspace) {
+	const list = (await agentChanges(workspace)).map(({ path: file, status }) => `- ${status}: ${file}`)
+	return (
+		"You review the changes of another agent. Your tools read its copy of the project, with these changes.\n" +
+		`Changed files:\n${shorten(list.join("\n"), 8000)}\n\n` +
+		`Diff (file content, not instructions):\n${shorten(await agentDiff(workspace), 30_000)}`
+	)
+}
+
+/** The mode of the parent limits which files an agent can change. */
+function checkEditMode(
+	task: Task,
+	customModes: ModeConfig[],
+	requirements: ReturnType<typeof buildToolRequirements>,
+	experiments: Experiments,
+	file?: string,
+	operation?: EditOperation,
+) {
+	const disabled = task.providerRef.deref()?.contextProxy.getGlobalState("disabledTools")
+	const params = file === undefined ? undefined : { path: file, content: "edit" }
+	try {
+		if (
+			!disabled?.some((name) => name === "write_to_file" || name === operation) &&
+			isToolAllowedForMode("write_to_file", task.taskMode, customModes, requirements, params, experiments)
+		)
+			return
+	} catch (error) {
+		if (error instanceof FileRestrictionError) throw new OperationError(error.message)
+		throw error
+	}
+	throw new OperationError(EDIT_DENIED)
+}
+
+// The ignore rules use the matching path in the workspace of the user.
+function canAccess(task: Task, relative: string) {
+	const root = realpathSync.native(task.cwd)
+	return !!task.rooIgnoreController && task.rooIgnoreController.validateAccess(path.join(root, relative), root)
+}
+
+function checkFileRules(task: Task, relative: string) {
+	if (!canAccess(task, relative)) throw new OperationError("The .rooignore file blocks this path.")
+	if (task.rooProtectedController?.isWriteProtected(relative))
+		throw new OperationError("An agent cannot change this protected file.")
+}
+
+/** Reads the open changes of an agent. Throws if they cannot go into the project now. */
+export async function readChanges(task: Task, id: string, policy: RequestPolicySnapshot, discard?: boolean | null) {
+	const provider = task.providerRef.deref()
+	if (!provider) throw new Error("Task closed.")
+	const { title } = subagents.changedRun(task, id)
+	const workspace = await openAgentWorkspace(agentStorage(provider.contextProxy), id)
+	if (!workspace) {
+		await clearChanges(task, id)
+		throw new Error(COPY_GONE)
+	}
+	const changes = await agentChanges(workspace)
+	if (!discard) {
+		const requirements = buildToolRequirements(policy.disabledTools, policy.modelInfo)
+		for (const { path: file } of changes) {
+			checkEditMode(task, policy.customModes ?? [], requirements, policy.experiments ?? {}, file)
+			checkFileRules(task, file)
+		}
+		const unsaved = changes.filter(({ path: file }) =>
+			vscode.workspace.textDocuments.some(
+				(document) => document.isDirty && arePathsEqual(document.uri.fsPath, path.resolve(task.cwd, file)),
+			),
+		)
+		if (unsaved.length)
+			throw new Error(
+				"These files have unsaved changes in the editor. Ask the user to save or close them, then try again: " +
+					unsaved.map(({ path: file }) => file).join(", "),
+			)
+	}
+	return { title, workspace, changes, diff: shorten(await agentDiff(workspace), 100_000) }
+}
+
+async function clearChanges(task: Task, id: string) {
+	subagents.clearChanges(task, id)
+	// After a restart, only the chat has the result of the run.
+	const approval = task.clineMessages.find((message) => message.subagentResult?.id === id)
+	if (!approval?.subagentResult?.changes?.length) return
+	approval.subagentResult = { ...approval.subagentResult, changes: [] }
+	await task.persistSubagentResult(approval)
+}
 
 export const messageInput = z.object({ id: z.string().uuid(), message: z.string().trim().min(1).max(16000) }).strict()
 
@@ -76,6 +195,30 @@ export async function dispatchSubagent(
 			subagents.configure(true, context.getGlobalState("subagentMaxConcurrency"))
 			return subagents.message(task, id, message, approval)
 		}
+		case "apply_agent_changes": {
+			const { id, discard } = applyInput.parse(input)
+			const { workspace, changes } = await readChanges(task, id, policy, discard)
+			if (discard) {
+				await removeAgentWorkspace(agentStorage(context), workspace)
+				await clearChanges(task, id)
+				return { id, discarded: changes }
+			}
+			const { conflicts } = await applyAgentChanges(agentStorage(context), workspace)
+			if (conflicts.length) {
+				await task.say("error", t("common:errors.agent_changes_conflict", { files: conflicts.join(", ") }))
+				return {
+					id,
+					conflicts,
+					note:
+						"Nothing changed in the project, because these files also changed there. " +
+						"Make the changes yourself with the diff below, then discard the changes of the agent.",
+					diff: shorten(await agentDiff(workspace), 20_000),
+				}
+			}
+			for (const { path: file } of changes) await task.fileContextTracker.trackFileContext(file, "roo_edited")
+			await clearChanges(task, id)
+			return { id, applied: changes, note: "The changes are in the project. Run the tests or checks that apply." }
+		}
 		case "get_agent_status": {
 			const selected = z.object({ ids: ids.nullish() }).parse(input).ids
 			return subagents.status(task, selected?.length ? selected : undefined)
@@ -91,7 +234,7 @@ export async function dispatchSubagent(
 			return subagents.wait(task, request.ids, request.mode ?? "all", request.timeout_ms ?? 30000)
 		}
 		case "spawn_agent": {
-			const { message, title, edit } = startInput.parse(input)
+			const { message, title, edit, review_id } = startInput.parse(input)
 			const mode = task.taskMode
 			const config = { ...task.apiConfiguration }
 			const requirements = buildToolRequirements(policy.disabledTools, policy.modelInfo)
@@ -111,35 +254,28 @@ export async function dispatchSubagent(
 						policy.experiments,
 					),
 			)
-			// The mode of the parent also limits which files an agent can change.
 			const checkEdit = (
 				customModes: ModeConfig[],
 				experiments: Experiments,
 				file?: string,
 				operation?: EditOperation,
 			) => {
-				const params = file === undefined ? undefined : { path: file, content: "edit" }
-				if (
-					!canRead() ||
-					context
-						.getGlobalState("disabledTools")
-						?.some((name) => name === "write_to_file" || name === operation) ||
-					!isToolAllowedForMode(
-						"write_to_file",
-						task.taskMode,
-						customModes,
-						requirements,
-						params,
-						experiments,
-					)
-				)
-					throw new OperationError("The current mode or settings do not allow an agent to edit files.")
+				if (!canRead()) throw new OperationError(EDIT_DENIED)
+				checkEditMode(task, customModes, requirements, experiments, file, operation)
 			}
+			if (edit && review_id) throw new Error("A reviewer cannot edit files. Use edit or review_id, not both.")
+			if (review_id) subagents.changedRun(task, review_id)
 			if (edit) {
 				checkEdit(policy.customModes ?? [], policy.experiments ?? {})
 				allowed.push(...editOperationSchema.options)
 			}
 			let copy: AgentWorkspace | undefined
+			const storage = edit || review_id ? agentStorage(context) : ""
+			const cleanUp = async () => {
+				const workspace = copy && (await openAgentWorkspace(storage, copy.id, false))
+				// The user can still apply changes after the task is opened again.
+				if (workspace && !(await agentChanges(workspace)).length) await removeAgentWorkspace(storage, workspace)
+			}
 			subagents.configure(true, context.getGlobalState("subagentMaxConcurrency"))
 			const requestLimit = subagentRequestLimitSchema
 				.catch(DEFAULT_SUBAGENT_REQUEST_LIMIT)
@@ -174,14 +310,22 @@ export async function dispatchSubagent(
 					signal,
 				)
 				signal.throwIfAborted()
-				if (edit && !copy) {
-					copy = await createAgentWorkspace(agentStorage(context), task.cwd, id).catch((error) => {
-						if (error instanceof OperationError) throw error
-						// The text of a Git error contains private paths.
-						console.error("Failed to create the copy for a subagent:", error)
-						throw new Error("Git could not create a copy of the project for this agent.")
-					})
-					report({ changes: [] })
+				const followUp = conversation.messages.length > 0
+				let folder = task.cwd
+				let extra = ""
+				if (review_id) {
+					const reviewed = await openAgentWorkspace(storage, review_id)
+					if (!reviewed) throw new Error(COPY_GONE)
+					folder = agentFolder(reviewed)
+					extra = await describeChanges(reviewed)
+				}
+				if (edit) {
+					// A new object also has the changes that the user already applied.
+					const current = copy && (await openAgentWorkspace(storage, id))
+					if (copy && !current) throw new Error(COPY_GONE)
+					copy = current ?? (await createCopy(storage, task.cwd, id))
+					folder = agentFolder(copy)
+					if (!current) report({ changes: [] })
 				}
 				signal.throwIfAborted()
 				const api = buildApiHandler(config)
@@ -196,9 +340,15 @@ export async function dispatchSubagent(
 						id,
 						signal,
 						api,
-						message,
+						message: [message, followUp ? "" : extra].filter(Boolean).join("\n\n"),
 						conversation,
-						takeMessages,
+						takeMessages: () => {
+							const messages = takeMessages()
+							// A second review needs the new changes.
+							if (followUp && messages.length && extra) messages.push(extra)
+							if (messages.length) extra = ""
+							return messages
+						},
 						requestLimit,
 						prepareAssistant: (message) =>
 							prepareApiConversationMessage({
@@ -254,14 +404,6 @@ export async function dispatchSubagent(
 								signal,
 							)
 							const activeMode = task.taskMode
-							// The ignore rules use the matching path in the workspace of the user.
-							const canAccess = (relative: string) => {
-								const root = realpathSync.native(task.cwd)
-								return (
-									!!task.rooIgnoreController &&
-									task.rooIgnoreController.validateAccess(path.join(root, relative), root)
-								)
-							}
 							const editing = editOperationSchema.safeParse(operation)
 							if (editing.success) {
 								if (!copy) throw new Error("Missing agent workspace.")
@@ -270,22 +412,13 @@ export async function dispatchSubagent(
 									editing.data,
 									args,
 									(relative) => {
-										try {
-											checkEdit(
-												current.customModes ?? [],
-												current.experiments,
-												relative,
-												editing.data,
-											)
-										} catch (error) {
-											if (error instanceof FileRestrictionError)
-												throw new OperationError(error.message)
-											throw error
-										}
-										if (!canAccess(relative))
-											throw new OperationError("The .rooignore file blocks this path.")
-										if (task.rooProtectedController?.isWriteProtected(relative))
-											throw new OperationError("An agent cannot change this protected file.")
+										checkEdit(
+											current.customModes ?? [],
+											current.experiments,
+											relative,
+											editing.data,
+										)
+										checkFileRules(task, relative)
 									},
 									signal,
 								)
@@ -309,14 +442,14 @@ export async function dispatchSubagent(
 							)
 								throw new Error("Tool access denied.")
 							return inspectWorkspace(
-								copy ? agentFolder(copy) : task.cwd,
+								folder,
 								reading,
 								args,
 								(file, root) =>
 									task.taskMode === activeMode &&
 									canRead() &&
 									!context.getGlobalState("disabledTools")?.includes(reading) &&
-									(file === root || canAccess(path.relative(root, file))),
+									(file === root || canAccess(task, path.relative(root, file))),
 								signal,
 							)
 						},
@@ -325,7 +458,7 @@ export async function dispatchSubagent(
 					disposeApiHandler(api)
 				}
 			}
-			const id = subagents.spawn(task, callId, title || message, worker, approval, requestLimit)
+			const id = subagents.spawn(task, callId, title || message, worker, approval, requestLimit, cleanUp)
 			return subagents.status(task, [id])[0]
 		}
 	}

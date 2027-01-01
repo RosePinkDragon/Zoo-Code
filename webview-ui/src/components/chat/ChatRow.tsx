@@ -30,6 +30,7 @@ import { ToolUseBlock, ToolUseBlockHeader } from "../common/ToolUseBlock"
 import UpdateTodoListToolBlock from "./UpdateTodoListToolBlock"
 import { TodoChangeDisplay } from "./TodoChangeDisplay"
 import CodeAccordion from "../common/CodeAccordion"
+import { AgentChangesCard } from "./AgentChanges"
 import MarkdownBlock from "../common/MarkdownBlock"
 import { ReasoningBlock } from "./ReasoningBlock"
 import Thumbnails from "../common/Thumbnails"
@@ -896,6 +897,8 @@ export const ChatRowContent = ({
 						</div>
 					</>
 				)
+			case "applyAgentChanges":
+				return <AgentChangesCard tool={tool} />
 			case "spawnAgent":
 				return <SubagentCard content={tool.content} agentTitle={tool.agentTitle} agentEdits={tool.agentEdits} />
 			case "newTask":

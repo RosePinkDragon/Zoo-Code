@@ -43,6 +43,7 @@ export const toolNames = [
 	"new_task",
 	"spawn_agent",
 	"message_agent",
+	"apply_agent_changes",
 	"get_agent_status",
 	"wait_agent",
 	"stop_agent",

@@ -127,6 +127,9 @@
 			"summary": "Özetleniyor"
 		},
 		"changes": {
+			"wantsToApply": "Zoo, \"{{title}}\" ajanının değişikliklerini projeye uygulamak istiyor",
+			"wantsToDiscard": "Zoo, \"{{title}}\" ajanının değişikliklerini silmek istiyor",
+			"showDiff": "Farkları göster",
 			"title": "Değiştirilen dosyalar",
 			"ownCopy": "Dosyaları projenin kendi kopyasında düzenler",
 			"added": "Eklendi",

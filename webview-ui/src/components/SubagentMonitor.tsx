@@ -1,4 +1,5 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { AgentChangeList } from "./chat/AgentChanges"
 import {
 	Activity,
 	ArrowDown,
@@ -147,34 +148,6 @@ function StepRow({ step }: { step: Step }) {
 	)
 }
 
-const CHANGE_MARKS = { added: "A", modified: "M", deleted: "D" }
-
-function Changes({ changes }: { changes: NonNullable<Agent["changes"]> }) {
-	const { t } = useAppTranslation()
-	const labels = {
-		added: t("common:subagents.changes.added"),
-		modified: t("common:subagents.changes.modified"),
-		deleted: t("common:subagents.changes.deleted"),
-	}
-	return (
-		<div className="mb-4">
-			<h3 className="m-0 mb-2 text-xs font-medium text-vscode-descriptionForeground">
-				{t("common:subagents.changes.title")} ({changes.length})
-			</h3>
-			<ul className="m-0 list-none p-0 text-sm">
-				{changes.map(({ path, status }) => (
-					<li key={path} className="flex gap-2 font-mono">
-						<span title={labels[status]} aria-label={labels[status]}>
-							{CHANGE_MARKS[status]}
-						</span>
-						<span className="min-w-0 [overflow-wrap:anywhere]">{path}</span>
-					</li>
-				))}
-			</ul>
-		</div>
-	)
-}
-
 const Steps = memo(
 	function Steps({ steps }: { steps: Step[] }) {
 		return (
@@ -292,7 +265,7 @@ function Detail({ agent, now }: { agent: Agent; now: number }) {
 							{showSteps && <Steps steps={steps} />}
 						</div>
 					)}
-					{!live && agent.changes && <Changes changes={agent.changes} />}
+					{!live && agent.changes && <AgentChangeList changes={agent.changes} />}
 					{agent.output && !repeated ? (
 						<>
 							<h3 className="m-0 mb-3 text-xs font-medium text-vscode-descriptionForeground">

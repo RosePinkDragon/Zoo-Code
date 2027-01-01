@@ -119,6 +119,9 @@
 			"summary": "Meringkas"
 		},
 		"changes": {
+			"wantsToApply": "Zoo ingin menerapkan perubahan agen \"{{title}}\" ke proyek",
+			"wantsToDiscard": "Zoo ingin membuang perubahan agen \"{{title}}\"",
+			"showDiff": "Tampilkan perbedaan",
 			"title": "File yang diubah",
 			"ownCopy": "Mengedit file di salinan proyeknya sendiri",
 			"added": "Ditambahkan",

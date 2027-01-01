@@ -156,8 +156,9 @@ export type NativeToolArgs = {
 	edit_file: { file_path: string; old_string: string; new_string: string; expected_replacements?: number }
 	apply_patch: { patch: string }
 	list_files: { path: string; recursive?: boolean }
-	spawn_agent: { message: string; title?: string | null; edit?: boolean | null }
+	spawn_agent: { message: string; title?: string | null; edit?: boolean | null; review_id?: string | null }
 	message_agent: { id: string; message: string }
+	apply_agent_changes: { id: string; discard?: boolean | null }
 	get_agent_status: { ids?: string[] | null }
 	wait_agent: { ids: string[]; mode?: "all" | "any" | null; timeout_ms?: number | null }
 	stop_agent: { id: string }
@@ -236,6 +237,7 @@ export type ToolGroupConfig = {
 export const subagentTools = [
 	"spawn_agent",
 	"message_agent",
+	"apply_agent_changes",
 	"get_agent_status",
 	"wait_agent",
 	"stop_agent",

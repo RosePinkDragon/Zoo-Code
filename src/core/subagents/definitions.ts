@@ -29,7 +29,7 @@ export const agentDefinitions = [
 			"Handle simple lookups yourself. Use new_task for serial delegation. " +
 			"Agents are read-only unless edit is true. An agent with edit works in its own copy of the project, " +
 			"so several agents can edit at the same time. Its result lists the changed files. " +
-			"Your own workspace does not change. Agents cannot run commands. " +
+			"Your own workspace does not change until you use apply_agent_changes. Agents cannot run commands. " +
 			"Workspace reads require automatic read approval. " +
 			"Keep each returned ID. Collect the findings with wait_agent and combine them in your answer.",
 		{
@@ -50,6 +50,12 @@ export const agentDefinitions = [
 				type: ["boolean", "null"],
 				description: "Use true only if the agent must change files. Use null for research and reviews.",
 			},
+			review_id: {
+				type: ["string", "null"],
+				description:
+					"To review the changes of a finished agent before you apply them, give its ID. " +
+					"The new agent reads that copy and gets the diff. Otherwise use null.",
+			},
 		},
 	),
 	tool(
@@ -67,6 +73,20 @@ export const agentDefinitions = [
 				description:
 					"The agent sees only this text and its own earlier work, not the chat or other agents. " +
 					"Include the full findings or question, and say what to return.",
+			},
+		},
+	),
+	tool(
+		"apply_agent_changes",
+		"Bring the changes of a finished agent into the project. The user must approve this. " +
+			"If a file also changed in the project, nothing changes and you get the conflicts. " +
+			"For important changes, first start a reviewer with review_id. " +
+			"Send its findings to the agent with message_agent, so that the agent fixes its own work.",
+		{
+			id: { type: "string", description: "The ID that spawn_agent returned for this run." },
+			discard: {
+				type: ["boolean", "null"],
+				description: "Use true to delete the changes without using them. Use null to apply them.",
 			},
 		},
 	),

@@ -15,6 +15,7 @@
 		"requesty_deep_link_detail": "Això substituirà el proveïdor actiu. Les sol·licituds següents poden enviar el contingut de la teva conversa i espai de treball a:\n{{url}}\n\nContinua només si has sol·licitat aquestes credencials i confies en aquest destí."
 	},
 	"errors": {
+		"agent_changes_conflict": "No s'ha canviat res. Aquests fitxers també han canviat al projecte: {{files}}",
 		"invalid_data_uri": "Format d'URI de dades no vàlid",
 		"error_copying_image": "Error copiant la imatge: {{errorMessage}}",
 		"error_saving_image": "Error desant la imatge: {{errorMessage}}",

@@ -135,6 +135,9 @@
 			"summary": "Riepilogo in corso"
 		},
 		"changes": {
+			"wantsToApply": "Zoo vuole applicare al progetto le modifiche dell'agente \"{{title}}\"",
+			"wantsToDiscard": "Zoo vuole scartare le modifiche dell'agente \"{{title}}\"",
+			"showDiff": "Mostra le differenze",
 			"title": "File modificati",
 			"ownCopy": "Modifica i file nella propria copia del progetto",
 			"added": "Aggiunto",

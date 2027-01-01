@@ -119,6 +119,9 @@
 			"summary": "Đang tóm tắt"
 		},
 		"changes": {
+			"wantsToApply": "Zoo muốn đưa các thay đổi của tác tử \"{{title}}\" vào dự án",
+			"wantsToDiscard": "Zoo muốn bỏ các thay đổi của tác tử \"{{title}}\"",
+			"showDiff": "Hiện khác biệt",
 			"title": "Các tệp đã thay đổi",
 			"ownCopy": "Chỉnh sửa tệp trong bản sao riêng của dự án",
 			"added": "Đã thêm",

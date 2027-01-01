@@ -135,6 +135,9 @@
 			"summary": "S’està resumint"
 		},
 		"changes": {
+			"wantsToApply": "Zoo vol aplicar al projecte els canvis de l'agent \"{{title}}\"",
+			"wantsToDiscard": "Zoo vol descartar els canvis de l'agent \"{{title}}\"",
+			"showDiff": "Mostra les diferències",
 			"title": "Fitxers modificats",
 			"ownCopy": "Edita fitxers en una còpia pròpia del projecte",
 			"added": "Afegit",

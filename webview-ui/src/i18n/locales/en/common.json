@@ -127,6 +127,9 @@
 			"summary": "Summarizing"
 		},
 		"changes": {
+			"wantsToApply": "Zoo wants to bring the changes of agent \"{{title}}\" into the project",
+			"wantsToDiscard": "Zoo wants to discard the changes of agent \"{{title}}\"",
+			"showDiff": "Show the diff",
 			"title": "Changed files",
 			"ownCopy": "Edits files in its own copy of the project",
 			"added": "Added",

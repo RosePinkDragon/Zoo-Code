@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process"
 import * as fs from "node:fs/promises"
 import * as os from "node:os"
 import * as path from "node:path"
@@ -16,7 +17,9 @@ import { Task } from "../../task/Task"
 import { readTaskMessages } from "../../task-persistence"
 import { ClineProvider } from "../../webview/ClineProvider"
 import { WebviewFocusTracker } from "../../webview/WebviewFocusTracker"
+import { agentStorage } from "../dispatch"
 import { subagents } from "../manager"
+import { createAgentWorkspace } from "../worktree"
 
 const { createMessage, disposeApi, buildApiHandlerMock } = vi.hoisted(() => {
 	const createMessage = vi.fn<ApiHandler["createMessage"]>()
@@ -150,7 +153,11 @@ describe("spawn_agent approval integration", () => {
 		experiments: { subagents: true },
 	}
 
-	async function setupHarness(options: { alwaysAllowSubtasks: boolean; autoApprovalEnabled?: boolean }) {
+	async function setupHarness(options: {
+		alwaysAllowSubtasks: boolean
+		autoApprovalEnabled?: boolean
+		workspacePath?: string
+	}) {
 		const context = makeExtensionContext({ globalStorageUri: makeUri(storage) })
 		const proxy = new ContextProxy(context)
 		await proxy.initialize()
@@ -182,7 +189,7 @@ describe("spawn_agent approval integration", () => {
 			task: "Review the authentication module",
 			startTask: false,
 			enableCheckpoints: false,
-			workspacePath: storage,
+			workspacePath: options.workspacePath ?? storage,
 			onCreated: provider["taskCreationCallback"],
 		})
 		await provider.addClineToStack(task)
@@ -290,6 +297,55 @@ describe("spawn_agent approval integration", () => {
 		await presenting
 		expect(worker).toHaveBeenCalledOnce()
 		expect(subagents.pendingIds(activeTask)).toEqual([])
+	})
+
+	it("changes the project only after the user approves the changes of an agent", async () => {
+		const project = path.join(storage, "project")
+		await fs.mkdir(project)
+		await fs.writeFile(path.join(project, "a.txt"), "user\n")
+		const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_")))
+		execFileSync("git", ["init", "-q"], { cwd: project, env })
+		const activeTask = await setupHarness({ alwaysAllowSubtasks: true, workspacePath: project })
+		await provider.contextProxy.setValue("alwaysAllowWrite", true)
+		vi.spyOn(activeTask, "taskMode", "get").mockReturnValue("code")
+		subagents.configure(true, 1)
+		const id = subagents.spawn(activeTask, "start", "Fix a.txt", async (_signal, report, runId) => {
+			const workspace = await createAgentWorkspace(agentStorage(provider.contextProxy), project, runId)
+			await fs.writeFile(path.join(workspace.root, "a.txt"), "agent\n")
+			report({ changes: [{ path: "a.txt", status: "modified" }] })
+			return "done"
+		})
+		await subagents.wait(activeTask, [id], "all", 10_000)
+		const answer = async (response: "yesButtonClicked" | "noButtonClicked") => {
+			Object.assign(activeTask, {
+				currentStreamingContentIndex: 0,
+				userMessageContentReady: false,
+				didRejectTool: false,
+				assistantMessageContent: [
+					{
+						type: "tool_use",
+						id: response,
+						name: "apply_agent_changes",
+						params: {},
+						nativeArgs: { id },
+						partial: false,
+					},
+				],
+			})
+			const askCreated = waitForToolAsk(activeTask)
+			const presenting = presentAssistantMessage(activeTask, policySnapshot)
+			expect(JSON.parse((await askCreated).text ?? "")).toMatchObject({
+				tool: "applyAgentChanges",
+				agentTitle: "Fix a.txt",
+				agentChanges: [{ path: "a.txt", status: "modified" }],
+				diff: expect.stringContaining("+agent"),
+			})
+			activeTask.handleWebviewAskResponse(response)
+			await presenting
+			return fs.readFile(path.join(project, "a.txt"), "utf8")
+		}
+		expect(await answer("noButtonClicked")).toBe("user\n")
+		expect(await answer("yesButtonClicked")).toBe("agent\n")
 	})
 
 	it("does not enqueue or start a subagent run on direct rejection", async () => {

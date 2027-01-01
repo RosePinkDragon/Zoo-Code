@@ -135,6 +135,9 @@
 			"summary": "Resumiendo"
 		},
 		"changes": {
+			"wantsToApply": "Zoo quiere aplicar al proyecto los cambios del agente \"{{title}}\"",
+			"wantsToDiscard": "Zoo quiere descartar los cambios del agente \"{{title}}\"",
+			"showDiff": "Mostrar las diferencias",
 			"title": "Archivos modificados",
 			"ownCopy": "Edita archivos en su propia copia del proyecto",
 			"added": "Añadido",

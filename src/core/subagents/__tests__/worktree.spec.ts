@@ -10,6 +10,7 @@ import {
 	createAgentWorkspace,
 	openAgentWorkspace,
 	removeAgentWorkspace,
+	removeOldWorkspaces,
 	unsupportedPath,
 } from "../worktree"
 
@@ -51,6 +52,20 @@ describe("agent workspaces", () => {
 		git("commit", "-qm", "first")
 	})
 	afterEach(() => fs.rm(directory, { recursive: true, force: true }))
+
+	it("deletes only copies that are old and not used", async () => {
+		const other = "22222222-2222-4222-8222-222222222222"
+		const old = await createAgentWorkspace(storage, repo, id)
+		const used = await createAgentWorkspace(storage, repo, other)
+		const longAgo = new Date(Date.now() - 10_000)
+		for (const name of [id, other]) await fs.utimes(path.join(storage, `${name}.json`), longAgo, longAgo)
+		await openAgentWorkspace(storage, other)
+		await removeOldWorkspaces(storage, 5000)
+		await expect(fs.access(old.root)).rejects.toThrow("ENOENT")
+		await fs.access(used.root)
+		expect(await openAgentWorkspace(storage, id)).toBeUndefined()
+		await removeOldWorkspaces(path.join(directory, "missing"), 0)
+	})
 
 	it("copies uncommitted work without changing the repository of the user", async () => {
 		await put(repo, "a.txt", "staged\n")
