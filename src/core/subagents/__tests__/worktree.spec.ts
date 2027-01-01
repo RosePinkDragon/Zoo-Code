@@ -10,6 +10,7 @@ import {
 	createAgentWorkspace,
 	openAgentWorkspace,
 	removeAgentWorkspace,
+	unsupportedPath,
 } from "../worktree"
 
 const id = "0a1b2c3d-1111-4111-8111-111111111111"
@@ -166,14 +167,104 @@ describe("agent workspaces", () => {
 		expect(await get("a.txt")).toBe(lines())
 	})
 
+	it("sees an edit with the same size and time as the indexed file", async () => {
+		const time = Math.floor(Date.now() / 1000) - 5
+		const touch = (file: string) => fs.utimes(path.join(repo, file), time, time)
+		git("config", "core.trustctime", "false")
+		await put(repo, "a.txt", "old\n")
+		await touch("a.txt")
+		git("add", "a.txt")
+		await touch(".git/index")
+		await put(repo, "a.txt", "new\n")
+		await touch("a.txt")
+		const workspace = await createAgentWorkspace(storage, repo, id)
+		expect(await get("a.txt", workspace.root)).toBe("new\n")
+	})
+
+	it("restores the other files when a new folder has the name of a file", async () => {
+		const workspace = await createAgentWorkspace(storage, repo, id)
+		await put(workspace.root, "a.txt", "agent\n")
+		await put(workspace.root, "docs/n.txt", "agent\n")
+		await put(repo, "docs", "user\n")
+		await expect(applyAgentChanges(storage, workspace)).rejects.toThrow()
+		expect(await get("a.txt")).toBe(lines())
+		expect(await get("docs")).toBe("user\n")
+	})
+
+	it("restores the mode of a deleted script", async () => {
+		await put(repo, "a-run.sh", "echo\n")
+		await fs.chmod(path.join(repo, "a-run.sh"), 0o755)
+		const workspace = await createAgentWorkspace(storage, repo, id)
+		await fs.rm(path.join(workspace.root, "a-run.sh"))
+		await put(workspace.root, "docs/n.txt", "agent\n")
+		await put(repo, "docs", "user\n")
+		await expect(applyAgentChanges(storage, workspace)).rejects.toThrow()
+		expect((await fs.stat(path.join(repo, "a-run.sh"))).mode & 0o777).toBe(0o755)
+	})
+
+	it("merges the changes of two agents that finish together", async () => {
+		const first = await createAgentWorkspace(storage, repo, id)
+		const second = await createAgentWorkspace(storage, repo, "1a1b2c3d-1111-4111-8111-111111111111")
+		await put(first.root, "a.txt", lines([1, "first"]))
+		await put(second.root, "a.txt", lines([10, "second"]))
+		const results = await Promise.all([first, second].map((agent) => applyAgentChanges(storage, agent)))
+		expect(results.flatMap(({ conflicts }) => conflicts)).toEqual([])
+		expect(await get("a.txt")).toBe(lines([1, "first"], [10, "second"]))
+	})
+
+	it("continues after Git deletes unused objects", async () => {
+		const workspace = await createAgentWorkspace(storage, repo, id)
+		await put(workspace.root, "a.txt", lines([1, "agent"]))
+		await applyAgentChanges(storage, workspace)
+		git("gc", "-q", "--prune=now")
+		await put(workspace.root, "a.txt", lines([1, "agent"], [3, "again"]))
+		await put(repo, "a.txt", lines([1, "agent"], [10, "user"]))
+		await applyAgentChanges(storage, workspace)
+		expect(await get("a.txt")).toBe(lines([1, "agent"], [3, "again"], [10, "user"]))
+	})
+
+	it("skips nested repositories and keeps files outside a sparse checkout", async () => {
+		git("init", "-q", "empty [nested]")
+		git("sparse-checkout", "set", "docs")
+		await put(repo, "app/extra.txt", "extra\n")
+		const workspace = await createAgentWorkspace(storage, repo, id)
+		expect(await agentChanges(workspace)).toEqual([])
+		expect(git("ls-tree", "-r", "--name-only", workspace.base).trim().split("\n")).toEqual([
+			".gitignore",
+			"a.txt",
+			"app/b.txt",
+			"app/extra.txt",
+		])
+	})
+
+	it("names the files that cannot come back", async () => {
+		await fs.mkdir(path.join(repo, "module"))
+		git("update-index", "--add", "--cacheinfo", `160000,${git("rev-parse", "HEAD").trim()},module`)
+		const workspace = await createAgentWorkspace(storage, repo, id)
+		expect(await unsupportedPath(workspace, "secret.env")).toContain("ignores")
+		expect(await unsupportedPath(workspace, "module/x.txt")).toContain("submodule")
+		expect(await unsupportedPath(workspace, "app/new.txt")).toBeUndefined()
+	})
+
+	it("does not replace or delete an existing copy", async () => {
+		const workspace = await createAgentWorkspace(storage, repo, id)
+		await put(workspace.root, "a.txt", "agent\n")
+		await expect(createAgentWorkspace(storage, repo, id)).rejects.toThrow("already has a copy")
+		expect(await get("a.txt", workspace.root)).toBe("agent\n")
+	})
+
 	it("removes only its own copy", async () => {
 		const workspace = await createAgentWorkspace(storage, repo, id)
 		await expect(removeAgentWorkspace(storage, { ...workspace, root: repo })).rejects.toThrow("Invalid")
-		await put(workspace.root, "a.txt", "agent\n")
+		await expect(removeAgentWorkspace(storage, { ...workspace, id: "..", root: directory })).rejects.toThrow()
+		// The user can have a copy on a drive that is not connected now.
+		git("worktree", "add", "-q", "--detach", path.join(directory, "usb"))
+		await fs.rename(path.join(directory, "usb"), path.join(directory, "gone"))
+		await fs.rm(path.join(workspace.root, ".git"))
 		await removeAgentWorkspace(storage, workspace)
 		expect(await get("a.txt")).toBe(lines())
 		expect(await fs.readdir(storage)).toEqual([])
-		expect(git("worktree", "list").trim().split("\n")).toHaveLength(1)
+		expect(git("worktree", "list").match(/zoo worktree-.*(usb|storage)/g)).toEqual([expect.stringContaining("usb")])
 		expect(await openAgentWorkspace(storage, id)).toBeUndefined()
 	})
 
