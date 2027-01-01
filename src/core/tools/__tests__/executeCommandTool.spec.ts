@@ -75,7 +75,11 @@ vitest.mock("../../../services/destructive-command-guard", () => ({
 }))
 
 const mockReviewCommand = vitest.hoisted(() => vitest.fn())
-vitest.mock("../../auto-approval/commandReviewer", () => ({ reviewCommand: mockReviewCommand }))
+vitest.mock("../../auto-approval/commandReviewer", async (importOriginal) => ({
+	...(await importOriginal<typeof import("../../auto-approval/commandReviewer")>()),
+	reviewCommand: mockReviewCommand,
+}))
+type ReviewCommand = typeof import("../../auto-approval/commandReviewer").reviewCommand
 
 // Import the module
 import * as executeCommandModule from "../ExecuteCommandTool"
@@ -304,13 +308,18 @@ describe("executeCommandTool", () => {
 	// consumer (ask, DCG, re-check, spawn) sees the physical directory.
 	describe("Command reviewer", () => {
 		const profile = { name: "small", apiProvider: providerIdentifiers.openai }
-		const review = { command: "npm test", cwd: "/test/workspace", decision: "allow", reason: "Runs tests." }
+		const review = {
+			command: "npm test",
+			cwd: "/test/workspace",
+			decision: "allow" as const,
+			reason: "Runs tests.",
+		}
 
-		const runWith = async (settings: object, guard?: "allow" | "deny") => {
+		const runWith = async (settings: object, guard?: "allow" | "deny", reviewer?: ReviewCommand) => {
 			const policy = vitest
 				.spyOn(autoApprovalModule, "checkAutoApproval")
 				.mockImplementation(realCheckAutoApproval)
-			mockReviewCommand.mockResolvedValue(review)
+			mockReviewCommand.mockImplementation(reviewer ?? (async () => review))
 			const provider = await mockCline.providerRef.deref()
 			provider.context = { globalStorageUri: { fsPath: "/test/storage" } }
 			provider.contextProxy.getValue.mockReturnValue(guard !== undefined)
@@ -324,6 +333,8 @@ describe("executeCommandTool", () => {
 			})
 			if (guard) mockRunDcg.mockResolvedValue({ decision: guard })
 			mockCline.metadata = { task: "Run the tests" }
+			mockCline.once = vitest.fn()
+			mockCline.off = vitest.fn()
 			mockCline.apiConfiguration = { apiProvider: providerIdentifiers.ollama }
 			mockCline.clineMessages = [{ say: "user_feedback", text: "Only unit tests" }]
 			mockToolUse.params.command = "npm test"
@@ -344,7 +355,7 @@ describe("executeCommandTool", () => {
 			expect(request).toMatchObject({
 				command: "npm test",
 				workspaceRoot: "/test/workspace",
-				request: "Run the tests\n\nOnly unit tests",
+				request: { task: "Run the tests", latest: "Only unit tests" },
 			})
 			expect(await request.getApiConfiguration()).toEqual({ apiProvider: providerIdentifiers.openai })
 			expect(provider.providerSettingsManager.getProfile).toHaveBeenCalledWith({ id: "p1" })
@@ -366,6 +377,18 @@ describe("executeCommandTool", () => {
 			expect(await mockReviewCommand.mock.calls[0][0].getApiConfiguration()).toEqual({
 				apiProvider: providerIdentifiers.ollama,
 			})
+		})
+
+		it("stops the review with the task and then shows no answer", async () => {
+			await runWith({}, undefined, async ({ abortSignal }) => {
+				expect(abortSignal?.aborted).toBe(false)
+				mockCline.abort = true
+				mockCline.once.mock.calls[0][1]()
+				expect(abortSignal?.aborted).toBe(true)
+				return { ...review, decision: "ask" }
+			})
+			expect(mockCline.off).toHaveBeenCalledWith(...mockCline.once.mock.calls[0])
+			expect(mockCline.say).not.toHaveBeenCalledWith("text", expect.anything())
 		})
 
 		it.each([

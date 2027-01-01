@@ -6,11 +6,16 @@ import * as vscode from "vscode"
 
 import delay from "delay"
 
-import { CommandExecutionStatus, DEFAULT_TERMINAL_OUTPUT_PREVIEW_SIZE, PersistedCommandOutput } from "@roo-code/types"
+import {
+	CommandExecutionStatus,
+	DEFAULT_TERMINAL_OUTPUT_PREVIEW_SIZE,
+	PersistedCommandOutput,
+	RooCodeEventName,
+} from "@roo-code/types"
 import { TelemetryService } from "@roo-code/telemetry"
 
 import { buildAutoDenyReason, checkAutoApproval } from "../auto-approval"
-import { reviewCommand } from "../auto-approval/commandReviewer"
+import { reviewCommand, toCommandShell } from "../auto-approval/commandReviewer"
 import type { CommandReview } from "../../shared/command-review"
 import { BLANKET_DENY_AUTO_DENY_KINDS, isBlanketDenyEngaged, Task } from "../task/Task"
 import type { ClineProvider } from "../webview/ClineProvider"
@@ -33,6 +38,7 @@ import { OutputInterceptor } from "../../integrations/terminal/OutputInterceptor
 import { Package } from "../../shared/package"
 import { t } from "../../i18n"
 import { getTaskDirectoryPath } from "../../utils/storage"
+import { getShell } from "../../utils/shell"
 import { BaseTool, ToolCallbacks } from "./BaseTool"
 
 export { ShellIntegrationError } from "../../integrations/terminal/types"
@@ -443,14 +449,25 @@ export class ExecuteCommandTool extends BaseTool<"execute_command"> {
 			policy.decision === "ask" || (policy.decision === "deny" && policy.autoDeny?.kind === "not_allowlisted")
 		if (!isUnsettled) return undefined
 
-		const followUps = task.clineMessages.filter(({ say }) => say === "user_feedback")
+		const latest = task.clineMessages.filter(({ say }) => say === "user_feedback").pop()?.text
+		const aborted = new AbortController()
+		const abort = () => aborted.abort()
+		task.once(RooCodeEventName.TaskAborted, abort)
 		const review = await reviewCommand({
+			abortSignal: aborted.signal,
 			command,
 			cwd,
 			workspaceRoot: task.cwd,
-			request: [task.metadata.task ?? task.clineMessages[0]?.text, followUps[followUps.length - 1]?.text]
-				.filter(Boolean)
-				.join("\n\n"),
+			request: {
+				task: task.metadata.task ?? task.clineMessages[0]?.text ?? "",
+				latest,
+				fromAgent: !!task.parentTaskId,
+			},
+			shell: toCommandShell(getShell()),
+			isDenied: async (simple) => {
+				const result = await checkAutoApproval({ state, cwd, ask: "command", text: simple })
+				return result.decision === "deny" && result.autoDeny?.kind === "denylist"
+			},
 			getApiConfiguration: async () => {
 				const id = state.commandReviewerApiConfigId
 				if (!id) return task.apiConfiguration
@@ -458,6 +475,9 @@ export class ExecuteCommandTool extends BaseTool<"execute_command"> {
 				return settings
 			},
 		})
+		task.off(RooCodeEventName.TaskAborted, abort)
+		// A stopped task must not show a new message or run the command.
+		if (task.abort) return undefined
 		await task.say(
 			"text",
 			t(`tools:executeCommand.reviewer.${review.decision === "allow" ? "safe" : "ask"}`, {
