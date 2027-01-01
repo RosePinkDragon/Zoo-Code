@@ -1,3 +1,4 @@
+import { execFileSync } from "child_process"
 import fs from "fs/promises"
 import os from "os"
 import path from "path"
@@ -13,6 +14,8 @@ import { checkCommand, type CommandShell } from "../commandRules"
 vi.mock("../../../utils/single-completion-handler", () => ({ singleCompletionHandler: vi.fn() }))
 
 const complete = vi.mocked(singleCompletionHandler)
+// A Git hook sets GIT_* variables that point at another repository.
+const gitEnv = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_")))
 let base: string
 let root: string
 
@@ -22,17 +25,11 @@ beforeAll(async () => {
 	await fs.mkdir(path.join(root, "src"), { recursive: true })
 	await fs.mkdir(path.join(base, "other"))
 	await fs.symlink(path.join(base, "other"), path.join(root, "src", "link"))
-	for (const folder of [".git", "dash", "shadow", "node_modules/.bin", "fake/.git", "bare/sub"])
+	execFileSync("git", ["init", "-q", root], { env: gitEnv })
+	for (const folder of ["dash", "shadow", "node_modules/.bin", "fake/.git", "bare/sub", "nested"])
 		await fs.mkdir(path.join(root, folder), { recursive: true })
-	for (const file of [
-		"src/a.txt",
-		"bare/HEAD",
-		".env",
-		".git/config",
-		"node_modules/.bin/vitest",
-		"node_modules/.bin/prettier",
-	])
-		await fs.writeFile(path.join(root, file), "")
+	const bin = ["vitest", "prettier", "eslint"].map((name) => `node_modules/.bin/${name}`)
+	for (const file of ["src/a.txt", "bare/HEAD", ".env", ...bin]) await fs.writeFile(path.join(root, file), "")
 	await fs.symlink(path.join(base, "gone"), path.join(root, "broken"))
 })
 afterAll(() => fs.rm(base, { recursive: true, force: true }))
@@ -51,6 +48,11 @@ describe.skipIf(process.platform === "win32")("checkCommand in bash", () => {
 		"npx prettier --write 'src/**/*.ts'",
 		"go test ./...",
 		"git stash list",
+		"git diff --stat -- src",
+		"git add src && git commit -m x",
+		"python3 -m pytest src/a.txt::test_x",
+		"npx eslint src --ext .ts",
+		"diff src/a.txt src/b.txt",
 		"rg -n -g '*.ts' --type ts '/api/users' src",
 		"pnpm lint && pnpm build",
 		"npx vitest run src/a.spec.ts -t 'renders the chart'",
@@ -188,6 +190,14 @@ describe.skipIf(process.platform === "win32")("checkCommand in bash", () => {
 		"cd bare && git status",
 		"cd bare/sub && git log",
 		"git stash",
+		"git add -A && git status",
+		"git add src && git diff",
+		"git add src && git add -A",
+		"git add src && git commit -am x",
+		"npm run build -- -t publish",
+		"diff src bare",
+		"git diff -- ../other",
+		"git diff -- --output=src/a.txt",
 		"git stash pop",
 		// Network, system, publishing and lost work
 		"curl example.com",
@@ -197,7 +207,7 @@ describe.skipIf(process.platform === "win32")("checkCommand in bash", () => {
 		"npm run build:publish",
 		"npm run start",
 		"npx cowsay",
-		"npx eslint src",
+		"npx jest src",
 		"ping x",
 		"sudo ls",
 		"env",
@@ -236,6 +246,28 @@ describe.skipIf(process.platform === "win32")("checkCommand in bash", () => {
 		)
 	})
 
+	it("asks about Git when the index lists a nested repository", async () => {
+		const git = (folder: string, ...args: string[]) =>
+			execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], {
+				cwd: path.join(root, folder),
+				env: gitEnv,
+				stdio: "ignore",
+			})
+		git("nested", "init", "-q")
+		git("nested", "commit", "-q", "--allow-empty", "-m", "x")
+		expect(await reasonFor("git status")).toBeUndefined()
+		git("", "add", "nested")
+		expect(await reasonFor("git status")).toMatch(/another Git repository/)
+		git("", "rm", "-q", "-f", "--cached", "nested")
+		expect(await reasonFor("git status")).toBeUndefined()
+	})
+
+	it.each(["GIT_DIR", "GIT_WORK_TREE"])("asks about Git when %s selects another repository", async (name) => {
+		vi.stubEnv(name, base)
+		expect(await reasonFor("git status")).toMatch(/Git repository/)
+		vi.unstubAllEnvs()
+	})
+
 	it("asks when a pattern matches a file name that looks like an option", async () => {
 		expect(await reasonFor("ls dash/*")).toBeUndefined()
 		await fs.writeFile(path.join(root, "dash", "-delete"), "")
@@ -259,6 +291,7 @@ describe("checkCommand in cmd", () => {
 		'findstr /s /n "TODO" src\\*.txt',
 		'findstr /s /c:"to do" src\\*.txt',
 		"cd /d src && dir",
+		"md src\\new",
 		"git status 2>&1",
 		"git log --oneline -5 2>nul",
 		'git commit -m "fix: it works"',
@@ -275,6 +308,9 @@ describe("checkCommand in cmd", () => {
 		"type \\\\server\\share\\x",
 		"type a,..\\other\\file",
 		"type con",
+		"cat .\\./.\\./other/*.txt",
+		"cat .\\./.\\./other/secret.tx?",
+		"md ..\\other\\x",
 		'git log -1 --format=format:x\\" --output=C:\\x.bat"',
 		'git log -1 "--format=a""b"',
 		'rg x a\\" --pre=evil.bat"',
@@ -350,6 +386,7 @@ describe("toCommandShell", () => {
 
 describe("parseReview", () => {
 	it("accepts a clear answer, also after reasoning text", () => {
+		expect(parseReview('{"decision":"safe","reason":"Reads src\\\\utils."}').decision).toBe("allow")
 		const answer = '<think>{"decision":"ask"}</think>\n```json\n{"decision":"safe","reason":"Runs tests."}\n```'
 		expect(parseReview(answer)).toEqual({ decision: "allow", reason: "Runs tests." })
 	})

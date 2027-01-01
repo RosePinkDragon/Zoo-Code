@@ -66,7 +66,7 @@ export function parseReview(answer: string): Pick<CommandReview, "decision" | "r
 	try {
 		const { decision, reason } = reviewSchema.parse(JSON.parse(text))
 		// JSON.parse keeps the last value when a key is repeated, and \u can hide a repeated key.
-		if ((text.match(/"decision"/g) ?? []).length === 1 && !text.includes("\\u"))
+		if ((text.match(/"decision"/g) ?? []).length === 1 && !/"[^"]*\\u[\da-f]{4}[^"]*"\s*:/i.test(text))
 			return { decision: decision === "safe" ? "allow" : "ask", reason: reason.slice(0, 300) }
 	} catch {
 		// Handled below.
