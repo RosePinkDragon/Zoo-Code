@@ -344,7 +344,7 @@
 			"addButton": "Ajouter",
 			"reviewer": {
 				"label": "Laisser un modèle approuver les commandes sûres",
-				"description": "Pour les commandes que vos listes ne règlent pas, un modèle décide si elles sont sûres. Les commandes sûres qui restent dans l'espace de travail s'exécutent automatiquement. Celles qui en sortent, utilisent le réseau ou poussent du code vous demandent toujours. Un script du projet peut faire plus que son nom ne l'indique.",
+				"description": "Pour les commandes que vos listes ne règlent pas, un modèle décide si la commande est sûre. Il ne peut approuver que des commandes simples qui lisent des fichiers, dans n'importe quel dossier, ou qui lancent les tests, les vérifications et la compilation du projet. Toutes les autres commandes vous demandent toujours votre accord. Un script du projet peut quand même faire plus que ce que son nom indique.",
 				"model": "Modèle pour vérifier les commandes",
 				"currentModel": "Même modèle que la tâche"
 			}

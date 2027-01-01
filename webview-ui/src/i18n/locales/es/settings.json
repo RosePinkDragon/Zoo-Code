@@ -344,7 +344,7 @@
 			"addButton": "Añadir",
 			"reviewer": {
 				"label": "Permitir que un modelo apruebe comandos seguros",
-				"description": "Para los comandos que tus listas no resuelven, un modelo decide si son seguros. Los comandos seguros dentro del espacio de trabajo se ejecutan automáticamente. Los que salen de él, usan la red o suben código siempre te preguntan. Un script del proyecto puede hacer más de lo que indica su nombre.",
+				"description": "Para los comandos que tus listas no resuelven, un modelo decide si el comando es seguro. Solo puede aprobar comandos simples que leen archivos, en cualquier carpeta, o que ejecutan las pruebas, las comprobaciones y la compilación del proyecto. Todos los demás comandos siempre te preguntan. Un script del proyecto aún puede hacer más de lo que indica su nombre.",
 				"model": "Modelo para revisar comandos",
 				"currentModel": "El mismo modelo que la tarea"
 			}

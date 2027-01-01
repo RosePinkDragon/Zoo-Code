@@ -344,7 +344,7 @@
 			"addButton": "Adicionar",
 			"reviewer": {
 				"label": "Permitir que um modelo aprove comandos seguros",
-				"description": "Para comandos que suas listas não resolvem, um modelo decide se são seguros. Comandos seguros dentro do espaço de trabalho são executados automaticamente. Os que saem dele, usam a rede ou enviam código sempre perguntam a você. Um script do projeto pode fazer mais do que o nome mostra.",
+				"description": "Para comandos que suas listas não resolvem, um modelo decide se o comando é seguro. Ele só pode aprovar comandos simples que leem arquivos, em qualquer pasta, ou que executam os testes, as verificações e o build do projeto. Todos os outros comandos sempre perguntam a você. Um script do projeto ainda pode fazer mais do que o nome indica.",
 				"model": "Modelo para verificar comandos",
 				"currentModel": "Mesmo modelo da tarefa"
 			}

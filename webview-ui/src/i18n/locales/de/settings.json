@@ -343,7 +343,7 @@
 			"addButton": "Hinzufügen",
 			"reviewer": {
 				"label": "Ein Modell sichere Befehle genehmigen lassen",
-				"description": "Bei Befehlen, die deine Listen nicht regeln, entscheidet ein Modell, ob sie sicher sind. Sichere Befehle im Arbeitsbereich laufen automatisch. Befehle, die den Arbeitsbereich verlassen, das Netzwerk nutzen oder Code pushen, fragen dich immer. Ein Projektskript kann mehr tun, als sein Name zeigt.",
+				"description": "Bei Befehlen, die deine Listen nicht regeln, entscheidet ein Modell, ob der Befehl sicher ist. Es kann nur einfache Befehle genehmigen, die Dateien in beliebigen Ordnern lesen oder die Tests, Prüfungen und den Build des Projekts ausführen. Bei allen anderen Befehlen wirst du immer gefragt. Ein Projektskript kann trotzdem mehr tun, als sein Name zeigt.",
 				"model": "Modell für Befehlsprüfungen",
 				"currentModel": "Gleiches Modell wie die Aufgabe"
 			}

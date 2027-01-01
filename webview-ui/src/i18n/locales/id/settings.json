@@ -342,7 +342,7 @@
 			"addButton": "Tambah",
 			"reviewer": {
 				"label": "Izinkan model menyetujui perintah yang aman",
-				"description": "Untuk perintah yang tidak diputuskan oleh daftar Anda, model menentukan apakah perintah itu aman. Perintah aman yang tetap di ruang kerja berjalan otomatis. Perintah yang keluar dari ruang kerja, memakai jaringan, atau melakukan push kode selalu bertanya kepada Anda. Skrip proyek dapat melakukan lebih dari yang ditunjukkan namanya.",
+				"description": "Untuk perintah yang tidak ditentukan oleh daftar Anda, sebuah model memutuskan apakah perintah itu aman. Model hanya dapat menyetujui perintah sederhana yang membaca file, di folder mana pun, atau yang menjalankan pengujian, pemeriksaan, dan build proyek. Semua perintah lain selalu meminta persetujuan Anda. Skrip proyek tetap dapat melakukan lebih dari yang ditunjukkan namanya.",
 				"model": "Model untuk pemeriksaan perintah",
 				"currentModel": "Model yang sama dengan tugas"
 			}

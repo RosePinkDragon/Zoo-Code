@@ -343,7 +343,7 @@
 			"addButton": "Ekle",
 			"reviewer": {
 				"label": "Güvenli komutları bir modelin onaylamasına izin ver",
-				"description": "Listelerinizin karar vermediği komutların güvenli olup olmadığına bir model karar verir. Çalışma alanında kalan güvenli komutlar otomatik çalışır. Çalışma alanından çıkan, ağı kullanan veya kod gönderen komutlar her zaman size sorulur. Bir proje betiği adının gösterdiğinden fazlasını yapabilir.",
+				"description": "Listelerinizin karara bağlamadığı komutlar için bir model, komutun güvenli olup olmadığına karar verir. Yalnızca herhangi bir klasördeki dosyaları okuyan veya projenin testlerini, denetimlerini ve derlemesini çalıştıran basit komutları onaylayabilir. Diğer tüm komutlar her zaman size sorulur. Bir proje betiği yine de adının gösterdiğinden fazlasını yapabilir.",
 				"model": "Komut denetimi için model",
 				"currentModel": "Görevle aynı model"
 			}

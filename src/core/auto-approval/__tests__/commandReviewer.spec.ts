@@ -43,33 +43,20 @@ const reasonFor = async (command: string, shell: CommandShell | undefined = "bas
 describe.skipIf(process.platform === "win32")("checkCommand in bash", () => {
 	it.each([
 		"npm test",
-		"npm run test:unit -- --coverage src/a.spec.ts",
-		"pnpm test --run -t 'renders the chart' src",
-		"npx prettier --write 'src/**/*.ts'",
-		"go test ./...",
-		"git stash list",
-		"git diff --stat -- src",
-		"git add src && git commit -m x",
-		"python3 -m pytest src/a.txt::test_x",
-		"npx eslint src --ext .ts",
-		"diff src/a.txt src/b.txt",
-		"rg -n -g '*.ts' --type ts '/api/users' src",
+		"npm run test:unit -- --coverage src/a.txt",
 		"pnpm lint && pnpm build",
-		"npx vitest run src/a.spec.ts -t 'renders the chart'",
-		"python3 -m pytest -x src",
-		"git status && git diff --stat HEAD~1",
-		"git show main:src/a.txt",
-		"git log --oneline -5 --format='%h %s'",
-		"git add -A; git commit -m 'fix a/b: it works'",
-		'grep -rn "it\'s here" src | head -20 2>/dev/null',
-		"grep -rn '/api/users' src",
-		"cd src && ls -la",
-		"cat src/../package.json",
-		"cat src/*.txt",
-		"sed -n '1,20p' src/a.txt",
-		"find . -name '*.ts' -type f",
-		"mkdir -p src/new/folder",
+		"pnpm test --run -t 'renders the chart' src",
+		"npx vitest run src/a.txt -t 'renders the chart' 2>/dev/null",
+		"npx prettier --write 'src/**/*.ts'",
+		"npx prettier --write src/*.txt",
+		"npx eslint src --ext .ts; echo done",
+		"python3 -m pytest -x src/a.txt::test_x",
+		"go test ./...",
+		"cd src && npm test",
+		"npm test -- src/../src/a.txt",
 		"node --version",
+		"git --version",
+		"pwd",
 	])("lets the model judge: %s", async (command) => {
 		expect(await reasonFor(command)).toBeUndefined()
 	})
@@ -152,6 +139,31 @@ describe.skipIf(process.platform === "win32")("checkCommand in bash", () => {
 		"npm test -- --globals='{}'",
 		"npm test -- --import=data:text/x",
 		"npm test -- --inspect=0.0.0.0:9229",
+		// Git and Unix tools are not listed, because their options are hard to judge
+		"git status",
+		"git diff --stat",
+		"git add commit && git status commit",
+		"git add fake && git commit",
+		"git stash -- list",
+		"cat src/a.txt",
+		"ls",
+		"grep x src/a.txt",
+		"npm test | head",
+		// Writes outside the workspace through project tools
+		"npx prettier --write ../other/file",
+		"npx prettier --write src/link/a.txt",
+		"npx prettier --write src/link/../a.txt",
+		"npx prettier --write src/li?k/*",
+		"npx prettier --write src/l*",
+		"npx prettier --write .*",
+		"npx prettier --write **/a.txt",
+		"npx prettier --write ../other/none*",
+		"npx prettier --write '../other/*.ts'",
+		"npx prettier --write .git/config",
+		`npx prettier --write src/${"*a".repeat(9)}`,
+		"npm test -- ../other",
+		"npm run build -- SHELL=./evil.sh",
+		"cd .. && npm test",
 		// The checker and the program must agree on which argument is which
 		"grep --exclude --exclude secret /etc/passwd",
 		"grep --exclude -- /etc/passwd '-e.*'",
@@ -236,47 +248,19 @@ describe.skipIf(process.platform === "win32")("checkCommand in bash", () => {
 	})
 
 	it("asks when the command starts outside the workspace", async () => {
-		expect(await reasonFor("ls", "bash", path.join(base, "other"))).toMatch(/outside/)
-		expect(await reasonFor("ls", "bash", path.join(root, "src", "link"))).toMatch(/outside/)
-	})
-
-	it("asks about Git when the repository starts above the workspace", async () => {
-		expect((await checkCommand("git diff", path.join(root, "src"), path.join(root, "src"), "bash")).reason).toMatch(
-			/Git repository/,
-		)
-	})
-
-	it("asks about Git when the index lists a nested repository", async () => {
-		const git = (folder: string, ...args: string[]) =>
-			execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], {
-				cwd: path.join(root, folder),
-				env: gitEnv,
-				stdio: "ignore",
-			})
-		git("nested", "init", "-q")
-		git("nested", "commit", "-q", "--allow-empty", "-m", "x")
-		expect(await reasonFor("git status")).toBeUndefined()
-		git("", "add", "nested")
-		expect(await reasonFor("git status")).toMatch(/another Git repository/)
-		git("", "rm", "-q", "-f", "--cached", "nested")
-		expect(await reasonFor("git status")).toBeUndefined()
-	})
-
-	it.each(["GIT_DIR", "GIT_WORK_TREE"])("asks about Git when %s selects another repository", async (name) => {
-		vi.stubEnv(name, base)
-		expect(await reasonFor("git status")).toMatch(/Git repository/)
-		vi.unstubAllEnvs()
+		expect(await reasonFor("npm test", "bash", path.join(base, "other"))).toMatch(/outside/)
+		expect(await reasonFor("npm test", "bash", path.join(root, "src", "link"))).toMatch(/outside/)
 	})
 
 	it("asks when a pattern matches a file name that looks like an option", async () => {
-		expect(await reasonFor("ls dash/*")).toBeUndefined()
+		expect(await reasonFor("npx prettier --write dash/*")).toBeUndefined()
 		await fs.writeFile(path.join(root, "dash", "-delete"), "")
-		expect(await reasonFor("find *", "bash", path.join(root, "dash"))).toMatch(/option/)
+		expect(await reasonFor("npx prettier --write *", "bash", path.join(root, "dash"))).toMatch(/option/)
 	})
 
 	it("ignores nothing when CDPATH can change the meaning of cd", async () => {
 		vi.stubEnv("CDPATH", "/")
-		expect(await reasonFor("cd src && ls")).toEqual(expect.any(String))
+		expect(await reasonFor("cd src && npm test")).toEqual(expect.any(String))
 		vi.unstubAllEnvs()
 	})
 })
@@ -286,46 +270,56 @@ describe("checkCommand in cmd", () => {
 		"npm test",
 		"npm test -- src\\a.txt",
 		"dir /s /b src",
-		"DIR src",
+		"DIR src | findstr a",
 		"type src\\a.txt",
 		'findstr /s /n "TODO" src\\*.txt',
 		'findstr /s /c:"to do" src\\*.txt',
 		"cd /d src && dir",
+		"npx eslint src 2>&1",
+		"npx prettier --write src\\a.txt 2>nul",
 		"md src\\new",
-		"git status 2>&1",
-		"git log --oneline -5 2>nul",
-		'git commit -m "fix: it works"',
+		"mkdir src\\new\\folder",
+		// Reading is allowed in every folder of this computer
+		"type ..\\other\\file",
+		"type \\Windows\\win.ini",
+		"type D:\\notes.txt",
+		"type .env",
+		"dir ..",
+		"findstr /s /c:x ..\\other\\*",
+		"where npm",
 	])("lets the model judge: %s", async (command) => {
 		expect(await reasonFor(command, "cmd")).toBeUndefined()
 	})
 
 	it.each([
-		"type ..\\other\\file",
-		"type src\\..\\..\\other\\file",
-		"type \\Windows\\win.ini",
-		"type C:secret.txt",
-		"type D:\\secret.txt",
 		"type \\\\server\\share\\x",
-		"type a,..\\other\\file",
 		"type con",
+		"type a,\\\\server\\share\\x",
+		"type \\??\\UNC\\server\\share\\x",
+		"dir //server/share",
+		"git status",
+		"cat src\\a.txt",
+		'touch .\\./.\\./other/x="y.txt"',
+		"md \\new",
+		"md src\\..\\..\\other\\x",
+		"md src\\a*b",
+		"md .git.\\x",
+		"md src,..\\other\\x",
+		"npx prettier --write ..\\other\\file",
+		"npx prettier --write .git.\\config",
+		"npx prettier --write C:x",
+		"cd ..\\other && npm test",
 		"cat .\\./.\\./other/*.txt",
 		"cat .\\./.\\./other/secret.tx?",
 		"md ..\\other\\x",
 		'git log -1 --format=format:x\\" --output=C:\\x.bat"',
 		'git log -1 "--format=a""b"',
 		'rg x a\\" --pre=evil.bat"',
-		"type id_rsa.",
-		'type "id_rsa "',
-		"type .git.\\config",
-		"type src\\a.txt.",
 		"findstr -- /d:C:\\Users x *.txt",
 		"findstr -- /g:C:\\Users\\k a.txt",
 		"type a.txt | python -v",
-		"type *",
-		"type .env",
 		"findstr /f:x a",
 		"findstr /d:..\\other x *",
-		'findstr /c:"x" ..\\other\\file',
 		"dir/s",
 		"dir %USERPROFILE%",
 		"dir !X!",
@@ -441,7 +435,7 @@ describe("reviewCommand", () => {
 
 	it.skipIf(process.platform === "win32")("asks the user about a link that points nowhere", async () => {
 		complete.mockResolvedValue('{"decision":"safe"}')
-		expect((await run("touch broken")).decision).toBe("ask")
+		expect((await run("npx prettier --write broken")).decision).toBe("ask")
 		expect(complete).not.toHaveBeenCalled()
 	})
 
@@ -465,7 +459,7 @@ describe("reviewCommand", () => {
 		expect((await pending).decision).toBe("ask")
 	})
 
-	it.each(["npm  run  test:slow", 'npm run "test:slow"', "npm --silent run test:slow", "ls && npm run test:slow"])(
+	it.each(["npm  run  test:slow", 'npm run "test:slow"', "npm --silent run test:slow", "pwd && npm run test:slow"])(
 		"does not let other spelling hide a denied command: %s",
 		async (command) => {
 			complete.mockResolvedValue('{"decision":"safe"}')

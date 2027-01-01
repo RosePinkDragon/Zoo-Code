@@ -342,7 +342,7 @@
 			"addButton": "Thêm",
 			"reviewer": {
 				"label": "Cho phép mô hình phê duyệt lệnh an toàn",
-				"description": "Với các lệnh mà danh sách của bạn không quyết định, mô hình sẽ đánh giá lệnh có an toàn không. Lệnh an toàn trong không gian làm việc sẽ tự động chạy. Lệnh ra ngoài không gian làm việc, dùng mạng hoặc đẩy mã luôn hỏi bạn. Script của dự án có thể làm nhiều hơn tên của nó.",
+				"description": "Với các lệnh mà danh sách của bạn không quyết định, một mô hình sẽ quyết định lệnh có an toàn hay không. Mô hình chỉ có thể chấp thuận các lệnh đơn giản đọc tệp, trong bất kỳ thư mục nào, hoặc chạy kiểm thử, kiểm tra và bản dựng của dự án. Tất cả các lệnh khác luôn hỏi bạn. Một tập lệnh của dự án vẫn có thể làm nhiều hơn những gì tên của nó cho thấy.",
 				"model": "Mô hình kiểm tra lệnh",
 				"currentModel": "Cùng mô hình với tác vụ"
 			}

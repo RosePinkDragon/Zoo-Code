@@ -343,7 +343,7 @@
 			"addButton": "Toevoegen",
 			"reviewer": {
 				"label": "Laat een model veilige opdrachten goedkeuren",
-				"description": "Voor opdrachten die je lijsten niet regelen, bepaalt een model of ze veilig zijn. Veilige opdrachten binnen de werkruimte worden automatisch uitgevoerd. Opdrachten die de werkruimte verlaten, het netwerk gebruiken of code pushen vragen het altijd aan jou. Een projectscript kan meer doen dan de naam laat zien.",
+				"description": "Voor opdrachten waarover je lijsten niets bepalen, beslist een model of de opdracht veilig is. Het kan alleen eenvoudige opdrachten goedkeuren die bestanden lezen, in elke map, of die de tests, controles en build van het project uitvoeren. Alle andere opdrachten vragen het altijd aan jou. Een projectscript kan nog steeds meer doen dan de naam aangeeft.",
 				"model": "Model voor opdrachtcontrole",
 				"currentModel": "Zelfde model als de taak"
 			}

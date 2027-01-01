@@ -1,7 +1,5 @@
 import fs from "fs/promises"
-import { execFile } from "child_process"
 import path from "path"
-import { promisify } from "util"
 
 /** The shell that runs the command. Any other shell always asks the user. */
 export type CommandShell = "cmd" | "bash"
@@ -20,7 +18,6 @@ interface Rule {
 	pattern?: boolean
 	/** Limits the other arguments. */
 	operands?: (operands: string[]) => boolean
-	git?: boolean
 	/** Runs code of the project. Its arguments use a small character set. */
 	project?: boolean
 	/** Creates what its arguments name, so a pattern without a match becomes a name. */
@@ -37,46 +34,6 @@ const tool = (extra = ""): Rule => ({
 	textOptions: PROJECT_TEXT,
 	project: true,
 })
-const DIFF_OPTIONS =
-	/^(?:-[pwbsn]|-\d+|-n\d+|--(?:stat|shortstat|summary|name-only|name-status|cached|staged|patch|no-patch|no-color|oneline|graph|all|decorate|follow|no-merges|merges|first-parent|abbrev-commit|reverse)|--(?:since|until|author|grep|format|pretty|max-count|unified)=.*)$/
-const GIT_TEXT = /^--(?:since|until|author|grep|format|pretty|message)$/
-
-const READ: Record<string, Rule> = {
-	ls: { options: /^(?:-[alhtrRS1dFp]+|--all|--color=never)$/ },
-	cat: { options: /^-[nAbET]+$/ },
-	head: { options: /^(?:-\d+|-[nc]\d*)$/ },
-	tail: { options: /^(?:-\d+|-[nc]\d*)$/ },
-	wc: { options: /^-[lwcm]+$/ },
-	pwd: { options: NONE },
-	stat: { options: NONE },
-	file: { options: /^-b$/ },
-	du: { options: /^(?:-[shac]+|-d\d+)$/ },
-	diff: { options: /^(?:-[uqwbB]+|-U\d+|--brief)$/ },
-	grep: {
-		options:
-			/^(?:-[nirclwvEFHhosqIxP]+|-[ABCm]\d*|--(?:include|exclude|exclude-dir)(?:=.*)?|--(?:max-count|context)=\d+|--color=never)$/,
-		textOptions: /^--(?:include|exclude|exclude-dir)$/,
-		pattern: true,
-	},
-	rg: {
-		options:
-			/^(?:-[nilcwvFSsUoN]+|-[ABCmgtT]\d*|--(?:files-with-matches|line-number|no-heading|ignore-case|fixed-strings|count|hidden)|--(?:glob|type)(?:=.*)?|--(?:max-count|context|color)=\w+)$/,
-		textOptions: /^(?:-[gtT]|--glob|--type)$/,
-		pattern: true,
-	},
-	find: { options: /^-(?:name|iname|path|type|maxdepth|mindepth|not|empty|size|mtime|print)$/ },
-	sort: { options: /^-[rnufhV]+$/, operands: (operands) => operands.length < 2 },
-	uniq: { options: /^-[cdui]+$/, operands: (operands) => !operands.length },
-	sed: {
-		options: /^-n$/,
-		pattern: true,
-		operands: ([script]) => /^\d+(?:,(?:\d+|\$))?p$/.test(script ?? ""),
-	},
-	echo: { options: /^-n$/ },
-	which: { options: NONE },
-	mkdir: { options: /^-p$/, creates: true },
-	touch: { options: NONE, creates: true },
-}
 const CMD: Record<string, Rule> = {
 	dir: { options: /^\/(?:[sbwqplnx]|a(?::?-?[dhsrail])*|o(?::?-?[nsedg])*|t:[caw])$/i },
 	type: { options: NONE },
@@ -87,29 +44,7 @@ const CMD: Record<string, Rule> = {
 	md: { options: NONE, creates: true },
 	cd: { options: NONE, operands: (operands) => !operands.length },
 }
-const SHARED = ["find", "sort"] // cmd has its own programs with these names.
-
-const GIT: Record<string, Rule> = {
-	status: {
-		options:
-			/^(?:-s|-b|-sb|-u(?:no|normal|all)|--(?:short|branch|ignored|untracked-files=\w+|porcelain(?:=v\d)?))$/,
-	},
-	diff: { options: DIFF_OPTIONS, textOptions: GIT_TEXT },
-	log: { options: DIFF_OPTIONS, textOptions: GIT_TEXT },
-	show: { options: DIFF_OPTIONS, textOptions: GIT_TEXT },
-	blame: { options: /^(?:-w|-s|-L\d+,\d+)$/ },
-	"ls-files": { options: /^(?:-[mocd]|--(?:others|modified|cached|exclude-standard))$/ },
-	"rev-parse": {
-		options: /^--(?:short|abbrev-ref|show-toplevel|is-inside-work-tree|verify)$/,
-	},
-	branch: {
-		options: /^(?:-a|-r|-v|-vv|--list|--show-current|--all)$/,
-		operands: (operands) => !operands.length,
-	},
-	stash: { options: NONE, operands: (operands) => operands.join() === "list" },
-	add: { options: /^(?:-A|-u|--all|--update)$/ },
-	commit: { options: /^(?:-m|-am|-a|--message(?:=.*)?|--all)$/, textOptions: /^(?:-m|-am|--message)$/ },
-}
+const BASH: Record<string, Rule> = { pwd: { options: NONE }, echo: { options: /^-n$/ } }
 
 const SCRIPT =
 	/^(?:test|tests|unit|lint|eslint|format|prettier|build|compile|check|check-types|typecheck|type-check|types|tsc|coverage|vitest|jest|verify)(?:[:._-][\w:.-]+)?$/
@@ -149,13 +84,6 @@ async function findRule(
 	const [, first, second] = texts
 	if (VERSION.test([name, ...texts.slice(1)].join(" "))) return { rule: { options: NONE }, args: [] }
 
-	if (name === "git") {
-		const start = first === "--no-pager" ? 2 : 1
-		const sub = texts[start]
-		return Object.hasOwn(GIT, sub ?? "")
-			? { rule: { ...GIT[sub], git: true }, args: words.slice(start + 1) }
-			: undefined
-	}
 	if (name === "npm" || name === "pnpm" || name === "yarn") {
 		let start = 1
 		while (/^(?:-s|--silent)$/.test(texts[start] ?? "")) start++
@@ -191,11 +119,8 @@ async function findRule(
 	if (name === "cargo" && /^(?:test|build|check|clippy|fmt)$/.test(first ?? ""))
 		return { rule: CARGO, args: words.slice(2) }
 
-	if (shell === "cmd") {
-		if (Object.hasOwn(CMD, name)) return { rule: CMD[name], args: words.slice(1) }
-		if (SHARED.includes(name)) return undefined
-	}
-	return Object.hasOwn(READ, name) ? { rule: READ[name], args: words.slice(1) } : undefined
+	const own = shell === "cmd" ? CMD : BASH
+	return Object.hasOwn(own, name) ? { rule: own[name], args: words.slice(1) } : undefined
 }
 
 /**
@@ -307,19 +232,22 @@ async function expand(absolute: string, shell: CommandShell): Promise<string[] |
 	return found
 }
 
-const SECRET_FILE =
-	/^(?:\.env(?!\.(?:example|sample|template)$).*|\.npmrc|\.netrc|\.pypirc|id_(?:rsa|dsa|ecdsa|ed25519)|.*\.(?:pem|key|pfx|p12|kdbx))$/i
+const DEVICE = /(?:^|\/)(?:con|prn|aux|com\d|lpt\d)(?:\.[^/]*)?$/i
 
-const SECRET_REASON = "it uses a file that can hold passwords or keys"
+/**
+ * Commands that only read may use any folder on this computer. A network path is different:
+ * Windows signs in to the other computer to open it.
+ */
+function readProblem(text: string): string | undefined {
+	for (const part of text.replace(/\\/g, "/").split(/[=,;]/)) {
+		if (/^\/(?:\/|\?\?)/.test(part)) return "it uses another computer"
+		if (DEVICE.test(part)) return "it uses a device"
+	}
+	return undefined
+}
 
 /** Returns why this path needs the user, or undefined. */
-async function pathProblem(
-	text: string,
-	cwd: string,
-	root: string,
-	shell: CommandShell,
-	isRevision = false,
-): Promise<string | undefined> {
+async function pathProblem(text: string, cwd: string, root: string, shell: CommandShell): Promise<string | undefined> {
 	const normal = text.replace(/\\/g, "/")
 	const hasPattern = /[*?]/.test(normal)
 	const isParent = normal.split("/").includes("..")
@@ -329,10 +257,8 @@ async function pathProblem(
 	const isDrive = /^[a-z]:\//i.test(normal)
 	if (/^\/\//.test(normal) || (isDrive && process.platform !== "win32")) return "it uses another drive or computer"
 	// "C:name" uses the current folder of that drive.
-	if (isDrive ? normal.indexOf(":", 2) > 0 : normal.includes(":") && (!isRevision || /^[a-z]:|:\/\//i.test(normal)))
-		return "it uses an address or drive that could not be checked"
-	if (shell === "cmd" && /(?:^|\/)(?:con|prn|aux|com\d|lpt\d)(?:\.[^/]*)?$/i.test(normal)) return "it uses a device"
-	if (isRevision && SECRET_FILE.test(normal.split(/[:/]/).pop() ?? "")) return SECRET_REASON
+	if (normal.indexOf(":", isDrive ? 2 : 0) >= 0) return "it uses an address or drive that could not be checked"
+	if (shell === "cmd" && DEVICE.test(normal)) return "it uses a device"
 	if (hasPattern && isParent) return "it combines a file pattern with a parent folder"
 	if ((normal.match(/\*+/g) ?? []).length > 4) return "its file pattern is too complex"
 	const absolute = path.resolve(cwd, normal).replace(/\\/g, "/")
@@ -352,7 +278,6 @@ async function pathProblem(
 		const target = await realTarget(match)
 		if (!isInside(root, target)) return `it uses a path outside the workspace (${text})`
 		if (isInside(gitFolder, target)) return "it touches the Git data of the workspace"
-		if (SECRET_FILE.test(path.basename(match)) || SECRET_FILE.test(path.basename(target))) return SECRET_REASON
 	}
 	return undefined
 }
@@ -374,23 +299,6 @@ async function findUpwards(name: string, from: string, root: string) {
 	return false
 }
 
-/**
- * `git status` and `git diff` also run Git inside each nested repository that the index lists,
- * and the settings of that repository can run a program.
- */
-async function hasNestedRepository(root: string) {
-	// Windows looks for the program in the working directory first.
-	if ((await fs.readdir(root)).some((name) => /^git\.(?:exe|com)$/i.test(name))) return true
-	const args = ["-c", "core.fsmonitor=false", "ls-files", "--stage"]
-	const { stdout } = await promisify(execFile)("git", args, {
-		cwd: root,
-		timeout: 10_000,
-		maxBuffer: 256 * 1024 * 1024,
-		windowsHide: true,
-	})
-	return /^160000 /m.test(stdout)
-}
-
 export type CommandCheck =
 	| { reason: string }
 	/** The simple commands without quotes and extra spaces, for a comparison with the deny list. */
@@ -398,7 +306,8 @@ export type CommandCheck =
 
 /**
  * Decides whether the model may judge a command. Only simple commands from the lists above pass.
- * Everything else goes to the user.
+ * Everything else goes to the user. The listed commands can read files in any folder of this computer,
+ * but they can change files only inside the workspace.
  *
  * A project script, for example `npm test`, can do whatever its code does. These rules cannot see that.
  */
@@ -431,7 +340,6 @@ export async function checkCommand(
 		commands.shift()
 	}
 
-	let addsToGit = false
 	for (const words of commands) {
 		const program = words[0].text
 		const found = await findRule(words, shell, (tool) =>
@@ -453,25 +361,10 @@ export async function checkCommand(
 			if ((await fs.readdir(folder)).some((name) => local.test(name)))
 				return { reason: `the folder has its own program named ${program}` }
 		}
-		if (rule.git) {
-			if (process.env.GIT_DIR || process.env.GIT_WORK_TREE || !(await exists(path.join(root, ".git"))))
-				return { reason: "the workspace is not the main folder of a Git repository" }
-			// A folder can pose as a repository, and its settings can run programs.
-			for (let current = folder; current !== root; current = path.dirname(current))
-				if ((await exists(path.join(current, ".git"))) || (await exists(path.join(current, "HEAD"))))
-					return { reason: "it runs in another Git repository" }
-			if (await hasNestedRepository(root)) return { reason: "the workspace contains another Git repository" }
-			// `git add` can list a nested repository that the check above did not see yet.
-			const texts = words.map(({ text }) => text)
-			if (addsToGit && (!texts.includes("commit") || texts.some((text) => /^(?:-a|-am|--all)$/.test(text))))
-				return { reason: "it uses Git again after git add" }
-			addsToGit ||= texts.includes("add")
-		}
-
-		// A program that searches for text in quotes gets it as written. Without quotes, the shell can change it.
+		// Without quotes, the shell can turn a pattern into several file names.
 		const isLiteral = ({ text, quoted }: Word) => quoted || !/[*?]/.test(text)
 		const operands: string[] = []
-		let patternSeen = !rule.pattern || args.some(({ text }) => shell === "cmd" && /^\/c:/i.test(text))
+		let patternSeen = !rule.pattern || args.some(({ text }) => /^\/c:/i.test(text))
 		for (let i = 0; i < args.length; i++) {
 			const { text } = args[i]
 			// The same characters that a script runner or a .cmd file could read again as shell syntax.
@@ -486,22 +379,7 @@ export async function checkCommand(
 			)
 				return { reason: "it passes an address to a project tool" }
 			// Programs disagree on what follows "--".
-			if (text === "--") {
-				if (rule.git) continue
-				return { reason: "it uses the option --" }
-			}
-			// Unix tools on Windows read "\\" before a pattern as an escape and not as a folder.
-			if (
-				shell === "cmd" &&
-				rule !== CMD[program.toLowerCase()] &&
-				!rule.project &&
-				/\\/.test(text) &&
-				/[*?]/.test(text)
-			)
-				return { reason: "it combines a file pattern with a backslash" }
-			if (/\*\*/.test(text) && !(rule.project && args[i].quoted))
-				return { reason: "it uses a pattern for all subfolders" }
-			if (rule.creates && /[*?]/.test(text)) return { reason: "it creates files from a pattern" }
+			if (text === "--") return { reason: "it uses the option --" }
 			const isSwitch = rule === CMD[program.toLowerCase()] && text.startsWith("/")
 			if (text.startsWith("-") || isSwitch) {
 				if (!rule.options.test(text)) return { reason: `it uses the option ${text}` }
@@ -521,9 +399,18 @@ export async function checkCommand(
 				continue
 			}
 			operands.push(text)
-			// diff compares the files in two folders and follows their links.
-			if (program === "diff" && (await fs.stat(path.resolve(folder, text)).catch(() => undefined))?.isDirectory())
-				return { reason: "it compares folders" }
+			const isPattern = !patternSeen
+			patternSeen = true
+			if (isPattern) continue
+			if (!rule.project && !rule.creates) {
+				const problem = readProblem(text)
+				if (problem) return { reason: problem }
+				continue
+			}
+			if (rule.creates && /[*?]/.test(text)) return { reason: "it creates files from a pattern" }
+			if (/\*\*/.test(text) && !args[i].quoted) return { reason: "it uses a pattern for all subfolders" }
+			// Some tools read "name=value" as a setting.
+			if (text.includes("=")) return { reason: "it passes a setting to a project tool" }
 			if (rule.project && text === "./...") continue
 			if (
 				rule.project &&
@@ -533,16 +420,10 @@ export async function checkCommand(
 				if (!(text === "run" && operands.length === 1 && rule === TOOLS.vitest) && rule !== CARGO)
 					return { reason: `it passes the task "${text}" to a project tool` }
 			}
-			const isPattern = !patternSeen
-			patternSeen = true
-			// Without quotes, the shell can turn a pattern into several file names.
-			if (isPattern && isLiteral(args[i])) continue
-			if (program.toLowerCase() === "echo" && isLiteral(args[i])) continue
 			// cmd splits the arguments of its own commands at these characters.
 			const testFile = rule === TOOLS.pytest ? text.replace(/(?:::\w+)+$/, "") : text
-			const parts = rule.project || shell === "cmd" ? [testFile, ...testFile.split(/[=,;]/)] : [text]
-			for (const part of new Set(parts)) {
-				const problem = part && (await pathProblem(part, folder, root, shell, rule.git))
+			for (const part of new Set([testFile, ...testFile.split(/[,;]/)])) {
+				const problem = part && (await pathProblem(part, folder, root, shell))
 				if (problem) return { reason: problem }
 			}
 		}

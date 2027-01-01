@@ -345,7 +345,7 @@
 			"addButton": "Dodaj",
 			"reviewer": {
 				"label": "Pozwól modelowi zatwierdzać bezpieczne polecenia",
-				"description": "Gdy listy nie rozstrzygają o poleceniu, model ocenia, czy jest bezpieczne. Bezpieczne polecenia w obszarze roboczym uruchamiają się automatycznie. Polecenia, które wychodzą poza obszar roboczy, używają sieci lub wypychają kod, zawsze pytają Ciebie. Skrypt projektu może robić więcej, niż wskazuje jego nazwa.",
+				"description": "W przypadku poleceń, których nie rozstrzygają Twoje listy, model decyduje, czy polecenie jest bezpieczne. Może zatwierdzać tylko proste polecenia, które odczytują pliki w dowolnym folderze albo uruchamiają testy, kontrole i kompilację projektu. Wszystkie inne polecenia zawsze wymagają Twojej zgody. Skrypt projektu nadal może robić więcej, niż wskazuje jego nazwa.",
 				"model": "Model do sprawdzania poleceń",
 				"currentModel": "Ten sam model co w zadaniu"
 			}
