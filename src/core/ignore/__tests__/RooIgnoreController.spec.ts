@@ -80,6 +80,40 @@ describe("RooIgnoreController", () => {
 		controller = new RooIgnoreController(TEST_CWD)
 	})
 
+	it("denies access on ignore errors for workers and for the original caller", async () => {
+		mockFileExists.mockResolvedValue(true)
+		mockReadFile.mockResolvedValue("secret")
+		await controller.initialize()
+		vi.spyOn(controller["ignoreInstance"], "ignores").mockImplementation(() => {
+			throw new Error("invalid path")
+		})
+		expect(controller.validateAccess("file", TEST_CWD)).toBe(false)
+		expect(controller.validateAccess("file")).toBe(false)
+	})
+
+	it("denies workers the non-path fallback that the original caller keeps", async () => {
+		mockFileExists.mockResolvedValue(true)
+		mockReadFile.mockResolvedValue("secret")
+		await controller.initialize()
+		const notPath = () => {
+			throw Object.assign(new Error("not a path"), { code: "ENAMETOOLONG" })
+		}
+		vi.mocked(fsSync.realpathSync.native).mockImplementation(notPath)
+		vi.mocked(fsSync.lstatSync).mockImplementation(notPath)
+		expect(controller.validateAccess("file", TEST_CWD)).toBe(false)
+		expect(controller.validateAccess("file")).toBe(true)
+		vi.mocked(fsSync.lstatSync).mockReset()
+	})
+
+	it("matches rooted rules against the resolved worker workspace", async () => {
+		mockFileExists.mockResolvedValue(true)
+		mockReadFile.mockResolvedValue("/config/secrets.json")
+		await controller.initialize()
+		const root = path.resolve(TEST_CWD, "..", "real-project")
+		expect(controller.validateAccess(path.join(root, "config", "secrets.json"), root)).toBe(false)
+		expect(controller.validateAccess(path.join(root, "config", "public.json"), root)).toBe(true)
+	})
+
 	describe("initialization", () => {
 		/**
 		 * Tests the controller initialization when .rooignore exists

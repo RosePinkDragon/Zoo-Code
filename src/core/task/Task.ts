@@ -66,6 +66,7 @@ import {
 import { TelemetryService } from "@roo-code/telemetry"
 
 // api
+import { subagents } from "../subagents/manager"
 import { ApiHandler, ApiHandlerCreateMessageMetadata, buildApiHandler } from "../../api"
 import { disposeApiHandler } from "../../api/dispose-api-handler"
 import { ApiStream, ApiStreamUsageChunk, GroundingSource } from "../../api/transform/stream"
@@ -131,6 +132,7 @@ import {
 	readApiMessages,
 	saveApiMessages,
 	readTaskMessages,
+	saveSubagentResult,
 	saveTaskMessages,
 	taskMetadata,
 } from "../task-persistence"
@@ -247,7 +249,7 @@ function queuedResponseForAsk(type: ClineAsk, text?: string): QueuedAskResolutio
 	if (type === "tool") {
 		try {
 			const tool = JSON.parse(text || "{}") as { tool?: string }
-			if (tool.tool === "newTask" || tool.tool === "finishTask") {
+			if (tool.tool === "newTask" || tool.tool === "spawnAgent" || tool.tool === "finishTask") {
 				return { response: "messageResponse", requiresDurableAck: true }
 			}
 		} catch {
@@ -488,7 +490,7 @@ export class Task extends EventEmitter<TaskEvents> implements TaskLike {
 	/** Handlers replaced during in-flight work; disposed when that work settles, or with the task. */
 	private retiredApis = new Set<ApiHandler>()
 	private rateLimitClock: RateLimitClock
-	private autoApprovalHandler: AutoApprovalHandler
+	readonly autoApprovalHandler: AutoApprovalHandler
 
 	toolRepetitionDetector: ToolRepetitionDetector
 	rooIgnoreController?: RooIgnoreController
@@ -1816,6 +1818,11 @@ export class Task extends EventEmitter<TaskEvents> implements TaskLike {
 
 	// Cline Messages
 
+	public async persistSubagentResult(approval: ClineMessage) {
+		if (!this.clineMessages.includes(approval)) return
+		await saveSubagentResult({ taskId: this.taskId, globalStoragePath: this.globalStoragePath }, approval)
+	}
+
 	private async getSavedClineMessages(): Promise<ClineMessage[]> {
 		return readTaskMessages({ taskId: this.taskId, globalStoragePath: this.globalStoragePath })
 	}
@@ -1860,6 +1867,7 @@ export class Task extends EventEmitter<TaskEvents> implements TaskLike {
 	 */
 	public async overwriteClineMessages(newMessages: ClineMessage[], persist = true) {
 		this.hydrateClineMessages(newMessages)
+		subagents.restore(this, this.clineMessages, this.apiConversationHistory)
 		if (persist) {
 			await this.saveClineMessages(false)
 		}
@@ -1874,6 +1882,7 @@ export class Task extends EventEmitter<TaskEvents> implements TaskLike {
 		const previousLength = this.apiConversationHistory.length
 		this.apiConversationHistory = ensureMessageIdentifiers(messages)
 		this.mcpToolSelection.replaceHistory(previousLength, messages.length)
+		subagents.restore(this, this.clineMessages, this.apiConversationHistory)
 	}
 
 	/**
@@ -3839,6 +3848,7 @@ export class Task extends EventEmitter<TaskEvents> implements TaskLike {
 	}
 
 	requestAbort(isAbandoned: boolean): void {
+		subagents.release(this)
 		// The S4a write guard compares this counter with the value a queued write
 		// captured when it started, so every cancellation must advance it and it
 		// must never go backwards. Main moved the abort flag into the run-state
@@ -3850,10 +3860,12 @@ export class Task extends EventEmitter<TaskEvents> implements TaskLike {
 	}
 
 	requestAbandon(): void {
+		subagents.release(this)
 		this.driveRunEvent({ tag: "abandonRequested" })
 	}
 
 	requestDispose(): void {
+		subagents.release(this)
 		// A host teardown never calls abortTask(): disposal has to raise the same
 		// counter, or a write still parked on its path chain publishes after the
 		// task is gone.
@@ -4069,6 +4081,7 @@ export class Task extends EventEmitter<TaskEvents> implements TaskLike {
 
 		await pendingCleanup
 		await this.diffReversionPromise
+		await subagents.flushResults(this)
 	}
 
 	// Subtasks

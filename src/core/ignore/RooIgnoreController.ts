@@ -120,7 +120,7 @@ export class RooIgnoreController {
 	 * @param filePath - Path to check (relative to cwd)
 	 * @returns true if file is accessible, false if ignored
 	 */
-	validateAccess(filePath: string): boolean {
+	validateAccess(filePath: string, resolvedRoot?: string): boolean {
 		// Always allow access if .rooignore does not exist
 		if (!this.rooIgnoreContent) {
 			return true
@@ -133,7 +133,7 @@ export class RooIgnoreController {
 				return false
 			}
 
-			const realRoot = fsSync.realpathSync.native(root)
+			const realRoot = resolvedRoot ?? fsSync.realpathSync.native(root)
 			const physicalName = workspaceRelativePath(realRoot, target)
 			if (physicalName && this.ignoreInstance.ignores(physicalName.split(path.sep).join("/"))) {
 				return false
@@ -143,6 +143,8 @@ export class RooIgnoreController {
 			// an empty name, which the ignore library does not accept.
 			return !realName || !this.ignoreInstance.ignores(realName.split(path.sep).join("/"))
 		} catch (error) {
+			// A subagent worker already checked containment and must fail closed.
+			if (resolvedRoot) return false
 			const code = (error as NodeJS.ErrnoException).code
 			if (code !== "ENOTDIR" && code !== "ENAMETOOLONG") return false
 			// Allow a non-path command operand only if its name cannot be opened.

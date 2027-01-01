@@ -1025,6 +1025,12 @@
 			"name": "Enable model-initiated slash commands",
 			"description": "When enabled, Zoo can run your slash commands to execute workflows."
 		},
+		"SUBAGENTS": {
+			"name": "Subagents",
+			"description": "Run read-only tasks with separate model requests. File access requires automatic read approval. Additional charges can apply.",
+			"limit": "Maximum concurrent runs",
+			"show": "Show Subagents"
+		},
 		"DYNAMIC_THINKING_EFFORT": {
 			"name": "Dynamic thinking effort",
 			"description": "Prepares the set_thinking_effort tool for later support: this setting stores the preference only, and the tool's per-request behavior arrives in follow-up work. (experimental)"

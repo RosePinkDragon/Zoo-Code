@@ -238,5 +238,8 @@
 		"fix": "Repareren met Zoo Code",
 		"improve": "Verbeteren met Zoo Code",
 		"addToContext": "Toevoegen aan Zoo Code"
+	},
+	"subagents": {
+		"title": "Subagenten"
 	}
 }

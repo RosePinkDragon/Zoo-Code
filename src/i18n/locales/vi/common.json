@@ -247,5 +247,8 @@
 		"fix": "Sửa bằng Zoo Code",
 		"improve": "Cải thiện bằng Zoo Code",
 		"addToContext": "Thêm vào Zoo Code"
+	},
+	"subagents": {
+		"title": "Tác nhân phụ"
 	}
 }

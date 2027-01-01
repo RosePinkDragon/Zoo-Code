@@ -242,5 +242,8 @@
 		"fix": "Исправить с Zoo Code",
 		"improve": "Улучшить с Zoo Code",
 		"addToContext": "Добавить в Zoo Code"
+	},
+	"subagents": {
+		"title": "Субагенты"
 	}
 }

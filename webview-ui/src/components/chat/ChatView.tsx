@@ -1,3 +1,4 @@
+import { SubagentShortcut } from "./SubagentChat"
 import React, {
 	forwardRef,
 	useCallback,
@@ -105,6 +106,7 @@ const ChatViewComponent: React.ForwardRefRenderFunction<ChatViewRef, ChatViewPro
 	const modeShortcutText = `${isMac ? "⌘" : "Ctrl"} + . ${t("chat:forNextMode")}, ${isMac ? "⌘" : "Ctrl"} + Shift + . ${t("chat:forPreviousMode")}`
 
 	const {
+		experiments,
 		clineMessages: messages,
 		currentTaskId,
 		currentTaskItem,
@@ -1941,6 +1943,7 @@ const ChatViewComponent: React.ForwardRefRenderFunction<ChatViewRef, ChatViewPro
 					/>
 				</div>
 			)}
+			<SubagentShortcut enabled={experiments?.subagents} />
 			<ChatTextArea
 				ref={textAreaRef}
 				inputValue={inputValue}

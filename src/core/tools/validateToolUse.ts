@@ -3,7 +3,7 @@ import { toolNames as validToolNames } from "@roo-code/types"
 
 import { type Mode, FileRestrictionError, getModeBySlug, getGroupName } from "../../shared/modes"
 import { EXPERIMENT_IDS } from "../../shared/experiments"
-import { TOOL_GROUPS, ALWAYS_AVAILABLE_TOOLS, TOOL_ALIASES } from "../../shared/tools"
+import { subagentTools, TOOL_GROUPS, ALWAYS_AVAILABLE_TOOLS, TOOL_ALIASES } from "../../shared/tools"
 
 /**
  * Checks if a tool name is a valid, known tool.
@@ -121,6 +121,8 @@ export function isToolAllowedForMode(
 	experiments?: Record<string, boolean>,
 	includedTools?: string[], // Opt-in tools explicitly included (e.g., from modelInfo)
 ): boolean {
+	const isSubagent = subagentTools.some((name) => name === tool)
+	if (isSubagent && experiments?.subagents !== true) return false
 	// Resolve alias to canonical name (e.g., "search_and_replace" → "edit")
 	const resolvedTool = TOOL_ALIASES[tool] ?? tool
 	const resolvedIncludedTools = includedTools?.map((t) => TOOL_ALIASES[t] ?? t)
@@ -175,7 +177,7 @@ export function isToolAllowedForMode(
 		}
 
 		// Check if the tool is in the group's regular tools
-		const isRegularTool = groupConfig.tools.includes(resolvedTool)
+		const isRegularTool = groupConfig.tools.includes(resolvedTool) || (groupName === "read" && isSubagent)
 
 		// Check if the tool is a custom tool that has been explicitly included
 		const isCustomTool =
