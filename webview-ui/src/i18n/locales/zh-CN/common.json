@@ -119,6 +119,8 @@
 			"summary": "正在总结"
 		},
 		"changes": {
+			"diffCut": "差异过长，此处未完整显示。",
+			"openDiff": "打开完整差异",
 			"wantsToApply": "Zoo 想将代理“{{title}}”的更改应用到项目",
 			"wantsToDiscard": "Zoo 想放弃代理“{{title}}”的更改",
 			"showDiff": "显示差异",

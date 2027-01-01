@@ -283,6 +283,9 @@ describe("agent workspaces", () => {
 		expect(await unsupportedPath(workspace, "secret.env")).toContain("ignores")
 		expect(await unsupportedPath(workspace, "module/x.txt")).toContain("submodule")
 		expect(await unsupportedPath(workspace, "app/new.txt")).toBeUndefined()
+		await put(workspace.root, "app/.gitattributes", "*.bin filter=lfs\n")
+		expect(await unsupportedPath(workspace, "app/new.bin")).toContain("filter")
+		expect(await unsupportedPath(workspace, "app/.GitAttributes")).toContain(".gitattributes")
 	})
 
 	it("does not replace or delete an existing copy", async () => {

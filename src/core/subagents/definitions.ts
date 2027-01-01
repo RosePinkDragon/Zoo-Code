@@ -79,7 +79,7 @@ export const agentDefinitions = [
 	tool(
 		"apply_agent_changes",
 		"Bring the changes of a finished agent into the project. The user must approve this. " +
-			"If a file also changed in the project, nothing changes and you get the conflicts. " +
+			"If the same lines also changed in the project, nothing changes and you get the conflicts. " +
 			"For important changes, first start a reviewer with review_id. " +
 			"Send its findings to the agent with message_agent, so that the agent fixes its own work.",
 		{

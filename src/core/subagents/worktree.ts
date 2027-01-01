@@ -112,6 +112,7 @@ async function compare(root: string, from: string, to: string): Promise<AgentCha
 
 const validId = (id: string) => z.string().uuid().parse(id)
 const metadataFile = (storage: string, id: string) => path.join(storage, `${validId(id)}.json`)
+const diffFile = (storage: string, id: string) => path.join(storage, `${validId(id)}.diff`)
 // Windows limits the length of a path, so the name of the copy is short.
 const copyRoot = async (storage: string, id: string) => path.join(await fs.realpath(storage), validId(id).slice(0, 8))
 
@@ -195,8 +196,16 @@ export async function agentChanges(workspace: AgentWorkspace) {
 const folderPath = ({ prefix }: AgentWorkspace, name: string) =>
 	path.relative(prefix, path.normalize(name)).split(path.sep).join("/")
 
+/** The full diff for the editor, if it is too long for the chat. */
+export async function saveDiff(storage: string, { id }: AgentWorkspace, diff: string) {
+	const file = diffFile(storage, id)
+	await fs.writeFile(file, diff)
+	return file
+}
+
 export async function agentDiff(workspace: AgentWorkspace) {
-	const args = ["diff-tree", "-r", "-p", "--no-renames", "--no-ext-diff", "--no-textconv", "--no-color"]
+	// Without --text, a .gitattributes file of the agent could hide its changes from the user.
+	const args = ["diff-tree", "-r", "-p", "--text", "--no-renames", "--no-ext-diff", "--no-textconv", "--no-color"]
 	// Show paths relative to the open folder, like the list of changes.
 	if (workspace.prefix) args.push(`--relative=${workspace.prefix.split(path.sep).join("/")}/`)
 	return (await git(workspace.root, [...args, workspace.base, await snapshot(workspace.root)])).toString("utf8")
@@ -318,7 +327,7 @@ async function write(file: string, content: Buffer | undefined, mode?: number) {
 	} else if (await readFile(file)) await fs.rm(file)
 }
 
-/** Returns the reason why Git cannot bring a change of this file back. The path is relative to the copy. */
+/** Returns the reason why an agent cannot change this file. The path is relative to the copy. */
 export async function unsupportedPath({ root }: AgentWorkspace, file: string) {
 	const parents = file.split("/").map((_, i, parts) => parts.slice(0, i + 1).join("/"))
 	const entries = await git(root, ["ls-files", "--stage", "-z", "--", ...parents.map((name) => `:(literal)${name}`)])
@@ -327,6 +336,11 @@ export async function unsupportedPath({ root }: AgentWorkspace, file: string) {
 		.split("\0")
 		.some((entry) => entry.startsWith("160000 ") && parents.includes(entry.slice(entry.indexOf("\t") + 1)))
 	if (inSubmodule) return "This file belongs to a Git submodule, so the change would be lost."
+	// A filter changes what the diff shows, so the user could approve text that they did not see.
+	if (/(^|\/)\.gitattributes$/i.test(file)) return "An agent cannot change .gitattributes."
+	const filter = (await git(root, ["check-attr", "-z", "filter", "--", file])).toString("utf8").split("\0")[2]
+	if (filter !== "unspecified" && filter !== "unset")
+		return "Git uses a filter for this file (for example Git LFS), so an agent cannot change it."
 	// Exit code 1 means that Git does not ignore the file.
 	const ignored = await git(root, ["check-ignore", "--quiet", "--", file]).then(
 		() => true,
@@ -347,5 +361,6 @@ export async function removeAgentWorkspace(storage: string, { id, repo, root }: 
 		// Git forgets a missing copy by name. `worktree prune` would also forget other copies of the user.
 		await forget().catch(() => {})
 	})
+	await fs.rm(diffFile(storage, id), { force: true })
 	await fs.rm(metadataFile(storage, id), { force: true })
 }

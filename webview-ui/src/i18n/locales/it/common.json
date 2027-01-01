@@ -135,6 +135,8 @@
 			"summary": "Riepilogo in corso"
 		},
 		"changes": {
+			"diffCut": "Le differenze sono troppo lunghe e qui non sono complete.",
+			"openDiff": "Apri tutte le differenze",
 			"wantsToApply": "Zoo vuole applicare al progetto le modifiche dell'agente \"{{title}}\"",
 			"wantsToDiscard": "Zoo vuole scartare le modifiche dell'agente \"{{title}}\"",
 			"showDiff": "Mostra le differenze",

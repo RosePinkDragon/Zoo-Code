@@ -127,6 +127,8 @@
 			"summary": "Wird zusammengefasst"
 		},
 		"changes": {
+			"diffCut": "Die Unterschiede sind zu lang und werden hier nicht vollständig angezeigt.",
+			"openDiff": "Alle Unterschiede öffnen",
 			"wantsToApply": "Zoo möchte die Änderungen des Agenten \"{{title}}\" in das Projekt übernehmen",
 			"wantsToDiscard": "Zoo möchte die Änderungen des Agenten \"{{title}}\" verwerfen",
 			"showDiff": "Unterschiede anzeigen",

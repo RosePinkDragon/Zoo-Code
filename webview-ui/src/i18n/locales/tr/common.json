@@ -127,6 +127,8 @@
 			"summary": "Özetleniyor"
 		},
 		"changes": {
+			"diffCut": "Farklar çok uzun olduğu için burada tamamı gösterilmiyor.",
+			"openDiff": "Tüm farkları aç",
 			"wantsToApply": "Zoo, \"{{title}}\" ajanının değişikliklerini projeye uygulamak istiyor",
 			"wantsToDiscard": "Zoo, \"{{title}}\" ajanının değişikliklerini silmek istiyor",
 			"showDiff": "Farkları göster",

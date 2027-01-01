@@ -119,6 +119,8 @@
 			"summary": "正在摘要"
 		},
 		"changes": {
+			"diffCut": "差異過長，此處未完整顯示。",
+			"openDiff": "開啟完整差異",
 			"wantsToApply": "Zoo 想將代理「{{title}}」的變更套用到專案",
 			"wantsToDiscard": "Zoo 想捨棄代理「{{title}}」的變更",
 			"showDiff": "顯示差異",

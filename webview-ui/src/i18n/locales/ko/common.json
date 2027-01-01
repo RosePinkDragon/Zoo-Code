@@ -119,6 +119,8 @@
 			"summary": "결과 정리 중"
 		},
 		"changes": {
+			"diffCut": "차이가 너무 길어 여기에는 일부만 표시됩니다.",
+			"openDiff": "전체 차이 열기",
 			"wantsToApply": "Zoo가 에이전트 \"{{title}}\"의 변경 사항을 프로젝트에 적용하려고 합니다",
 			"wantsToDiscard": "Zoo가 에이전트 \"{{title}}\"의 변경 사항을 버리려고 합니다",
 			"showDiff": "차이 보기",

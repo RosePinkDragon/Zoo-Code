@@ -48,6 +48,7 @@ import {
 	openAgentWorkspace,
 	removeAgentWorkspace,
 	removeOldWorkspaces,
+	saveDiff,
 	type AgentWorkspace,
 } from "./worktree"
 import { arePathsEqual } from "../../utils/path"
@@ -73,6 +74,7 @@ const COPY_GONE = "The copy of this agent no longer exists. Start a new agent."
 const MAX_COPY_AGE_MS = 7 * 24 * 60 * 60 * 1000
 let removingOld: Promise<void> | undefined
 
+const CONFLICT_DIFF_LIMIT = 20_000
 const shorten = (text: string, limit: number) =>
 	text.length > limit ? text.slice(0, limit) + "\n[The rest of the diff is not shown.]" : text
 
@@ -138,10 +140,7 @@ export async function readChanges(task: Task, id: string, policy: RequestPolicyS
 	if (!provider) throw new Error("Task closed.")
 	const { title } = subagents.changedRun(task, id)
 	const workspace = await openAgentWorkspace(agentStorage(provider.contextProxy), id)
-	if (!workspace) {
-		await clearChanges(task, id)
-		throw new Error(COPY_GONE)
-	}
+	if (!workspace) throw new Error(COPY_GONE)
 	const changes = await agentChanges(workspace)
 	if (!discard) {
 		const requirements = buildToolRequirements(policy.disabledTools, policy.modelInfo)
@@ -160,7 +159,11 @@ export async function readChanges(task: Task, id: string, policy: RequestPolicyS
 					unsaved.map(({ path: file }) => file).join(", "),
 			)
 	}
-	return { title, workspace, changes, diff: shorten(await agentDiff(workspace), 100_000) }
+	const diff = await agentDiff(workspace)
+	const limit = 100_000
+	const diffFile =
+		diff.length > limit ? await saveDiff(agentStorage(provider.contextProxy), workspace, diff) : undefined
+	return { title, workspace, changes, diff: shorten(diff, limit), diffFile }
 }
 
 async function clearChanges(task: Task, id: string) {
@@ -205,14 +208,18 @@ export async function dispatchSubagent(
 			}
 			const { conflicts } = await applyAgentChanges(agentStorage(context), workspace)
 			if (conflicts.length) {
+				const diff = await agentDiff(workspace)
 				await task.say("error", t("common:errors.agent_changes_conflict", { files: conflicts.join(", ") }))
 				return {
 					id,
 					conflicts,
 					note:
 						"Nothing changed in the project, because these files also changed there. " +
-						"Make the changes yourself with the diff below, then discard the changes of the agent.",
-					diff: shorten(await agentDiff(workspace), 20_000),
+						(diff.length > CONFLICT_DIFF_LIMIT
+							? "The diff below is not complete. Do not discard the changes. Start a new agent with edit " +
+								"for the same task, because its copy has the current files."
+							: "Make the changes yourself with the diff below, then discard the changes of the agent."),
+					diff: shorten(diff, CONFLICT_DIFF_LIMIT),
 				}
 			}
 			for (const { path: file } of changes) await task.fileContextTracker.trackFileContext(file, "roo_edited")
@@ -342,12 +349,12 @@ export async function dispatchSubagent(
 						api,
 						message: [message, followUp ? "" : extra].filter(Boolean).join("\n\n"),
 						conversation,
-						takeMessages: () => {
-							const messages = takeMessages()
-							// A second review needs the new changes.
-							if (followUp && messages.length && extra) messages.push(extra)
-							if (messages.length) extra = ""
-							return messages
+						takeMessages,
+						// A second review needs the new changes.
+						takeContext: () => {
+							const context = followUp ? extra : ""
+							extra = ""
+							return context
 						},
 						requestLimit,
 						prepareAssistant: (message) =>

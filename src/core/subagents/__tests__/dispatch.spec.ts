@@ -201,6 +201,23 @@ describe("subagent tool dispatch", () => {
 			await expect(readChanges(task, id, policy)).rejects.toThrow("no changes")
 		})
 
+		it("shows hidden and long changes in full before approval", async () => {
+			await fs.writeFile(path.join(repo, ".gitattributes"), "* -diff\n")
+			const long = Array.from({ length: 5000 }, (_, line) => `line ${line}`).join("\n")
+			const { task, policy, id } = await run([
+				write("secret\n"),
+				write(long, "x.ts"),
+				write(long, "y.ts"),
+				write(long, "z.ts"),
+			])
+			const { diff, diffFile } = await readChanges(task, id, policy)
+			expect(diff).toContain("+secret")
+			expect(diff).toContain("The rest of the diff is not shown")
+			expect(await fs.readFile(diffFile ?? "", "utf8")).toContain("+line 4999")
+			await dispatchSubagent(task, "apply_agent_changes", { id, discard: true }, "discard", policy)
+			expect(await fs.readdir(path.join(directory, "storage", "wt"))).toEqual([])
+		})
+
 		it("refuses to apply over unsaved editor changes or against the current mode", async () => {
 			const { task, policy, id } = await run([write("agent\n")])
 			const documents = vi.spyOn(vscode.workspace, "textDocuments", "get")
@@ -235,7 +252,10 @@ describe("subagent tool dispatch", () => {
 			reply(createMessage)
 			await dispatchSubagent(task, "message_agent", { id: reviewer.id, message: "Check again" }, "again", policy)
 			await dispatchSubagent(task, "wait_agent", { ids: [reviewer.id] }, "wait", policy)
-			expect(JSON.stringify(createMessage.mock.lastCall)).toContain("+second")
+			const last = createMessage.mock.lastCall?.[1].filter(({ role }) => role === "user").at(-1)?.content
+			expect(JSON.stringify(last)).toContain("+second")
+			// The diff must not look like an instruction of the main agent.
+			expect(JSON.stringify(last)).toMatch(/Check again.*You review the changes of another agent.*\+second/)
 		})
 
 		it("keeps open changes after the task closes, and deletes a copy without changes", async () => {

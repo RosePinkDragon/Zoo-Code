@@ -2,6 +2,8 @@ import { useState } from "react"
 import { FileDiff } from "lucide-react"
 import type { ClineSayTool, SubagentSnapshot } from "@roo-code/types"
 import { useAppTranslation } from "@src/i18n/TranslationContext"
+import { vscode } from "@src/utils/vscode"
+import { Button } from "@src/components/ui"
 import CodeAccordion from "../common/CodeAccordion"
 
 const CHANGE_MARKS = { added: "A", modified: "M", deleted: "D" }
@@ -48,6 +50,18 @@ export function AgentChangesCard({ tool }: { tool: ClineSayTool }) {
 				</span>
 			</div>
 			<AgentChangeList changes={tool.agentChanges ?? []} />
+			{tool.agentDiffFile && (
+				<div className="mb-2">
+					<div className="mb-1 text-vscode-editorWarning-foreground">
+						{t("common:subagents.changes.diffCut")}
+					</div>
+					<Button
+						variant="secondary"
+						onClick={() => vscode.postMessage({ type: "openFile", text: tool.agentDiffFile })}>
+						{t("common:subagents.changes.openDiff")}
+					</Button>
+				</div>
+			)}
 			{tool.diff && (
 				<CodeAccordion
 					code={tool.diff}

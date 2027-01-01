@@ -1097,13 +1097,19 @@ async function presentAssistantMessageBlock(cline: Task, policySnapshot: Request
 							}
 							if (block.name === "apply_agent_changes") {
 								const { id, discard } = applyInput.parse(block.nativeArgs)
-								const { title, changes, diff } = await readChanges(cline, id, policySnapshot, discard)
+								const { title, changes, diff, diffFile } = await readChanges(
+									cline,
+									id,
+									policySnapshot,
+									discard,
+								)
 								const text = JSON.stringify({
 									tool: "applyAgentChanges",
 									agentTitle: title,
 									agentChanges: changes,
 									...(discard && { agentDiscards: true }),
 									diff,
+									agentDiffFile: diffFile,
 									toolCallId,
 								} satisfies ClineSayTool & { toolCallId?: string })
 								if (!(await askApproval("tool", text))) break

@@ -119,6 +119,8 @@
 			"summary": "結果を要約中"
 		},
 		"changes": {
+			"diffCut": "差分が長すぎるため、ここでは一部のみ表示しています。",
+			"openDiff": "差分をすべて開く",
 			"wantsToApply": "Zooはエージェント「{{title}}」の変更をプロジェクトに適用しようとしています",
 			"wantsToDiscard": "Zooはエージェント「{{title}}」の変更を破棄しようとしています",
 			"showDiff": "差分を表示",

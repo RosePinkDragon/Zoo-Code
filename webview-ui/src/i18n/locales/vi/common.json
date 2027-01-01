@@ -119,6 +119,8 @@
 			"summary": "Đang tóm tắt"
 		},
 		"changes": {
+			"diffCut": "Phần khác biệt quá dài nên không hiển thị đầy đủ ở đây.",
+			"openDiff": "Mở toàn bộ khác biệt",
 			"wantsToApply": "Zoo muốn đưa các thay đổi của tác tử \"{{title}}\" vào dự án",
 			"wantsToDiscard": "Zoo muốn bỏ các thay đổi của tác tử \"{{title}}\"",
 			"showDiff": "Hiện khác biệt",

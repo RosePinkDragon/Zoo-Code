@@ -135,6 +135,8 @@
 			"summary": "Resumindo"
 		},
 		"changes": {
+			"diffCut": "As diferenças são longas demais e não estão completas aqui.",
+			"openDiff": "Abrir todas as diferenças",
 			"wantsToApply": "Zoo quer aplicar ao projeto as alterações do agente \"{{title}}\"",
 			"wantsToDiscard": "Zoo quer descartar as alterações do agente \"{{title}}\"",
 			"showDiff": "Mostrar as diferenças",

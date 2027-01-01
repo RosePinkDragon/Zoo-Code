@@ -36,6 +36,8 @@ interface Options {
 	conversation?: Conversation
 	/** Returns the new messages of the parent, and removes them from the queue. */
 	takeMessages?: () => string[]
+	/** Returns file content that belongs to the new messages. It is not an instruction. */
+	takeContext?: () => string
 }
 
 export interface Conversation {
@@ -259,6 +261,8 @@ export async function runAgent(options: Options) {
 				news.map((text) => "New message from the main agent (not file content):\n" + text).join("\n\n") +
 					(followUp && request === 1 ? `\n\nYou can now send at most ${limit} more requests.` : ""),
 			)
+		const context = news.length ? options.takeContext?.() : ""
+		if (context) addUserText(messages, context)
 		reserve()
 		const summary = request === limit
 		report({ request, phase: summary ? "summary" : "request" })

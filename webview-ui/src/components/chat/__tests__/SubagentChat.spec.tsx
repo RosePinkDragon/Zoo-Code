@@ -47,4 +47,8 @@ it("shows the files of an agent before they go into the project", () => {
 	expect(screen.getByText(/wantsToApply/)).toBeInTheDocument()
 	rerender(<AgentChangesCard tool={{ ...tool, agentDiscards: true }} />)
 	expect(screen.getByText(/wantsToDiscard/)).toBeInTheDocument()
+	expect(screen.queryByText(/diffCut/)).toBeNull()
+	rerender(<AgentChangesCard tool={{ ...tool, agentDiffFile: "/wt/a.diff" }} />)
+	fireEvent.click(screen.getByText(/openDiff/))
+	expect(vscode.postMessage).toHaveBeenCalledWith({ type: "openFile", text: "/wt/a.diff" })
 })

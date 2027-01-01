@@ -249,7 +249,8 @@ function queuedResponseForAsk(type: ClineAsk, text?: string): QueuedAskResolutio
 	if (type === "tool") {
 		try {
 			const tool = JSON.parse(text || "{}") as { tool?: string }
-			if (tool.tool === "newTask" || tool.tool === "spawnAgent" || tool.tool === "finishTask") {
+			// A queued message is feedback. It does not approve these tools.
+			if (["newTask", "spawnAgent", "applyAgentChanges", "finishTask"].includes(tool.tool ?? "")) {
 				return { response: "messageResponse", requiresDurableAck: true }
 			}
 		} catch {

@@ -143,6 +143,8 @@
 			"summary": "Podsumowywanie"
 		},
 		"changes": {
+			"diffCut": "Różnice są zbyt długie i nie są tu pokazane w całości.",
+			"openDiff": "Otwórz wszystkie różnice",
 			"wantsToApply": "Zoo chce wprowadzić zmiany agenta \"{{title}}\" do projektu",
 			"wantsToDiscard": "Zoo chce odrzucić zmiany agenta \"{{title}}\"",
 			"showDiff": "Pokaż różnice",

@@ -1035,6 +1035,8 @@ export interface ClineSayTool {
 	agentChanges?: NonNullable<SubagentSnapshot["changes"]>
 	/** The changes are deleted and do not go into the project. */
 	agentDiscards?: boolean
+	/** The file with the full diff, if `diff` is not complete. */
+	agentDiffFile?: string
 	path?: string
 	// For readCommandOutput
 	readStart?: number
