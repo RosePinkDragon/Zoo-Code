@@ -127,6 +127,7 @@
 			"summary": "Özetleniyor"
 		},
 		"changes": {
+			"discardWarning": "Bu değişiklikler kalıcı olarak silinecek. Proje değişmez.",
 			"diffCut": "Farklar çok uzun olduğu için burada tamamı gösterilmiyor.",
 			"openDiff": "Tüm farkları aç",
 			"wantsToApply": "Zoo, \"{{title}}\" ajanının değişikliklerini projeye uygulamak istiyor",

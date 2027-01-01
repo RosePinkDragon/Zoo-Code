@@ -127,6 +127,7 @@
 			"summary": "Summarizing"
 		},
 		"changes": {
+			"discardWarning": "These changes will be deleted for good. The project does not change.",
 			"diffCut": "The diff is too long, so it is not complete here.",
 			"openDiff": "Open the full diff",
 			"wantsToApply": "Zoo wants to bring the changes of agent \"{{title}}\" into the project",

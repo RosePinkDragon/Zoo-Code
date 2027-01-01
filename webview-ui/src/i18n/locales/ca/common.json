@@ -135,6 +135,7 @@
 			"summary": "S’està resumint"
 		},
 		"changes": {
+			"discardWarning": "Aquests canvis se suprimiran definitivament. El projecte no canvia.",
 			"diffCut": "Les diferències són massa llargues i aquí no es mostren completes.",
 			"openDiff": "Obre totes les diferències",
 			"wantsToApply": "Zoo vol aplicar al projecte els canvis de l'agent \"{{title}}\"",

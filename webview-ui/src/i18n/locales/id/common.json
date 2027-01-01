@@ -119,6 +119,7 @@
 			"summary": "Meringkas"
 		},
 		"changes": {
+			"discardWarning": "Perubahan ini akan dihapus secara permanen. Proyek tidak berubah.",
 			"diffCut": "Perbedaan terlalu panjang, jadi tidak lengkap di sini.",
 			"openDiff": "Buka semua perbedaan",
 			"wantsToApply": "Zoo ingin menerapkan perubahan agen \"{{title}}\" ke proyek",

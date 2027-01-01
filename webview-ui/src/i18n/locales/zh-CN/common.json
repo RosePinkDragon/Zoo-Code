@@ -119,6 +119,7 @@
 			"summary": "正在总结"
 		},
 		"changes": {
+			"discardWarning": "这些更改将被永久删除。项目不会改变。",
 			"diffCut": "差异过长，此处未完整显示。",
 			"openDiff": "打开完整差异",
 			"wantsToApply": "Zoo 想将代理“{{title}}”的更改应用到项目",

@@ -127,6 +127,7 @@
 			"summary": "Samenvatten"
 		},
 		"changes": {
+			"discardWarning": "Deze wijzigingen worden definitief verwijderd. Het project verandert niet.",
 			"diffCut": "De verschillen zijn te lang en staan hier niet volledig.",
 			"openDiff": "Alle verschillen openen",
 			"wantsToApply": "Zoo wil de wijzigingen van agent \"{{title}}\" in het project toepassen",

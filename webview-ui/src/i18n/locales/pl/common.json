@@ -143,6 +143,7 @@
 			"summary": "Podsumowywanie"
 		},
 		"changes": {
+			"discardWarning": "Te zmiany zostaną trwale usunięte. Projekt się nie zmieni.",
 			"diffCut": "Różnice są zbyt długie i nie są tu pokazane w całości.",
 			"openDiff": "Otwórz wszystkie różnice",
 			"wantsToApply": "Zoo chce wprowadzić zmiany agenta \"{{title}}\" do projektu",

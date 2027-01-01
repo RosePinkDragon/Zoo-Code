@@ -119,6 +119,7 @@
 			"summary": "正在摘要"
 		},
 		"changes": {
+			"discardWarning": "這些變更將被永久刪除。專案不會改變。",
 			"diffCut": "差異過長，此處未完整顯示。",
 			"openDiff": "開啟完整差異",
 			"wantsToApply": "Zoo 想將代理「{{title}}」的變更套用到專案",

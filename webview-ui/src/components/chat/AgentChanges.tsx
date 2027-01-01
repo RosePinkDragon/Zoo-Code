@@ -49,6 +49,11 @@ export function AgentChangesCard({ tool }: { tool: ClineSayTool }) {
 						: t("common:subagents.changes.wantsToApply", values)}
 				</span>
 			</div>
+			{tool.agentDiscards && (
+				<div className="mb-2 text-vscode-editorWarning-foreground">
+					{t("common:subagents.changes.discardWarning")}
+				</div>
+			)}
 			<AgentChangeList changes={tool.agentChanges ?? []} />
 			{tool.agentDiffFile && (
 				<div className="mb-2">
@@ -57,6 +62,7 @@ export function AgentChangesCard({ tool }: { tool: ClineSayTool }) {
 					</div>
 					<Button
 						variant="secondary"
+						className="border border-[var(--vscode-button-border,var(--vscode-contrastBorder,transparent))]"
 						onClick={() => vscode.postMessage({ type: "openFile", text: tool.agentDiffFile })}>
 						{t("common:subagents.changes.openDiff")}
 					</Button>

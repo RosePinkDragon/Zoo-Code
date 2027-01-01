@@ -119,6 +119,7 @@
 			"summary": "Đang tóm tắt"
 		},
 		"changes": {
+			"discardWarning": "Các thay đổi này sẽ bị xóa vĩnh viễn. Dự án không thay đổi.",
 			"diffCut": "Phần khác biệt quá dài nên không hiển thị đầy đủ ở đây.",
 			"openDiff": "Mở toàn bộ khác biệt",
 			"wantsToApply": "Zoo muốn đưa các thay đổi của tác tử \"{{title}}\" vào dự án",
