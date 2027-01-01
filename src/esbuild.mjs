@@ -123,7 +123,8 @@ async function main() {
 		plugins,
 		entryPoints: ["extension.ts"],
 		outfile: "dist/extension.js",
-		external: ["vscode", "esbuild", "@vscode/ripgrep"],
+		// unzipper loads the S3 client only to read a zip from S3, which this extension never does.
+		external: ["vscode", "esbuild", "@vscode/ripgrep", "@aws-sdk/client-s3"],
 	}
 
 	/**
