@@ -189,6 +189,12 @@
 	"instructions": {
 		"wantsToFetch": "Zoo muốn lấy hướng dẫn chi tiết để hỗ trợ nhiệm vụ hiện tại"
 	},
+	"createDocument": {
+		"wants": "Zoo muốn tạo một tài liệu:",
+		"protected": "Tệp này được bảo vệ.",
+		"outside": "Tệp này nằm ngoài không gian làm việc.",
+		"replaces": "Thao tác này thay thế tệp hiện có."
+	},
 	"fileOperations": {
 		"wantsToRead": "Zoo muốn đọc tệp này",
 		"wantsToReadOutsideWorkspace": "Zoo muốn đọc tệp này bên ngoài không gian làm việc",
@@ -503,5 +509,17 @@
 	},
 	"diffView": {
 		"hiddenLines_other": "{{count}} dòng bị ẩn"
+	},
+	"memory": {
+		"saved": "Đã lưu ghi nhớ",
+		"changed": "Đã thay đổi ghi nhớ",
+		"forgotten": "Đã quên ghi nhớ",
+		"undone": "Đã hoàn tác thay đổi ghi nhớ",
+		"undo": "Hoàn tác",
+		"open": "Mở tệp",
+		"project": "Dự án này",
+		"general": "Tất cả dự án",
+		"old": "Nội dung cũ:",
+		"new": "Nội dung mới:"
 	}
 }

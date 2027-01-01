@@ -112,14 +112,37 @@
 			"failed": "失敗"
 		},
 		"phases": {
+			"thinking": "思考中",
+			"silent": "模型已 {{time}} 沒有傳回資料",
 			"starting": "準備中",
 			"request": "模型請求",
 			"reading": "正在讀取檔案",
 			"retry": "等待重試",
 			"summary": "正在摘要"
 		},
+		"changes": {
+			"discardWarning": "這些變更將被永久刪除。專案不會改變。",
+			"diffCut": "差異過長，此處未完整顯示。",
+			"openDiff": "開啟完整差異",
+			"wantsToApply": "Zoo 想將代理「{{title}}」的變更套用到專案",
+			"wantsToDiscard": "Zoo 想捨棄代理「{{title}}」的變更",
+			"showDiff": "顯示差異",
+			"title": "已變更的檔案",
+			"ownCopy": "在自己的專案副本中編輯檔案",
+			"mode": "模式: {{mode}}",
+			"added": "已新增",
+			"modified": "已修改",
+			"deleted": "已刪除"
+		},
+		"steps": {
+			"title": "步驟",
+			"task": "任務",
+			"message": "後續訊息",
+			"correction": "已要求模型重新發出無效的工具呼叫",
+			"retry": "請求失敗，已重新傳送"
+		},
 		"stopReasons": {
-			"timeout": "執行已達到 10 分鐘上限。",
+			"timeout": "執行已達到 {{minutes}} 分鐘上限。",
 			"disabled": "已在實驗性設定中停用子代理程式。"
 		}
 	},

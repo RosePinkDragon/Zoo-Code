@@ -191,6 +191,12 @@
 	"instructions": {
 		"wantsToFetch": "Zoo quer buscar instruções detalhadas para ajudar com a tarefa atual"
 	},
+	"createDocument": {
+		"wants": "Zoo quer criar um documento:",
+		"protected": "Este arquivo está protegido.",
+		"outside": "Este arquivo está fora do espaço de trabalho.",
+		"replaces": "Isso substitui o arquivo existente."
+	},
 	"fileOperations": {
 		"wantsToRead": "Zoo quer ler este arquivo",
 		"wantsToReadOutsideWorkspace": "Zoo quer ler este arquivo fora do espaço de trabalho",
@@ -514,5 +520,17 @@
 		"hiddenLines_one": "{{count}} linha oculta",
 		"hiddenLines_many": "{{count}} de linhas ocultas",
 		"hiddenLines_other": "{{count}} linhas ocultas"
+	},
+	"memory": {
+		"saved": "Memória salva",
+		"changed": "Memória alterada",
+		"forgotten": "Memória esquecida",
+		"undone": "Alteração da memória desfeita",
+		"undo": "Desfazer",
+		"open": "Abrir arquivo",
+		"project": "Este projeto",
+		"general": "Todos os projetos",
+		"old": "Texto antigo:",
+		"new": "Texto novo:"
 	}
 }

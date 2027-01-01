@@ -232,6 +232,12 @@
 		"wantsToLoad": "Zoo wants to load a skill",
 		"didLoad": "Zoo loaded a skill"
 	},
+	"createDocument": {
+		"wants": "Zoo wants to create a document:",
+		"protected": "This file is protected.",
+		"outside": "This file is outside the workspace.",
+		"replaces": "This replaces the existing file."
+	},
 	"fileOperations": {
 		"wantsToRead": "Zoo wants to read this file",
 		"wantsToReadMultiple": "Zoo wants to read multiple files",
@@ -496,5 +502,17 @@
 	"diffView": {
 		"hiddenLines_one": "{{count}} hidden line",
 		"hiddenLines_other": "{{count}} hidden lines"
+	},
+	"memory": {
+		"saved": "Memory saved",
+		"changed": "Memory changed",
+		"forgotten": "Memory forgotten",
+		"undone": "Memory change undone",
+		"undo": "Undo",
+		"open": "Open file",
+		"project": "This project",
+		"general": "All projects",
+		"old": "Old text:",
+		"new": "New text:"
 	}
 }

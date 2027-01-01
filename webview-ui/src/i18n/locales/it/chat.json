@@ -191,6 +191,12 @@
 		},
 		"current": "Corrente"
 	},
+	"createDocument": {
+		"wants": "Zoo vuole creare un documento:",
+		"protected": "Questo file è protetto.",
+		"outside": "Questo file è fuori dall'area di lavoro.",
+		"replaces": "Sostituisce il file esistente."
+	},
 	"fileOperations": {
 		"wantsToRead": "Zoo vuole leggere questo file",
 		"wantsToReadOutsideWorkspace": "Zoo vuole leggere questo file al di fuori dell'area di lavoro",
@@ -514,5 +520,17 @@
 		"hiddenLines_one": "{{count}} riga nascosta",
 		"hiddenLines_many": "{{count}} di righe nascoste",
 		"hiddenLines_other": "{{count}} righe nascoste"
+	},
+	"memory": {
+		"saved": "Memoria salvata",
+		"changed": "Memoria modificata",
+		"forgotten": "Memoria dimenticata",
+		"undone": "Modifica della memoria annullata",
+		"undo": "Annulla",
+		"open": "Apri file",
+		"project": "Questo progetto",
+		"general": "Tutti i progetti",
+		"old": "Testo precedente:",
+		"new": "Testo nuovo:"
 	}
 }

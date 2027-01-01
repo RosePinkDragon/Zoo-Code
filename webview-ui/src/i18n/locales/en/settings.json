@@ -1039,11 +1039,18 @@
 			"name": "Subagents",
 			"description": "Run read-only tasks with separate model requests. File access requires automatic read approval. Additional charges can apply.",
 			"limit": "Maximum concurrent runs",
+			"requestLimit": "Maximum model requests per run",
 			"show": "Show Subagents"
 		},
 		"DYNAMIC_THINKING_EFFORT": {
 			"name": "Dynamic thinking effort",
 			"description": "Prepares the set_thinking_effort tool for later support: this setting stores the preference only, and the tool's per-request behavior arrives in follow-up work. (experimental)"
+		},
+		"MEMORY": {
+			"name": "Memory",
+			"description": "Zoo saves useful facts on this computer and uses them in new chats. The chat shows each change, and you can undo it. New chats send the memories to your model provider.",
+			"project": "Open project memories",
+			"general": "Open general memories"
 		}
 	},
 	"temperature": {

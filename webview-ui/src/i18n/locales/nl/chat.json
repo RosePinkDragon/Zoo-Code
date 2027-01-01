@@ -185,6 +185,12 @@
 	"instructions": {
 		"wantsToFetch": "Zoo wil gedetailleerde instructies ophalen om te helpen met de huidige taak"
 	},
+	"createDocument": {
+		"wants": "Zoo wil een document maken:",
+		"protected": "Dit bestand is beveiligd.",
+		"outside": "Dit bestand staat buiten de werkruimte.",
+		"replaces": "Dit vervangt het bestaande bestand."
+	},
 	"fileOperations": {
 		"wantsToRead": "Zoo wil dit bestand lezen",
 		"wantsToReadOutsideWorkspace": "Zoo wil dit bestand buiten de werkruimte lezen",
@@ -508,5 +514,17 @@
 	"diffView": {
 		"hiddenLines_one": "{{count}} verborgen regel",
 		"hiddenLines_other": "{{count}} verborgen regels"
+	},
+	"memory": {
+		"saved": "Herinnering opgeslagen",
+		"changed": "Herinnering gewijzigd",
+		"forgotten": "Herinnering vergeten",
+		"undone": "Wijziging ongedaan gemaakt",
+		"undo": "Ongedaan maken",
+		"open": "Bestand openen",
+		"project": "Dit project",
+		"general": "Alle projecten",
+		"old": "Oude tekst:",
+		"new": "Nieuwe tekst:"
 	}
 }

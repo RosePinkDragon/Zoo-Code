@@ -3,7 +3,8 @@ import os from "node:os"
 import path from "node:path"
 import { asyncStreamFrom } from "../../../test-utils/stream"
 import type { ApiStreamChunk } from "../../../api/transform/stream"
-import { runAgent } from "../runner"
+import { convertToOpenAiMessages } from "../../../api/transform/openai-format"
+import { runAgent, type Conversation } from "../runner"
 import { inspectWorkspace } from "../workspace"
 
 function options(chunks: ApiStreamChunk[]) {
@@ -47,9 +48,32 @@ describe("subagent research", () => {
 		} else {
 			expect(await result).toBe("recovered")
 			expect(request.reserve).toHaveBeenCalledTimes(2)
-			expect(request.report).toHaveBeenCalledWith({ phase: "retry" })
+			expect(request.report).toHaveBeenCalledWith({
+				phase: "retry",
+				live: undefined,
+				step: { kind: "retry", text: expect.any(String) },
+			})
 		}
 		expect(request.inspect).not.toHaveBeenCalled()
+	})
+
+	it("reports when the model thinks and when it last sent data", async () => {
+		const request = options([])
+		request.api.createMessage.mockReset().mockReturnValueOnce(
+			asyncStreamFrom([
+				{ type: "reasoning", text: "a" },
+				{ type: "reasoning", text: "b" },
+				{ type: "text", text: "found" },
+			]),
+		)
+		expect(await runAgent(request)).toBe("found")
+		const live = request.report.mock.calls.flatMap(([change]) => ("live" in change ? [change.live] : []))
+		expect(live).toEqual([
+			{ since: expect.any(Number) },
+			{ since: expect.any(Number), received: expect.any(Number), thinking: true },
+			{ since: expect.any(Number), received: expect.any(Number), thinking: false },
+			undefined,
+		])
 	})
 
 	it("stops retries after two attempts", async () => {
@@ -116,7 +140,9 @@ describe("subagent research", () => {
 		expect(metadata.tools).toEqual(calls[0][2].tools)
 		expect(metadata.tool_choice).toBe("none")
 		expect(history[1].content[0]).toEqual({ type: "thinking", thinking: "original", signature: "signature" })
-		expect(history.at(-1)).toEqual({ role: "user", content: expect.stringContaining("Summarize") })
+		// The answer follows because a follow-up continues the same history.
+		expect(history.at(-1)).toEqual({ role: "assistant", content: "summary" })
+		expect(history.at(-2)).toEqual({ role: "user", content: expect.stringContaining("Summarize") })
 		expect(request.inspect).toHaveBeenCalledTimes(11)
 	})
 
@@ -124,8 +150,185 @@ describe("subagent research", () => {
 		const request = options([
 			{ type: "tool_call", id: "large", name: "read_file", arguments: '{"path":"file"}' + " ".repeat(4096) },
 		])
-		await expect(runAgent(request)).rejects.toThrow("Invalid tool stream")
+		expect(await runAgent(request)).toBe("found")
 		expect(request.inspect).not.toHaveBeenCalled()
+	})
+
+	it.each([
+		[
+			"incomplete arguments",
+			{ type: "tool_call", id: "a", name: "read_file", arguments: '{"path":' },
+			"complete JSON",
+		],
+		[
+			"a tool call as text",
+			{ type: "text", text: 'I will look.\n<tool_call>{"name":"read_file"}</tool_call>' },
+			"as text",
+		],
+	] as [string, ApiStreamChunk, string][])("tells the model about %s", async (_name, chunk, hint) => {
+		const request = options([chunk])
+		expect(await runAgent(request)).toBe("found")
+		expect(request.inspect).not.toHaveBeenCalled()
+		const history = request.api.createMessage.mock.calls[1][1]
+		expect(history.map(({ role }: { role: string }) => role)).toEqual(["user", "assistant", "user", "assistant"])
+		expect(history[2].content).toContain(hint)
+	})
+
+	it("stops after two corrections in a row and names the likely cause", async () => {
+		const request = options([])
+		request.api.createMessage
+			.mockReset()
+			.mockImplementation(() => asyncStreamFrom([{ type: "text", text: "<tool_call>{}</tool_call>" }]))
+		await expect(runAgent(request)).rejects.toThrow("tool call parser")
+		expect(request.reserve).toHaveBeenCalledTimes(3)
+	})
+
+	it.each([
+		"The parser looks for <tool_call> in line 4.",
+		"<tool_call> is matched in runner.ts:4.",
+		"gpt-oss writes to=functions.NAME before a call.",
+		'write_file {"path": "x"} is how a call starts.',
+		"The block ends with </tool_call>",
+		'Use read_file to open it. The JSON has a "name" field.',
+	])("accepts the answer %s", async (text) => {
+		const request = options([{ type: "text", text }])
+		expect(await runAgent(request)).toBe(text)
+	})
+
+	it.each([
+		'I will look.\n<tool_call>\n{"name": "read_file"',
+		"<tool_call>\n<function=read_file>\n<parameter=path>",
+		'Let me check. [TOOL_CALLS][{"name": "read_file", "arguments": {}}]',
+		'[TOOL_CALLS]read_file[ARGS]{"path": "x"}',
+		'<|start|>assistant<|channel|>commentary to=functions.read_file <|message|>{"path":"x"}',
+		'analysis I should read.commentary to=functions.read_file json{"path":"x"}',
+		'[{"name": "read_file", "arguments": {"path": "x"}}]',
+		'```json\n{"name": "read_file", "parameters": {"path": "x"}}\n```',
+		'read_file{"path": "x"}',
+	])("does not accept the tool call text %s as an answer", async (text) => {
+		const request = options([{ type: "text", text }])
+		expect(await runAgent(request)).toBe("found")
+		expect(request.reserve).toHaveBeenCalledTimes(2)
+	})
+
+	it("keeps only the findings when the last answer contains a tool call text", async () => {
+		const read = { type: "tool_call" as const, id: "a", name: "read_file", arguments: '{"path":"x"}' }
+		const last = (text: string) => {
+			const request = options([read])
+			request.api.createMessage
+				.mockReset()
+				.mockReturnValueOnce(asyncStreamFrom([read]))
+				.mockReturnValueOnce(asyncStreamFrom([{ type: "text", text }]))
+			return runAgent({ ...request, requestLimit: 2 })
+		}
+		expect(await last('Found in a.ts:3.\n<tool_call>{"name":"read_file"}')).toBe("Found in a.ts:3.")
+		for (const bare of [
+			'<tool_call>{"name":"read_file"}',
+			"<|start|>assistant<|channel|>commentary to=functions.read_file",
+			"assistantcommentary to=functions.read_file",
+			'```\nread_file{"path": "x"}\n```',
+		])
+			await expect(last(bare)).rejects.toThrow("tool call parser")
+	})
+
+	it("keeps the whole text when the last request also sends a broken call", async () => {
+		const request = options([])
+		const read = { type: "tool_call" as const, id: "a", name: "read_file", arguments: '{"path":"x"}' }
+		request.api.createMessage
+			.mockReset()
+			.mockReturnValueOnce(asyncStreamFrom([read]))
+			.mockReturnValueOnce(
+				asyncStreamFrom([
+					{ type: "text", text: "Found in a.ts:3." },
+					{ ...read, arguments: "{" },
+				]),
+			)
+		expect(await runAgent({ ...request, requestLimit: 2 })).toBe("Found in a.ts:3.")
+		expect(request.api.createMessage.mock.calls[0][0]).toContain("at most 2 requests")
+	})
+
+	it("continues the conversation with alternating roles after a follow-up", async () => {
+		const request = options([])
+		const conversation: Conversation = { messages: [], tokens: 0 }
+		const inbox: string[] = []
+		const roles: string[][] = []
+		const reply = (chunk: ApiStreamChunk) => (_prompt: string, messages: { role: string }[]) => {
+			roles.push(messages.map(({ role }) => role))
+			return asyncStreamFrom<ApiStreamChunk>([{ type: "usage", inputTokens: 5, outputTokens: 5 }, chunk])
+		}
+		const read: ApiStreamChunk = { type: "tool_call", id: "a", name: "read_file", arguments: '{"path":"x"}' }
+		request.api.createMessage
+			.mockReset()
+			.mockImplementationOnce((...args: Parameters<ReturnType<typeof reply>>) => {
+				inbox.push("look in b.ts too")
+				return reply(read)(...args)
+			})
+			.mockImplementationOnce(reply({ type: "text", text: "first" }))
+			.mockImplementationOnce(reply({ type: "text", text: "second" }))
+		const run = { ...request, conversation, takeMessages: () => inbox.splice(0) }
+		expect(await runAgent(run)).toBe("first")
+		// Strict templates reject a user message directly after a tool message.
+		const sent = convertToOpenAiMessages(conversation.messages.slice(0, 3))
+		expect(sent.map(({ role }) => role)).toEqual(["user", "assistant", "tool"])
+		expect(sent[2].content).toContain("look in b.ts too")
+		inbox.push("fix it")
+		expect(await runAgent(run)).toBe("second")
+		expect(roles.at(-1)).toEqual(["user", "assistant", "user", "assistant", "user"])
+		expect(conversation.messages[4].content).toContain("fix it")
+		expect(conversation.messages[4].content).toContain("at most 12 more requests")
+		expect(conversation.tokens).toBe(30)
+	})
+
+	it("reports each step in order", async () => {
+		const request = options([])
+		request.api.createMessage
+			.mockReset()
+			.mockReturnValueOnce(asyncStreamFrom([{ type: "text", text: 'read_file{"path": "x"}' }]))
+			.mockReturnValueOnce(
+				asyncStreamFrom([
+					{ type: "text", text: "I will look." },
+					{ type: "tool_call", id: "a", name: "read_file", arguments: '{"path":"src/a.ts"}' },
+					{ type: "tool_call", id: "b", name: "write_file", arguments: '{"path":"src/b.ts"}' },
+					{ type: "tool_call", id: "c", name: "search_files", arguments: '{"path":"src","query":"login"}' },
+				]),
+			)
+			.mockReturnValueOnce(asyncStreamFrom([{ type: "text", text: "found" }]))
+		const report = vi.fn()
+		await runAgent({ ...request, report })
+		expect(report.mock.calls.flatMap(([change]) => change.step ?? [])).toEqual([
+			{ kind: "task", text: request.message },
+			{ kind: "correction", text: expect.stringContaining("written as text") },
+			{ kind: "note", text: "I will look." },
+			{ kind: "tool", text: "read_file src/a.ts" },
+			{ kind: "tool", text: "write_file src/b.ts", failed: true },
+			{ kind: "tool", text: "search_files src login", failed: true },
+		])
+	})
+
+	it("corrects a mistake after a tool result with alternating roles", async () => {
+		const request = options([{ type: "tool_call", id: "a", name: "read_file", arguments: '{"path":"x"}' }])
+		request.api.createMessage
+			.mockReset()
+			.mockReturnValueOnce(
+				asyncStreamFrom([{ type: "tool_call", id: "a", name: "read_file", arguments: '{"path":"x"}' }]),
+			)
+			.mockReturnValueOnce(asyncStreamFrom([{ type: "text", text: 'read_file{"path": "y"}' }]))
+			.mockReturnValueOnce(asyncStreamFrom([{ type: "text", text: "found" }]))
+		expect(await runAgent(request)).toBe("found")
+		const roles = request.api.createMessage.mock.calls[2][1].map(({ role }: { role: string }) => role)
+		expect(roles).toEqual(["user", "assistant", "user", "assistant", "user", "assistant"])
+	})
+
+	it("uses the configured request limit", async () => {
+		const request = options([])
+		request.api.createMessage
+			.mockReset()
+			.mockReturnValueOnce(
+				asyncStreamFrom([{ type: "tool_call", id: "a", name: "read_file", arguments: '{"path":"x"}' }]),
+			)
+			.mockReturnValueOnce(asyncStreamFrom([{ type: "text", text: "summary" }]))
+		expect(await runAgent({ ...request, requestLimit: 2 })).toBe("summary")
+		expect(request.report).toHaveBeenCalledWith({ request: 2, phase: "summary" })
 	})
 
 	it.each(["read_file", "search_files"] as const)(

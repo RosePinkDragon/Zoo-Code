@@ -77,6 +77,19 @@ export class AttemptCompletionTool extends BaseTool<"attempt_completion"> {
 			return
 		}
 
+		const unapplied = subagents.takeUnapplied(task)
+		if (unapplied.length) {
+			const list = unapplied.map(({ id, title, changes }) => ({ id, title, changes }))
+			pushToolResult(
+				formatResponse.toolError(
+					"These agents have changes that are not in the project yet. Use apply_agent_changes for each agent: " +
+						"apply the changes, or discard them if they are not needed. Then complete the task. " +
+						`If the user refused the changes, say so in the result.\n${JSON.stringify(list)}`,
+				),
+			)
+			return
+		}
+
 		const preventCompletionWithOpenTodos = vscode.workspace
 			.getConfiguration(Package.name)
 			.get<boolean>("preventCompletionWithOpenTodos", false)

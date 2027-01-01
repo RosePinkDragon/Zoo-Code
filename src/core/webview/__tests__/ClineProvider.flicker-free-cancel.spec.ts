@@ -471,6 +471,42 @@ describe("ClineProvider flicker-free cancel", () => {
 		expect(mockTask2.emit).toHaveBeenCalledWith("taskFocused")
 	})
 
+	it("keeps a memory line when it applies a pending edit after a checkpoint restore", async () => {
+		const line = JSON.stringify({ tool: "updateMemory", memory: { scope: "project", added: "one" } })
+		const clineMessages = [
+			{ ts: 1, type: "say", say: "text", text: "Task" },
+			{ ts: 2, type: "say", say: "user_feedback", text: "Old" },
+			{ ts: 3, type: "say", say: "tool", text: line },
+		]
+		const task = Object.assign(mockTask2, {
+			clineMessages,
+			apiConversationHistory: [],
+			overwriteClineMessages: vi.fn(),
+			handleWebviewAskResponse: vi.fn(),
+		})
+		seedRegistry(provider, mockTask1)
+		provider["taskEventListeners"] = new WeakMap()
+		provider.setPendingEditOperation("task-task-1", {
+			messageTs: 2,
+			editedContent: "New",
+			messageIndex: 1,
+			apiConversationHistoryIndex: -1,
+		})
+
+		await provider.createTaskWithHistoryItem({
+			id: "task-1",
+			number: 1,
+			task: "test task",
+			ts: 1,
+			tokensIn: 0,
+			tokensOut: 0,
+			totalCost: 0,
+		})
+
+		await vi.waitFor(() => expect(task.handleWebviewAskResponse).toHaveBeenCalled())
+		expect(task.overwriteClineMessages).toHaveBeenCalledWith([clineMessages[0], clineMessages[2]])
+	})
+
 	it("should remove task from stack when creating different task", async () => {
 		// Setup: Add a task to the registry first
 		seedRegistry(provider, mockTask1)

@@ -128,14 +128,37 @@
 			"failed": "Con error"
 		},
 		"phases": {
+			"thinking": "Pensando",
+			"silent": "Sin datos del modelo desde hace {{time}}",
 			"starting": "Iniciando",
 			"request": "Solicitud al modelo",
 			"reading": "Leyendo archivos",
 			"retry": "Esperando para reintentar",
 			"summary": "Resumiendo"
 		},
+		"changes": {
+			"discardWarning": "Estos cambios se eliminarán definitivamente. El proyecto no cambia.",
+			"diffCut": "Las diferencias son demasiado largas y aquí no se muestran completas.",
+			"openDiff": "Abrir todas las diferencias",
+			"wantsToApply": "Zoo quiere aplicar al proyecto los cambios del agente \"{{title}}\"",
+			"wantsToDiscard": "Zoo quiere descartar los cambios del agente \"{{title}}\"",
+			"showDiff": "Mostrar las diferencias",
+			"title": "Archivos modificados",
+			"ownCopy": "Edita archivos en su propia copia del proyecto",
+			"mode": "Modo: {{mode}}",
+			"added": "Añadido",
+			"modified": "Modificado",
+			"deleted": "Eliminado"
+		},
+		"steps": {
+			"title": "Pasos",
+			"task": "Tarea",
+			"message": "Mensaje de seguimiento",
+			"correction": "Se pidió al modelo que repitiera una llamada a herramienta no válida",
+			"retry": "La solicitud falló y se volvió a enviar"
+		},
 		"stopReasons": {
-			"timeout": "La ejecución alcanzó el límite de 10 minutos.",
+			"timeout": "La ejecución alcanzó el límite de {{minutes}} minutos.",
 			"disabled": "Los subagentes se desactivaron en la configuración experimental."
 		}
 	},

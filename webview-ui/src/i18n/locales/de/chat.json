@@ -190,6 +190,12 @@
 	"instructions": {
 		"wantsToFetch": "Zoo möchte detaillierte Anweisungen abrufen, um bei der aktuellen Aufgabe zu helfen"
 	},
+	"createDocument": {
+		"wants": "Zoo möchte ein Dokument erstellen:",
+		"protected": "Diese Datei ist geschützt.",
+		"outside": "Diese Datei liegt außerhalb des Arbeitsbereichs.",
+		"replaces": "Die vorhandene Datei wird ersetzt."
+	},
 	"fileOperations": {
 		"wantsToRead": "Zoo möchte diese Datei lesen",
 		"wantsToReadAndXMore": "Zoo möchte diese Datei und {{count}} weitere lesen",
@@ -508,5 +514,17 @@
 	"diffView": {
 		"hiddenLines_one": "{{count}} ausgeblendete Zeile",
 		"hiddenLines_other": "{{count}} ausgeblendete Zeilen"
+	},
+	"memory": {
+		"saved": "Erinnerung gespeichert",
+		"changed": "Erinnerung geändert",
+		"forgotten": "Erinnerung gelöscht",
+		"undone": "Änderung rückgängig gemacht",
+		"undo": "Rückgängig",
+		"open": "Datei öffnen",
+		"project": "Dieses Projekt",
+		"general": "Alle Projekte",
+		"old": "Alter Text:",
+		"new": "Neuer Text:"
 	}
 }

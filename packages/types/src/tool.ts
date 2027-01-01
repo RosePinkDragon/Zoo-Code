@@ -42,6 +42,8 @@ export const toolNames = [
 	"switch_mode",
 	"new_task",
 	"spawn_agent",
+	"message_agent",
+	"apply_agent_changes",
 	"get_agent_status",
 	"wait_agent",
 	"stop_agent",
@@ -50,6 +52,8 @@ export const toolNames = [
 	"run_slash_command",
 	"skill",
 	"generate_image",
+	"create_document",
+	"update_memory",
 	// Kept so saved disabledTools and usage stats that name it still parse.
 	"custom_tool",
 	"invalid_tool_call",

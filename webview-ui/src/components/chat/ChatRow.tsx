@@ -30,6 +30,7 @@ import { ToolUseBlock, ToolUseBlockHeader } from "../common/ToolUseBlock"
 import UpdateTodoListToolBlock from "./UpdateTodoListToolBlock"
 import { TodoChangeDisplay } from "./TodoChangeDisplay"
 import CodeAccordion from "../common/CodeAccordion"
+import { AgentChangesCard } from "./AgentChanges"
 import MarkdownBlock from "../common/MarkdownBlock"
 import { ReasoningBlock } from "./ReasoningBlock"
 import Thumbnails from "../common/Thumbnails"
@@ -46,6 +47,7 @@ import { FollowUpSuggest } from "./FollowUpSuggest"
 import { BatchFilePermission } from "./BatchFilePermission"
 import { BatchDiffApproval } from "./BatchDiffApproval"
 import { ProgressIndicator } from "./ProgressIndicator"
+import { MemoryRow } from "./MemoryRow"
 import { Markdown } from "./Markdown"
 import { CommandExecution } from "./CommandExecution"
 import { CommandExecutionError } from "./CommandExecutionError"
@@ -896,8 +898,17 @@ export const ChatRowContent = ({
 						</div>
 					</>
 				)
+			case "applyAgentChanges":
+				return <AgentChangesCard tool={tool} />
 			case "spawnAgent":
-				return <SubagentCard content={tool.content} />
+				return (
+					<SubagentCard
+						content={tool.content}
+						agentTitle={tool.agentTitle}
+						agentEdits={tool.agentEdits}
+						agentMode={tool.agentMode}
+					/>
+				)
 			case "newTask":
 				const childTaskId = getLinkedChildTaskId(message, clineMessages, currentTaskItem?.childIds ?? [])
 
@@ -1020,6 +1031,32 @@ export const ChatRowContent = ({
 					</>
 				)
 			}
+			case "createDocument":
+				return (
+					<>
+						<div style={headerStyle}>
+							{toolIcon(tool.isProtected ? "lock" : "file")}
+							<span style={{ fontWeight: "bold" }}>{t("chat:createDocument.wants")}</span>
+						</div>
+						<div className="flex flex-col gap-1 pl-6">
+							{message.type === "ask" &&
+								(tool.isProtected || tool.isOutsideWorkspace || tool.replacesFile) && (
+									<div className="text-vscode-editorWarning-foreground">
+										{tool.isProtected && <div>{t("chat:createDocument.protected")}</div>}
+										{tool.isOutsideWorkspace && <div>{t("chat:createDocument.outside")}</div>}
+										{tool.replacesFile && <div>{t("chat:createDocument.replaces")}</div>}
+									</div>
+								)}
+							<CodeAccordion
+								path={tool.path}
+								code={tool.content ?? ""}
+								language="markdown"
+								isExpanded={isExpanded}
+								onToggleExpand={handleToggleExpand}
+							/>
+						</div>
+					</>
+				)
 			case "generateImage":
 				return (
 					<>
@@ -1495,6 +1532,8 @@ export const ChatRowContent = ({
 					if (!sayTool) return null
 
 					switch (sayTool.tool) {
+						case "updateMemory":
+							return sayTool.memory ? <MemoryRow ts={message.ts} memory={sayTool.memory} /> : null
 						case "runSlashCommand": {
 							const slashCommandInfo = sayTool
 							return (

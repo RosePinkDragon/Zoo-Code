@@ -128,14 +128,37 @@
 			"failed": "Ha fallat"
 		},
 		"phases": {
+			"thinking": "Pensant",
+			"silent": "Sense dades del model des de fa {{time}}",
 			"starting": "S’està iniciant",
 			"request": "Sol·licitud al model",
 			"reading": "S’estan llegint fitxers",
 			"retry": "Esperant per reintentar",
 			"summary": "S’està resumint"
 		},
+		"changes": {
+			"discardWarning": "Aquests canvis se suprimiran definitivament. El projecte no canvia.",
+			"diffCut": "Les diferències són massa llargues i aquí no es mostren completes.",
+			"openDiff": "Obre totes les diferències",
+			"wantsToApply": "Zoo vol aplicar al projecte els canvis de l'agent \"{{title}}\"",
+			"wantsToDiscard": "Zoo vol descartar els canvis de l'agent \"{{title}}\"",
+			"showDiff": "Mostra les diferències",
+			"title": "Fitxers modificats",
+			"ownCopy": "Edita fitxers en una còpia pròpia del projecte",
+			"mode": "Mode: {{mode}}",
+			"added": "Afegit",
+			"modified": "Modificat",
+			"deleted": "Suprimit"
+		},
+		"steps": {
+			"title": "Passos",
+			"task": "Tasca",
+			"message": "Missatge de seguiment",
+			"correction": "S’ha demanat al model que repeteixi una crida d’eina no vàlida",
+			"retry": "La sol·licitud ha fallat i s’ha tornat a intentar"
+		},
 		"stopReasons": {
-			"timeout": "L’execució ha arribat al límit de 10 minuts.",
+			"timeout": "L’execució ha arribat al límit de {{minutes}} minuts.",
 			"disabled": "Els subagents s’han desactivat a la configuració experimental."
 		}
 	},

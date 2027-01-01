@@ -114,3 +114,8 @@ export interface GenerateImageParams {
 	path: string
 	image?: string
 }
+
+export interface CreateDocumentParams {
+	path: string
+	content: string
+}

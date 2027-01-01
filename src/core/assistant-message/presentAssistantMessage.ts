@@ -4,7 +4,7 @@ import { DispatchState, transitionDispatch } from "../task/dispatchState"
 import { serializeError } from "serialize-error"
 import { Anthropic } from "@anthropic-ai/sdk"
 
-import type { ToolName, ClineAsk, ClineMessage, ToolProgressStatus } from "@roo-code/types"
+import type { ToolName, ClineAsk, ClineMessage, ClineSayTool, ToolProgressStatus } from "@roo-code/types"
 import { TelemetryEventName } from "@roo-code/types"
 import { TelemetryService } from "@roo-code/telemetry"
 
@@ -39,10 +39,14 @@ import { updateTodoListTool } from "../tools/UpdateTodoListTool"
 import { runSlashCommandTool } from "../tools/RunSlashCommandTool"
 import { skillTool } from "../tools/SkillTool"
 import { mcpLoadTool } from "../tools/McpLoadTool"
+import { createDocumentTool } from "../tools/CreateDocumentTool"
+import { updateMemoryTool } from "../tools/UpdateMemoryTool"
 import { generateImageTool } from "../tools/GenerateImageTool"
 import { applyDiffTool as applyDiffToolClass } from "../tools/ApplyDiffTool"
 import { isValidToolName, validateToolUse } from "../tools/validateToolUse"
-import { dispatchSubagent, startInput } from "../subagents/dispatch"
+import { dispatchSubagent, readChanges, readStart } from "../subagents/dispatch"
+import { applyInput, messageInput, readInput } from "../subagents/input"
+import { subagents } from "../subagents/manager"
 import { buildToolRequirements, type RequestPolicySnapshot } from "../prompts/tools/effective-tool-policy"
 import { codebaseSearchTool } from "../tools/CodebaseSearchTool"
 
@@ -550,6 +554,7 @@ async function presentAssistantMessageBlock(cline: Task, policySnapshot: Request
 						return `[${block.name} for '${block.params.command}'${block.params.args ? ` with args: ${block.params.args}` : ""}]`
 					case "skill":
 						return `[${block.name} for '${block.params.skill}'${block.params.args ? ` with args: ${block.params.args}` : ""}]`
+					case "create_document":
 					case "generate_image":
 						return `[${block.name} for '${block.params.path}']`
 					default:
@@ -842,8 +847,11 @@ async function presentAssistantMessageBlock(cline: Task, policySnapshot: Request
 				}
 			}
 
-			// Identical waits and status queries can observe new progress.
-			if (!block.partial && block.name !== "wait_agent" && block.name !== "get_agent_status") {
+			// Identical waits and status queries can observe new progress while a subagent works.
+			const canSeeProgress =
+				(block.name === "wait_agent" || block.name === "get_agent_status") &&
+				subagents.pendingIds(cline).length > 0
+			if (!block.partial && !canSeeProgress) {
 				// Use the detector to check for repetition, passing the ToolUse
 				// block directly.
 				const repetitionCheck = cline.toolRepetitionDetector.check(block)
@@ -1054,6 +1062,8 @@ async function presentAssistantMessageBlock(cline: Task, policySnapshot: Request
 					})
 					break
 				case "spawn_agent":
+				case "message_agent":
+				case "apply_agent_changes":
 				case "get_agent_status":
 				case "wait_agent":
 				case "stop_agent":
@@ -1061,13 +1071,58 @@ async function presentAssistantMessageBlock(cline: Task, policySnapshot: Request
 						try {
 							let approval: ClineMessage | undefined
 							if (block.name === "spawn_agent") {
-								const { message } = startInput.parse(block.nativeArgs)
-								const text = JSON.stringify({ tool: "spawnAgent", content: message, toolCallId })
+								const { message, edit, mode } = readStart(cline, block.nativeArgs, policySnapshot)
+								const text = JSON.stringify({
+									tool: "spawnAgent",
+									...(edit && { agentEdits: true }),
+									...(mode && { agentMode: mode.name, modeSlug: mode.slug }),
+									content: message,
+									toolCallId,
+								})
 								if (!(await askApproval("tool", text))) break
 								approval = findLast(
 									cline.clineMessages,
 									(item) => item.ask === "tool" && item.text === text,
 								)
+							}
+							if (block.name === "message_agent") {
+								const { id, message } = readInput(messageInput, block.nativeArgs)
+								const { title: agentTitle, mode } = subagents.messageDetails(cline, id)
+								const text = JSON.stringify({
+									tool: "spawnAgent",
+									agentTitle,
+									...(mode && {
+										agentMode: getModeBySlug(mode, policySnapshot.customModes)?.name ?? mode,
+										modeSlug: mode,
+									}),
+									content: message,
+									toolCallId,
+								})
+								if (!(await askApproval("tool", text))) break
+								approval = findLast(
+									cline.clineMessages,
+									(item) => item.ask === "tool" && item.text === text,
+								)
+							}
+							if (block.name === "apply_agent_changes") {
+								const { id, discard } = readInput(applyInput, block.nativeArgs)
+								const { title, changes, diff, diffFile } = await readChanges(
+									cline,
+									id,
+									policySnapshot,
+									discard,
+								)
+								const text = JSON.stringify({
+									tool: "applyAgentChanges",
+									agentTitle: title,
+									agentChanges: changes,
+									...(discard && { agentDiscards: true }),
+									diff,
+									agentDiffFile: diffFile,
+									toolCallId,
+								} satisfies ClineSayTool & { toolCallId?: string })
+								if (!(await askApproval("tool", text))) break
+								if (!discard) await checkpointSaveAndMark(cline)
 							}
 							const result = await dispatchSubagent(
 								cline,
@@ -1077,8 +1132,26 @@ async function presentAssistantMessageBlock(cline: Task, policySnapshot: Request
 								policySnapshot,
 								approval,
 							)
-							pushToolResult(JSON.stringify(result))
+							cline.consecutiveMistakeCount = 0
+							// The agents keep running. Answer the user now, not after the last agent.
+							const feedback =
+								block.name === "wait_agent" || block.name === "get_agent_status"
+									? await cline.takeQueuedFeedback()
+									: undefined
+							if (!feedback) {
+								pushToolResult(JSON.stringify(result))
+								break
+							}
+							const { text, images, segments } = feedback
+							// Only this copy opens file mentions and commands.
+							const userInput = text ? await cline.userInputContent(text, segments) : []
+							const next =
+								"The user sent the message after this result just now. First answer it in plain text. " +
+								"If agents are still active and you need them, call wait_agent again in the same response."
+							pushToolResult(formatResponse.toolResult(JSON.stringify({ next, result }), images))
+							cline.userMessageContent.push(...userInput)
 						} catch (error) {
+							cline.consecutiveMistakeCount++
 							cline.didToolFailInCurrentTurn = true
 							cline.recordToolError(block.name)
 							await handleError(
@@ -1123,6 +1196,23 @@ async function presentAssistantMessageBlock(cline: Task, policySnapshot: Request
 					break
 				case "skill":
 					await skillTool.handle(cline, block as ToolUse<"skill">, {
+						askApproval,
+						handleError,
+						pushToolResult,
+						toolCallId,
+					})
+					break
+				case "update_memory":
+					await updateMemoryTool.handle(cline, block as ToolUse<"update_memory">, {
+						askApproval,
+						handleError,
+						pushToolResult,
+						toolCallId,
+					})
+					break
+				case "create_document":
+					await checkpointSaveAndMark(cline)
+					await createDocumentTool.handle(cline, block as ToolUse<"create_document">, {
 						askApproval,
 						handleError,
 						pushToolResult,

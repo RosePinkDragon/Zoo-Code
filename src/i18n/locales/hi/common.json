@@ -11,6 +11,7 @@
 		"requesty_deep_link_detail": "इससे सक्रिय प्रदाता बदल जाएगा। बाद के अनुरोध आपकी बातचीत और वर्कस्पेस सामग्री को यहाँ भेज सकते हैं:\n{{url}}\n\nकेवल तभी जारी रखें जब आपने ये क्रेडेंशियल मांगे हों और आप इस गंतव्य पर भरोसा करते हों।"
 	},
 	"errors": {
+		"agent_changes_conflict": "कुछ नहीं बदला। ये फ़ाइलें प्रोजेक्ट में भी बदली हैं: {{files}}",
 		"invalid_data_uri": "अमान्य डेटा URI फॉर्मेट",
 		"error_copying_image": "छवि कॉपी करने में त्रुटि: {{errorMessage}}",
 		"error_saving_image": "छवि सहेजने में त्रुटि: {{errorMessage}}",
@@ -117,7 +118,9 @@
 			"completionError": "OpenAI Codex completion error: {{message}}"
 		},
 		"rooHistoryImport": "Roo Code इतिहास आयात करने में विफल: {{error}}",
-		"invalid_requesty_url": "Requesty का बेस URL अमान्य है"
+		"invalid_requesty_url": "Requesty का बेस URL अमान्य है",
+		"memory_undo": "पूर्ववत नहीं किया जा सका। हो सकता है कि इस संदेश के बाद मेमोरी बदल गई हो। बदलने के लिए फ़ाइल खोलें।",
+		"memory_open": "मेमोरी फ़ाइल नहीं खुल सकी।"
 	},
 	"checkpoints": {
 		"restart_after_restore_failure": "चेकपॉइंट पुनर्स्थापित नहीं हो सका और कार्य रुका हुआ है। क्या तुम इसे फिर से शुरू करना चाहते हो?",

@@ -112,14 +112,37 @@
 			"failed": "Gagal"
 		},
 		"phases": {
+			"thinking": "Berpikir",
+			"silent": "Tidak ada data dari model selama {{time}}",
 			"starting": "Memulai",
 			"request": "Permintaan model",
 			"reading": "Membaca berkas",
 			"retry": "Menunggu percobaan ulang",
 			"summary": "Meringkas"
 		},
+		"changes": {
+			"discardWarning": "Perubahan ini akan dihapus secara permanen. Proyek tidak berubah.",
+			"diffCut": "Perbedaan terlalu panjang, jadi tidak lengkap di sini.",
+			"openDiff": "Buka semua perbedaan",
+			"wantsToApply": "Zoo ingin menerapkan perubahan agen \"{{title}}\" ke proyek",
+			"wantsToDiscard": "Zoo ingin membuang perubahan agen \"{{title}}\"",
+			"showDiff": "Tampilkan perbedaan",
+			"title": "File yang diubah",
+			"ownCopy": "Mengedit file di salinan proyeknya sendiri",
+			"mode": "Mode: {{mode}}",
+			"added": "Ditambahkan",
+			"modified": "Diubah",
+			"deleted": "Dihapus"
+		},
+		"steps": {
+			"title": "Langkah",
+			"task": "Tugas",
+			"message": "Pesan lanjutan",
+			"correction": "Model diminta mengulangi panggilan alat yang tidak valid",
+			"retry": "Permintaan gagal dan dikirim ulang"
+		},
 		"stopReasons": {
-			"timeout": "Eksekusi mencapai batas waktu 10 menit.",
+			"timeout": "Eksekusi mencapai batas waktu {{minutes}} menit.",
 			"disabled": "Subagen dinonaktifkan di pengaturan Eksperimental."
 		}
 	},

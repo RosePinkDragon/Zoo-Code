@@ -120,14 +120,37 @@
 			"failed": "Fehlgeschlagen"
 		},
 		"phases": {
+			"thinking": "Denkt nach",
+			"silent": "Seit {{time}} keine Daten vom Modell",
 			"starting": "Wird gestartet",
 			"request": "Modellanfrage",
 			"reading": "Dateien werden gelesen",
 			"retry": "Wartet auf Wiederholung",
 			"summary": "Wird zusammengefasst"
 		},
+		"changes": {
+			"discardWarning": "Diese Änderungen werden endgültig gelöscht. Das Projekt ändert sich nicht.",
+			"diffCut": "Die Unterschiede sind zu lang und werden hier nicht vollständig angezeigt.",
+			"openDiff": "Alle Unterschiede öffnen",
+			"wantsToApply": "Zoo möchte die Änderungen des Agenten \"{{title}}\" in das Projekt übernehmen",
+			"wantsToDiscard": "Zoo möchte die Änderungen des Agenten \"{{title}}\" verwerfen",
+			"showDiff": "Unterschiede anzeigen",
+			"title": "Geänderte Dateien",
+			"ownCopy": "Bearbeitet Dateien in einer eigenen Kopie des Projekts",
+			"mode": "Modus: {{mode}}",
+			"added": "Hinzugefügt",
+			"modified": "Geändert",
+			"deleted": "Gelöscht"
+		},
+		"steps": {
+			"title": "Schritte",
+			"task": "Aufgabe",
+			"message": "Folgenachricht",
+			"correction": "Das Modell wurde gebeten, einen ungültigen Werkzeugaufruf zu wiederholen",
+			"retry": "Die Anfrage ist fehlgeschlagen und wurde wiederholt"
+		},
 		"stopReasons": {
-			"timeout": "Die Ausführung hat das 10-Minuten-Limit erreicht.",
+			"timeout": "Die Ausführung hat das {{minutes}}-Minuten-Limit erreicht.",
 			"disabled": "Subagenten wurden in den experimentellen Einstellungen deaktiviert."
 		}
 	},

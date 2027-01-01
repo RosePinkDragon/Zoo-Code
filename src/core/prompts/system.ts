@@ -17,6 +17,7 @@ import { McpHub } from "../../services/mcp/McpHub"
 import { CodeIndexManagerRegistry } from "../../services/code-index/code-index-manager-registry"
 import { SkillsManager } from "../../services/skills/SkillsManager"
 
+import { memorySection } from "../memory/prompt"
 import type { SystemPromptSettings } from "./types"
 import type { InstructionFailureCollector } from "./sections/custom-instructions"
 import { resolveEffectiveToolPolicy } from "./tools/effective-tool-policy"
@@ -95,6 +96,8 @@ async function generatePrompt(
 		getSkillsSection(skillsManager, mode as string, policy),
 	])
 
+	const memory = settings?.memories ? memorySection(settings.memories, policy.tools.has("update_memory")) : ""
+
 	// Tools catalog is not included in the system prompt.
 	const toolsCatalog = ""
 
@@ -115,7 +118,7 @@ ${getRulesSection(cwd, settings, policy)}
 ${getSystemInfoSection(cwd, policy)}
 
 ${getObjectiveSection(policy)}
-
+${memory && `\n${memory}\n`}
 ${await addCustomInstructions(baseInstructions, globalCustomInstructions || "", cwd, mode, {
 	language: language ?? formatLanguage(vscode.env.language),
 	rooIgnoreInstructions,

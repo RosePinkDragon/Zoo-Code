@@ -136,14 +136,37 @@
 			"failed": "Niepowodzenie"
 		},
 		"phases": {
+			"thinking": "Myśli",
+			"silent": "Brak danych z modelu od {{time}}",
 			"starting": "Uruchamianie",
 			"request": "Żądanie do modelu",
 			"reading": "Czytanie plików",
 			"retry": "Oczekiwanie na ponowienie",
 			"summary": "Podsumowywanie"
 		},
+		"changes": {
+			"discardWarning": "Te zmiany zostaną trwale usunięte. Projekt się nie zmieni.",
+			"diffCut": "Różnice są zbyt długie i nie są tu pokazane w całości.",
+			"openDiff": "Otwórz wszystkie różnice",
+			"wantsToApply": "Zoo chce wprowadzić zmiany agenta \"{{title}}\" do projektu",
+			"wantsToDiscard": "Zoo chce odrzucić zmiany agenta \"{{title}}\"",
+			"showDiff": "Pokaż różnice",
+			"title": "Zmienione pliki",
+			"ownCopy": "Edytuje pliki we własnej kopii projektu",
+			"mode": "Tryb: {{mode}}",
+			"added": "Dodano",
+			"modified": "Zmieniono",
+			"deleted": "Usunięto"
+		},
+		"steps": {
+			"title": "Kroki",
+			"task": "Zadanie",
+			"message": "Wiadomość uzupełniająca",
+			"correction": "Poproszono model o powtórzenie nieprawidłowego wywołania narzędzia",
+			"retry": "Żądanie nie powiodło się i zostało wysłane ponownie"
+		},
 		"stopReasons": {
-			"timeout": "Uruchomienie osiągnęło limit 10 minut.",
+			"timeout": "Uruchomienie osiągnęło limit {{minutes}} minut.",
 			"disabled": "Podagenci zostali wyłączeni w ustawieniach eksperymentalnych."
 		}
 	},

@@ -17,14 +17,30 @@ export function SubagentShortcut({ enabled }: { enabled?: boolean }) {
 	) : null
 }
 
-export function SubagentCard({ content }: { content?: string }) {
+export function SubagentCard({
+	content,
+	agentTitle,
+	agentEdits,
+	agentMode,
+}: {
+	content?: string
+	agentTitle?: string
+	agentEdits?: boolean
+	agentMode?: string
+}) {
 	const { t } = useAppTranslation()
 	return (
 		<div className="flex flex-col gap-2">
 			<div className="flex items-center gap-2 font-semibold">
 				<Split className="size-4" />
-				{t("settings:experimental.SUBAGENTS.name")}
+				{agentTitle
+					? `${t("common:subagents.steps.message")}: ${agentTitle}`
+					: t("settings:experimental.SUBAGENTS.name")}
 			</div>
+			{agentEdits && (
+				<div className="text-vscode-descriptionForeground">{t("common:subagents.changes.ownCopy")}</div>
+			)}
+			{agentMode && <div>{t("common:subagents.changes.mode", { mode: agentMode })}</div>}
 			<div className="whitespace-pre-wrap break-words">{content}</div>
 			<MonitorButton className="self-start text-vscode-textLink-foreground hover:underline" />
 		</div>

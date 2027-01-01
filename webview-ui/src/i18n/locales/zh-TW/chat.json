@@ -233,6 +233,12 @@
 	"instructions": {
 		"wantsToFetch": "Zoo 想要取得詳細指示以協助目前工作"
 	},
+	"createDocument": {
+		"wants": "Zoo 想建立文件:",
+		"protected": "此檔案受保護。",
+		"outside": "此檔案位於工作區之外。",
+		"replaces": "這會取代現有檔案。"
+	},
 	"fileOperations": {
 		"wantsToRead": "Zoo 想要讀取此檔案",
 		"wantsToReadMultiple": "Zoo 想要讀取多個檔案",
@@ -493,5 +499,17 @@
 	},
 	"diffView": {
 		"hiddenLines_other": "已隱藏 {{count}} 行"
+	},
+	"memory": {
+		"saved": "已儲存記憶",
+		"changed": "已變更記憶",
+		"forgotten": "已刪除記憶",
+		"undone": "已復原記憶變更",
+		"undo": "復原",
+		"open": "開啟檔案",
+		"project": "此專案",
+		"general": "所有專案",
+		"old": "原內容：",
+		"new": "新內容："
 	}
 }

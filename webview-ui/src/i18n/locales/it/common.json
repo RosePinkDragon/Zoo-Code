@@ -128,14 +128,37 @@
 			"failed": "Non riuscita"
 		},
 		"phases": {
+			"thinking": "Sta pensando",
+			"silent": "Nessun dato dal modello da {{time}}",
 			"starting": "Avvio",
 			"request": "Richiesta al modello",
 			"reading": "Lettura dei file",
 			"retry": "In attesa di riprovare",
 			"summary": "Riepilogo in corso"
 		},
+		"changes": {
+			"discardWarning": "Queste modifiche verranno eliminate definitivamente. Il progetto non cambia.",
+			"diffCut": "Le differenze sono troppo lunghe e qui non sono complete.",
+			"openDiff": "Apri tutte le differenze",
+			"wantsToApply": "Zoo vuole applicare al progetto le modifiche dell'agente \"{{title}}\"",
+			"wantsToDiscard": "Zoo vuole scartare le modifiche dell'agente \"{{title}}\"",
+			"showDiff": "Mostra le differenze",
+			"title": "File modificati",
+			"ownCopy": "Modifica i file nella propria copia del progetto",
+			"mode": "Modalità: {{mode}}",
+			"added": "Aggiunto",
+			"modified": "Modificato",
+			"deleted": "Eliminato"
+		},
+		"steps": {
+			"title": "Passaggi",
+			"task": "Attività",
+			"message": "Messaggio di follow-up",
+			"correction": "È stato chiesto al modello di ripetere una chiamata a strumento non valida",
+			"retry": "La richiesta non è riuscita ed è stata inviata di nuovo"
+		},
 		"stopReasons": {
-			"timeout": "L’esecuzione ha raggiunto il limite di 10 minuti.",
+			"timeout": "L’esecuzione ha raggiunto il limite di {{minutes}} minuti.",
 			"disabled": "I sottoagenti sono stati disabilitati nelle impostazioni sperimentali."
 		}
 	},

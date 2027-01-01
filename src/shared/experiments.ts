@@ -6,6 +6,7 @@ export const EXPERIMENT_IDS = {
 	RUN_SLASH_COMMAND: "runSlashCommand",
 	PARALLEL_TOOL_EXECUTION: "parallelToolExecution",
 	SUBAGENTS: "subagents",
+	MEMORY: "memory",
 	DYNAMIC_THINKING_EFFORT: "dynamicThinkingEffort",
 } as const satisfies Record<string, ExperimentId>
 
@@ -26,6 +27,7 @@ export const experimentConfigsMap: Record<ExperimentKey, ExperimentConfig> = {
 	// TODO: add i18n keys (settings:experimental.PARALLEL_TOOL_EXECUTION.name/.description) in the same PR that sets showInSettings: true
 	PARALLEL_TOOL_EXECUTION: { enabled: false, showInSettings: false },
 	SUBAGENTS: { enabled: false },
+	MEMORY: { enabled: true },
 	DYNAMIC_THINKING_EFFORT: { enabled: false },
 }
 

@@ -1,4 +1,5 @@
-import { SubagentManager, nextAgentState } from "../manager"
+import type { ClineMessage } from "@roo-code/types"
+import { SubagentManager, nextAgentState, type SubagentWorker } from "../manager"
 
 const owner = { taskId: "parent" }
 function setup(limit = 2) {
@@ -8,6 +9,181 @@ function setup(limit = 2) {
 }
 
 describe("SubagentManager", () => {
+	it("makes room for new runs by dropping the oldest finished run", async () => {
+		const manager = setup(8)
+		const first = manager.spawn(owner, "0", "first", async () => "done")
+		for (let i = 1; i < 64; i++) manager.spawn(owner, String(i), "run", () => new Promise(() => {}))
+		await vi.waitFor(() => expect(manager.status(owner, [first])[0].state).toBe("succeeded"))
+		const next = manager.spawn(owner, "64", "next", async () => "done", undefined, 30)
+		expect(manager.snapshots(owner).find(({ id }) => id === next)?.requestLimit).toBe(30)
+		expect(manager["runs"].has(first)).toBe(false)
+		// The result stays visible in its task.
+		expect(manager.snapshots(owner).find(({ id }) => id === first)?.output).toBe("done")
+		expect(() => manager.spawn(owner, "65", "too many", async () => "")).toThrow("Too many subagents")
+		manager.dispose()
+	})
+
+	it("ends a wait on shutdown while the result of a queued run is still being saved", async () => {
+		const manager = setup(1)
+		const task = { ...owner, persistSubagentResult: () => new Promise<void>(() => {}) }
+		manager.spawn(task, "a", "busy", () => new Promise(() => {}))
+		const queued = manager.spawn(task, "b", "queued", async () => "", { type: "ask", ask: "tool", ts: 1 })
+		const waiting = manager.wait(task, [queued], "all", 60_000)
+		manager.dispose()
+		expect((await waiting).agents[0].state).toBe("cancelled")
+	})
+
+	it("logs the steps of a run without adding them to the tool results", async () => {
+		const manager = setup(1)
+		const id = manager.spawn(owner, "a", "steps", async (_signal, report) => {
+			report({ step: { kind: "task", text: "the task" } })
+			for (let i = 0; i < 400; i++) report({ step: { kind: "tool", text: `read_file ${i}` } })
+			report({ step: { kind: "note", text: "x".repeat(5000) } })
+			return "done"
+		})
+		const { agents } = await manager.wait(owner, [id], "all", 1000)
+		const steps = manager.steps(id, owner)!
+		expect(steps).toHaveLength(300)
+		expect(steps[0]).toEqual({ id: 0, kind: "task", text: "the task" })
+		expect(steps.at(-1)!.id).toBe(401)
+		expect(steps.at(-1)!.text).toHaveLength(2000)
+		expect(agents[0]).not.toHaveProperty("steps")
+		expect(agents[0]).not.toHaveProperty("step")
+		manager.release(owner)
+		expect(manager.steps(id, owner)).toHaveLength(300)
+		expect(manager.steps(id, { taskId: "other" })).toBeUndefined()
+		manager.dispose()
+	})
+
+	describe("follow-up messages", () => {
+		// Answers with the messages that it took. Each call waits for release().
+		const echo = () => {
+			const gates: (() => void)[] = []
+			const worker = vi.fn<SubagentWorker>(async (signal, _report, _id, take) => {
+				const taken = take()
+				await new Promise<void>((resolve) => {
+					gates.push(resolve)
+					signal.addEventListener("abort", () => resolve())
+				})
+				return `answer ${taken.join()}`
+			})
+			return { worker, release: () => vi.waitFor(() => gates.pop()!()) }
+		}
+		const wait = async (manager: SubagentManager, id: string) =>
+			(await manager.wait(owner, [id], "all", 1000)).agents[0]
+
+		it("starts a finished run again and reports each unread result once", async () => {
+			const manager = setup(1)
+			const { worker, release } = echo()
+			const approval: ClineMessage = { type: "ask", ask: "tool", ts: 1 }
+			const id = manager.spawn(owner, "a", "work", worker, approval)
+			expect(manager.unread(owner)).toEqual([])
+			await release()
+			await vi.waitFor(() => expect(manager.unread(owner)).toHaveLength(1))
+			expect((await wait(manager, id)).output).toBe("answer ")
+			expect(manager.unread(owner)).toEqual([])
+
+			expect(manager.message(owner, id, "fix it").state).toBe("running")
+			expect(manager.pendingIds(owner)).toEqual([id])
+			await release()
+			expect(await wait(manager, id)).toMatchObject({ state: "succeeded", output: "answer fix it" })
+			expect(approval.subagentResult?.output).toBe("answer fix it")
+			expect(manager.steps(id, owner)).toMatchObject([
+				{ kind: "answer", text: "answer" },
+				{ kind: "message", text: "fix it" },
+			])
+			manager.dispose()
+		})
+
+		it("keeps an answer that the parent has not read", async () => {
+			const manager = setup(1)
+			const { worker, release } = echo()
+			const id = manager.spawn(owner, "a", "work", worker)
+			// The worker has already taken its messages, so this one arrives too late for the first answer.
+			manager.message(owner, id, "also this")
+			await release()
+			await vi.waitFor(() => expect(worker).toHaveBeenCalledTimes(2))
+			expect(manager.unread(owner)).toEqual([])
+			await release()
+			expect((await wait(manager, id)).output).toBe("answer \n\nanswer also this")
+			manager.dispose()
+		})
+
+		it("continues a stopped run and does not announce a run that the parent stopped", async () => {
+			const manager = setup(1)
+			const { worker, release } = echo()
+			const id = manager.spawn(owner, "a", "work", worker)
+			manager.stop(id, owner)
+			expect(() => manager.message(owner, id, "x")).toThrow("stopping")
+			expect((await wait(manager, id)).state).toBe("cancelled")
+			expect(manager.unread(owner)).toEqual([])
+			manager.message(owner, id, "go on")
+			await release()
+			const agent = await wait(manager, id)
+			expect(agent).toMatchObject({ state: "succeeded", output: "answer go on" })
+			expect(agent.stopReason).toBeUndefined()
+			manager.dispose()
+		})
+
+		it("drops a run when a rewind removes its follow-up", async () => {
+			const manager = setup(1)
+			const { worker, release } = echo()
+			const approval: ClineMessage = { type: "ask", ask: "tool", ts: 1, messageId: "spawn" }
+			const followUp: ClineMessage = { type: "ask", ask: "tool", ts: 2, messageId: "message" }
+			const id = manager.spawn(owner, "a", "work", worker, approval)
+			await release()
+			await wait(manager, id)
+			manager.message(owner, id, "fix it", followUp)
+			await release()
+			await wait(manager, id)
+			manager.restore(owner, [{ ...approval }, { ...followUp }], [])
+			expect(manager.messageDetails(owner, id)).toEqual({ title: "work", mode: undefined })
+			const kept = { ...approval }
+			manager.restore(owner, [kept], [])
+			expect(kept.subagentResult).toBeUndefined()
+			expect(() => manager.message(owner, id, "again")).toThrow("Unknown subagent ID")
+			manager.dispose()
+		})
+
+		it("waits for a free slot and limits the number of unread messages", async () => {
+			const manager = setup(1)
+			const { worker, release } = echo()
+			const id = manager.spawn(owner, "a", "work", worker)
+			await release()
+			await wait(manager, id)
+			manager.spawn(owner, "b", "busy", echo().worker)
+			for (let i = 0; i < 8; i++) expect(manager.message(owner, id, "m").state).toBe("queued")
+			expect(() => manager.message(owner, id, "m")).toThrow("too many unread")
+			expect(worker).toHaveBeenCalledTimes(1)
+			manager.stop(id, owner)
+			expect(manager.message(owner, id, "after a stop").state).toBe("queued")
+			expect(() => manager.message({ taskId: "other" }, id, "m")).toThrow("Unknown subagent ID")
+			manager.release(owner)
+			expect(() => manager.message(owner, id, "m")).toThrow("no longer available")
+			expect(() => manager.messageDetails(owner, id)).toThrow("no longer available")
+			manager.dispose()
+		})
+	})
+
+	it("still answers for a finished run that another task pushed out", async () => {
+		const manager = setup(8)
+		const first = manager.spawn(owner, "a", "first", async () => "done")
+		const slow = manager.spawn(owner, "b", "slow", () => new Promise(() => {}))
+		await vi.waitFor(() => expect(manager.status(owner, [first])[0].state).toBe("succeeded"))
+		const waiting = manager.wait(owner, [first, slow], "all", 50)
+		const ended = vi.fn()
+		void waiting.then(ended)
+		const other = { taskId: "other" }
+		for (let i = 0; i < 63; i++) manager.spawn(other, String(i), "run", () => new Promise(() => {}))
+		expect(manager["runs"].has(first)).toBe(false)
+		await Promise.resolve()
+		expect(ended).not.toHaveBeenCalled()
+		expect(manager.status(owner, [first])[0].output).toBe("done")
+		expect((await waiting).agents[0].output).toBe("done")
+		expect(() => manager.status(other, [first])).toThrow("Unknown subagent ID")
+		manager.dispose()
+	})
+
 	it("bounds shutdown without cancelling a delayed write or reopening the manager", async () => {
 		vi.useFakeTimers()
 		const warn = vi.spyOn(console, "warn").mockImplementation(() => {})

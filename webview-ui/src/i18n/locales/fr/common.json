@@ -128,14 +128,37 @@
 			"failed": "Échouée"
 		},
 		"phases": {
+			"thinking": "Réflexion",
+			"silent": "Aucune donnée du modèle depuis {{time}}",
 			"starting": "Démarrage",
 			"request": "Requête au modèle",
 			"reading": "Lecture des fichiers",
 			"retry": "En attente de nouvelle tentative",
 			"summary": "Résumé en cours"
 		},
+		"changes": {
+			"discardWarning": "Ces modifications seront supprimées définitivement. Le projet ne change pas.",
+			"diffCut": "Les différences sont trop longues et ne sont pas complètes ici.",
+			"openDiff": "Ouvrir toutes les différences",
+			"wantsToApply": "Zoo veut appliquer au projet les modifications de l'agent \"{{title}}\"",
+			"wantsToDiscard": "Zoo veut abandonner les modifications de l'agent \"{{title}}\"",
+			"showDiff": "Afficher les différences",
+			"title": "Fichiers modifiés",
+			"ownCopy": "Modifie des fichiers dans sa propre copie du projet",
+			"mode": "Mode : {{mode}}",
+			"added": "Ajouté",
+			"modified": "Modifié",
+			"deleted": "Supprimé"
+		},
+		"steps": {
+			"title": "Étapes",
+			"task": "Tâche",
+			"message": "Message de suivi",
+			"correction": "Le modèle a dû répéter un appel d’outil non valide",
+			"retry": "La requête a échoué et a été renvoyée"
+		},
 		"stopReasons": {
-			"timeout": "L’exécution a atteint la limite de 10 minutes.",
+			"timeout": "L’exécution a atteint la limite de {{minutes}} minutes.",
 			"disabled": "Les sous-agents ont été désactivés dans les paramètres expérimentaux."
 		}
 	},

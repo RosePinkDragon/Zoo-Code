@@ -11,6 +11,7 @@
 		"requesty_deep_link_detail": "這將替換目前啟用的提供者。後續請求可能會將您的對話和工作區內容傳送到：\n{{url}}\n\n僅當您主動要求了這些憑證並且信任此目標時才繼續。"
 	},
 	"errors": {
+		"agent_changes_conflict": "未做任何變更。這些檔案在專案中也已變更：{{files}}",
 		"invalid_data_uri": "資料 URI 格式無效",
 		"error_copying_image": "複製圖片時發生錯誤：{{errorMessage}}",
 		"error_saving_image": "儲存圖片時發生錯誤：{{errorMessage}}",
@@ -117,7 +118,9 @@
 			"completionError": "OpenAI Codex completion error: {{message}}"
 		},
 		"rooHistoryImport": "匯入 Roo Code 歷史記錄失敗：{{error}}",
-		"invalid_requesty_url": "Requesty 基底 URL 設定無效"
+		"invalid_requesty_url": "Requesty 基底 URL 設定無效",
+		"memory_undo": "無法復原。記憶可能在此訊息之後已變更。請開啟檔案進行編輯。",
+		"memory_open": "無法開啟記憶檔案。"
 	},
 	"checkpoints": {
 		"restart_after_restore_failure": "存檔點還原失敗，工作已停止。要重新啟動工作嗎？",

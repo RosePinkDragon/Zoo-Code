@@ -1,5 +1,6 @@
 // npx vitest src/core/assistant-message/__tests__/presentAssistantMessage-tool-repetition.spec.ts
 
+import { subagents } from "../../subagents/manager"
 import * as agentDispatch from "../../subagents/dispatch"
 import { DispatchState } from "../../task/dispatchState"
 import { providerIdentifiers } from "@roo-code/types"
@@ -230,8 +231,9 @@ describe("presentAssistantMessage - Tool Repetition Detection", () => {
 	}
 
 	it.each(["wait_agent", "get_agent_status"] as const)(
-		"lets %s poll repeatedly and records a dispatch failure",
+		"lets %s poll repeatedly while a subagent works and records a dispatch failure",
 		async (name) => {
+			const pending = vi.spyOn(subagents, "pendingIds").mockReturnValue(["working"])
 			const spy = vi.spyOn(detector, "check")
 			for (let i = 0; i < 4; i++) {
 				startNextTurn([
@@ -242,6 +244,39 @@ describe("presentAssistantMessage - Tool Repetition Detection", () => {
 			expect(spy).not.toHaveBeenCalled()
 			expect(mockTask.didToolFailInCurrentTurn).toBe(true)
 			expect(mockTask.recordToolError).toHaveBeenCalledWith(name)
+			expect(mockTask.consecutiveMistakeCount).toBe(4)
+
+			// Without a working subagent, a repeated query cannot show anything new.
+			pending.mockReturnValue([])
+			startNextTurn([{ type: "tool_use", id: "idle", name, params: {}, nativeArgs: { ids: [] }, partial: false }])
+			await present()
+			expect(spy).toHaveBeenCalledOnce()
+			pending.mockRestore()
+		},
+	)
+
+	it.each(["wait_agent", "get_agent_status"] as const)(
+		"gives a queued user message to the model with %s",
+		async (name) => {
+			const dispatch = vi.spyOn(agentDispatch, "dispatchSubagent").mockResolvedValueOnce([])
+			const pushToolResultToUserContent = vi.fn()
+			const segments = [{ text: "status?", source: "user" }]
+			const input = { type: "text", text: "<user_message>\nstatus?\n</user_message>" }
+			const userInputContent = vi.fn(async () => [input])
+			Object.assign(mockTask, {
+				takeQueuedFeedback: vi.fn().mockResolvedValueOnce({ text: "status?", segments }),
+				userInputContent,
+				pushToolResultToUserContent,
+			})
+			startNextTurn([{ type: "tool_use", id: "poll", name, params: {}, nativeArgs: { ids: [] }, partial: false }])
+			await present()
+			expect(JSON.parse(pushToolResultToUserContent.mock.lastCall?.[0].content)).toEqual({
+				next: expect.stringContaining("First answer it in plain text"),
+				result: [],
+			})
+			expect(userInputContent).toHaveBeenCalledWith("status?", segments)
+			expect(mockTask.userMessageContent).toEqual([input])
+			dispatch.mockRestore()
 		},
 	)
 

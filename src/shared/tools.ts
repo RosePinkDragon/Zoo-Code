@@ -1,6 +1,13 @@
 import type { Anthropic } from "@anthropic-ai/sdk"
 
-import type { ClineAsk, ToolProgressStatus, ToolGroup, ToolName, GenerateImageParams } from "@roo-code/types"
+import type {
+	ClineAsk,
+	ToolProgressStatus,
+	ToolGroup,
+	ToolName,
+	CreateDocumentParams,
+	GenerateImageParams,
+} from "@roo-code/types"
 
 import type { CommandReview } from "./command-review"
 import type { DcgDecision } from "../services/destructive-command-guard/runner"
@@ -156,7 +163,15 @@ export type NativeToolArgs = {
 	edit_file: { file_path: string; old_string: string; new_string: string; expected_replacements?: number }
 	apply_patch: { patch: string }
 	list_files: { path: string; recursive?: boolean }
-	spawn_agent: { message: string; title?: string | null }
+	spawn_agent: {
+		message: string
+		title?: string | null
+		edit?: boolean | null
+		mode?: string | null
+		review_id?: string | null
+	}
+	message_agent: { id: string; message: string }
+	apply_agent_changes: { id: string; discard?: boolean | null }
 	get_agent_status: { ids?: string[] | null }
 	wait_agent: { ids: string[]; mode?: "all" | "any" | null; timeout_ms?: number | null }
 	stop_agent: { id: string }
@@ -167,6 +182,8 @@ export type NativeToolArgs = {
 	}
 	codebase_search: { query: string; path?: string }
 	generate_image: GenerateImageParams
+	create_document: CreateDocumentParams
+	update_memory: { text?: string | null; id?: string | null; scope?: string | null }
 	run_slash_command: { command: string; args?: string }
 	skill: { skill: string; args?: string }
 	search_files: { path: string; regex: string; file_pattern?: string | null }
@@ -234,6 +251,8 @@ export type ToolGroupConfig = {
 
 export const subagentTools = [
 	"spawn_agent",
+	"message_agent",
+	"apply_agent_changes",
 	"get_agent_status",
 	"wait_agent",
 	"stop_agent",
@@ -245,7 +264,7 @@ export const TOOL_GROUPS: Record<ToolGroup, ToolGroupConfig> = {
 		tools: ["read_file", "search_files", "list_files", "codebase_search"],
 	},
 	edit: {
-		tools: ["apply_diff", "write_to_file", "generate_image"],
+		tools: ["apply_diff", "write_to_file", "generate_image", "create_document"],
 		customTools: ["edit", "search_replace", "edit_file", "apply_patch"],
 	},
 	command: {
@@ -269,6 +288,7 @@ export const ALWAYS_AVAILABLE_TOOLS: ToolName[] = [
 	"update_todo_list",
 	"run_slash_command",
 	"skill",
+	"update_memory",
 ] as const
 
 /**

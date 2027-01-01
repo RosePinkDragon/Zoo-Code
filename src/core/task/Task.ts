@@ -36,6 +36,7 @@ import {
 	type ClineAsk,
 	type ExtensionState,
 	type ToolProgressStatus,
+	type ClineSayTool,
 	type HistoryItem,
 	type PendingTaskAction,
 	type CreateTaskOptions,
@@ -75,6 +76,8 @@ import { OutputTokenLimitError } from "../../api/providers/utils/output-token-li
 import { StreamStopError } from "../../api/providers/utils/stream-stop-error"
 
 // shared
+import { isMemoryLine } from "../../shared/memoryLines"
+import { safeJsonParse } from "../../shared/core"
 import { findLast, findLastIndex } from "../../shared/array"
 import { combineApiRequests } from "../../shared/combineApiRequests"
 import { combineCommandSequences } from "../../shared/combineCommandSequences"
@@ -104,6 +107,8 @@ import { getTaskDirectoryPath } from "../../utils/storage"
 
 // prompts
 import { formatResponse } from "../prompts/responses"
+import { isMemoryEnabled, memoriesForTask } from "../memory/prompt"
+import { undoMemory } from "../memory/store"
 import { SYSTEM_PROMPT } from "../prompts/system"
 import type { InstructionFailureCollector } from "../prompts/sections/custom-instructions"
 import { partitionDisabledToolsForProtocol } from "../prompts/tools/effective-tool-policy"
@@ -249,7 +254,8 @@ function queuedResponseForAsk(type: ClineAsk, text?: string): QueuedAskResolutio
 	if (type === "tool") {
 		try {
 			const tool = JSON.parse(text || "{}") as { tool?: string }
-			if (tool.tool === "newTask" || tool.tool === "spawnAgent" || tool.tool === "finishTask") {
+			// A queued message is feedback. It does not approve these tools.
+			if (["newTask", "spawnAgent", "applyAgentChanges", "finishTask"].includes(tool.tool ?? "")) {
 				return { response: "messageResponse", requiresDurableAck: true }
 			}
 		} catch {
@@ -435,7 +441,7 @@ export class Task extends EventEmitter<TaskEvents> implements TaskLike {
 	private taskApiConfigReady: Promise<void>
 
 	providerRef: WeakRef<ClineProvider>
-	private readonly globalStoragePath: string
+	readonly globalStoragePath: string
 	// Monotonic cancellation counter. `requestAbort()` and `requestDispose()` advance
 	// this fence, and the guarded-write path compares the value it captured when the
 	// write was queued with the value at publish time, so a queued write cannot publish
@@ -1233,6 +1239,27 @@ export class Task extends EventEmitter<TaskEvents> implements TaskLike {
 		this.pendingAction = pendingAction
 	}
 
+	private unsavedFeedbackId?: string
+
+	/** A message that could not be saved waits for the next ask. It must not end each wait for subagents. */
+	public hasQueuedFeedback(): boolean {
+		return (
+			this.mayDrainQueuedMessageForAsk() &&
+			!this.messageQueueService.messages.some(({ id }) => id === this.unsavedFeedbackId)
+		)
+	}
+
+	/** Takes the next queued message as feedback for a tool result. A message that cannot be saved stays queued. */
+	public async takeQueuedFeedback(): Promise<Pick<QueuedMessage, "text" | "images" | "segments"> | undefined> {
+		if (this.abort || !this.hasQueuedFeedback()) return undefined
+		const message = this.messageQueueService.claimNextMessage()
+		if (!message) return undefined
+		const { id, text, images, segments } = message
+		if (await this.persistQueuedFeedbackAndAcknowledge(id, text, images)) return { text, images, segments }
+		this.unsavedFeedbackId = id
+		return undefined
+	}
+
 	public async persistQueuedFeedbackAndAcknowledge(
 		messageId: string,
 		text?: string,
@@ -1824,6 +1851,24 @@ export class Task extends EventEmitter<TaskEvents> implements TaskLike {
 	public async persistSubagentResult(approval: ClineMessage) {
 		if (!this.clineMessages.includes(approval)) return
 		await saveSubagentResult({ taskId: this.taskId, globalStoragePath: this.globalStoragePath }, approval)
+	}
+
+	/** Reverses a memory change that the chat shows. */
+	public async undoMemoryChange(messageTs: number) {
+		const message = this.clineMessages.find(({ ts, say }) => ts === messageTs && say === "tool")
+		const tool = safeJsonParse<ClineSayTool>(message?.text)
+		if (!message || tool?.tool !== "updateMemory" || !tool.memory || tool.memory.undone) return
+		const before = message.text
+		// A second click must not start a second undo.
+		message.text = JSON.stringify({ ...tool, memory: { ...tool.memory, undone: true } })
+		try {
+			await undoMemory(this.globalStoragePath, this.cwd, tool.memory)
+		} catch (error) {
+			message.text = before
+			throw error
+		}
+		await this.saveClineMessages()
+		await this.updateClineMessage(message)
 	}
 
 	private async getSavedClineMessages(): Promise<ClineMessage[]> {
@@ -3486,7 +3531,7 @@ export class Task extends EventEmitter<TaskEvents> implements TaskLike {
 			const lastClineMessage = this.clineMessages
 				.slice()
 				.reverse()
-				.find((m) => !(m.ask === "resume_task" || m.ask === "resume_completed_task")) // Could be multiple resume tasks.
+				.find((m) => !(m.ask === "resume_task" || m.ask === "resume_completed_task" || isMemoryLine(m))) // Could be multiple resume tasks.
 
 			let askType: ClineAsk
 			if (this.initialStatus === "completed" || lastClineMessage?.ask === "completion_result") {
@@ -5725,6 +5770,9 @@ export class Task extends EventEmitter<TaskEvents> implements TaskLike {
 						.getConfiguration(Package.name)
 						.get<boolean>("newTaskRequireTodos", false),
 					isStealthModel: modelInfo?.isStealthModel,
+					memories: isMemoryEnabled(experiments)
+						? await memoriesForTask(this, this.globalStoragePath)
+						: undefined,
 				},
 				undefined, // todoList
 				this.api.getModel().id,

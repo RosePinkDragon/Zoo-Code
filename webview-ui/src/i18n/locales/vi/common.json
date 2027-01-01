@@ -112,14 +112,37 @@
 			"failed": "Thất bại"
 		},
 		"phases": {
+			"thinking": "Đang suy nghĩ",
+			"silent": "Không có dữ liệu từ mô hình trong {{time}}",
 			"starting": "Đang chuẩn bị",
 			"request": "Yêu cầu mô hình",
 			"reading": "Đang đọc tệp",
 			"retry": "Đang chờ thử lại",
 			"summary": "Đang tóm tắt"
 		},
+		"changes": {
+			"discardWarning": "Các thay đổi này sẽ bị xóa vĩnh viễn. Dự án không thay đổi.",
+			"diffCut": "Phần khác biệt quá dài nên không hiển thị đầy đủ ở đây.",
+			"openDiff": "Mở toàn bộ khác biệt",
+			"wantsToApply": "Zoo muốn đưa các thay đổi của tác tử \"{{title}}\" vào dự án",
+			"wantsToDiscard": "Zoo muốn bỏ các thay đổi của tác tử \"{{title}}\"",
+			"showDiff": "Hiện khác biệt",
+			"title": "Các tệp đã thay đổi",
+			"ownCopy": "Chỉnh sửa tệp trong bản sao riêng của dự án",
+			"mode": "Chế độ: {{mode}}",
+			"added": "Đã thêm",
+			"modified": "Đã sửa",
+			"deleted": "Đã xóa"
+		},
+		"steps": {
+			"title": "Các bước",
+			"task": "Nhiệm vụ",
+			"message": "Tin nhắn tiếp theo",
+			"correction": "Đã yêu cầu mô hình lặp lại lệnh gọi công cụ không hợp lệ",
+			"retry": "Yêu cầu thất bại và đã được gửi lại"
+		},
 		"stopReasons": {
-			"timeout": "Lượt chạy đã đạt giới hạn 10 phút.",
+			"timeout": "Lượt chạy đã đạt giới hạn {{minutes}} phút.",
 			"disabled": "Tác nhân phụ đã bị tắt trong cài đặt Thử nghiệm."
 		}
 	},

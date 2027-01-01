@@ -11,13 +11,17 @@ const CHART_TYPES = ["bar", "stacked-bar", "line", "area", "scatter", "pie"] as 
 export type ChartType = (typeof CHART_TYPES)[number]
 
 // Models often quote numbers. Accept a numeric string, but not free text.
-const numeric = z.union([
-	z.number(),
-	z
-		.string()
-		.regex(/^\s*-?\d+(\.\d+)?(e[+-]?\d+)?\s*$/i)
-		.transform(Number),
-])
+// The limits keep the axis arithmetic away from infinity and from zero-size steps.
+const numeric = z
+	.union([
+		z.number(),
+		z
+			.string()
+			.regex(/^\s*-?\d+(\.\d+)?(e[+-]?\d+)?\s*$/i)
+			.transform(Number),
+	])
+	.refine((value) => Math.abs(value) <= 1e100)
+	.transform((value) => (Math.abs(value) < 1e-100 ? 0 : value))
 const label = z.union([z.string().max(200), z.number()]).transform(String)
 const shortText = z.string().max(200).optional()
 
@@ -126,7 +130,8 @@ export function parseChart(source: string, otherLabel = "Other"): ChartParseResu
 
 /** Returns round tick values that cover the range. */
 export function niceTicks(min: number, max: number, count = 5): number[] {
-	if (min === max) {
+	// A range below the precision of the numbers would give equal ticks.
+	if (max - min <= Math.max(Math.abs(min), Math.abs(max)) * 1e-12) {
 		const pad = Math.abs(min) || 1
 		min = Math.min(0, min - (min < 0 ? pad : 0))
 		max = Math.max(0, max + (max > 0 ? 0 : pad))
@@ -136,7 +141,7 @@ export function niceTicks(min: number, max: number, count = 5): number[] {
 	const step = ([1, 2, 2.5, 5, 10].find((factor) => factor * magnitude >= rough * 0.999) ?? 10) * magnitude
 	const first = Math.floor(min / step + 1e-9)
 	const last = Math.ceil(max / step - 1e-9)
-	return Array.from({ length: last - first + 1 }, (_, i) => Number(((first + i) * step).toPrecision(12)))
+	return Array.from({ length: last - first + 1 }, (_, i) => Number(((first + i) * step).toPrecision(15)))
 }
 
 /** Bars, areas and stacks measure from zero. A line can zoom in when its values sit far from zero. */
@@ -181,7 +186,12 @@ export function labelStride(count: number, width: number, minGap: number): numbe
 export function formatValue(value: number, unit = "", compact = false): string {
 	const text = new Intl.NumberFormat(undefined, {
 		maximumFractionDigits: Math.abs(value) < 1 ? 4 : 2,
-		...(compact && Math.abs(value) >= 10_000 && { notation: "compact" as const, maximumFractionDigits: 1 }),
+		...(compact &&
+			Math.abs(value) >= 10_000 && {
+				// The compact form has no short name above trillions.
+				notation: Math.abs(value) >= 1e15 ? ("scientific" as const) : ("compact" as const),
+				maximumFractionDigits: 1,
+			}),
 	}).format(value)
 	if (!unit) return text
 	// Currency signs go first. Short units such as % stay attached.

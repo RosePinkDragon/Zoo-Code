@@ -11,6 +11,7 @@
 		"requesty_deep_link_detail": "Dit vervangt de actieve provider. Toekomstige verzoeken kunnen je gespreks- en werkruimte-inhoud verzenden naar:\n{{url}}\n\nGa alleen verder als je deze referenties hebt aangevraagd en deze bestemming vertrouwt."
 	},
 	"errors": {
+		"agent_changes_conflict": "Er is niets gewijzigd. Deze bestanden zijn ook in het project gewijzigd: {{files}}",
 		"invalid_data_uri": "Ongeldig data-URI-formaat",
 		"error_copying_image": "Fout bij kopiëren van afbeelding: {{errorMessage}}",
 		"error_saving_image": "Fout bij opslaan van afbeelding: {{errorMessage}}",
@@ -117,7 +118,9 @@
 			"completionError": "OpenAI Codex completion error: {{message}}"
 		},
 		"rooHistoryImport": "Importeren van Roo Code-geschiedenis mislukt: {{error}}",
-		"invalid_requesty_url": "De instelling voor de Requesty-basis-URL is ongeldig"
+		"invalid_requesty_url": "De instelling voor de Requesty-basis-URL is ongeldig",
+		"memory_undo": "Ongedaan maken is mislukt. De herinnering is mogelijk na dit bericht gewijzigd. Open het bestand om haar te bewerken.",
+		"memory_open": "Kan het geheugenbestand niet openen."
 	},
 	"checkpoints": {
 		"restart_after_restore_failure": "Het herstellen van het checkpoint is mislukt en de taak is gestopt. Wil je deze opnieuw starten?",

@@ -33,6 +33,7 @@ import type {
 } from "@roo-code/types"
 import { getCompletionCheckpoint, getSuggestionMode, hasUsableAnswer, isRetiredProvider } from "@roo-code/types"
 
+import { isMemoryLine } from "@roo/memoryLines"
 import { findLast } from "@roo/array"
 import {
 	applyEdit,
@@ -286,8 +287,10 @@ const ChatViewComponent: React.ForwardRefRenderFunction<ChatViewRef, ChatViewPro
 	// of these messages, we are deep comparing) i.e. the button state after
 	// hitting button sets enableButtons to false,  and this effect otherwise
 	// would have to true again even if messages didn't change.
-	const lastMessage = useMemo(() => messages.at(-1), [messages])
-	const secondLastMessage = useMemo(() => messages.at(-2), [messages])
+	// A rewind can leave memory lines at the end. They do not tell where the chat stopped.
+	const stateMessages = useMemo(() => messages.filter((message) => !isMemoryLine(message)), [messages])
+	const lastMessage = useMemo(() => stateMessages.at(-1), [stateMessages])
+	const secondLastMessage = useMemo(() => stateMessages.at(-2), [stateMessages])
 
 	const volume = typeof soundVolume === "number" ? soundVolume : 0.5
 	const [playNotification] = useSound(`${audioBaseUri}/notification.wav`, { volume, soundEnabled, interrupt: true })
@@ -392,6 +395,7 @@ const ChatViewComponent: React.ForwardRefRenderFunction<ChatViewRef, ChatViewPro
 										setSecondaryButtonKey("chat:reject.title")
 									}
 									break
+								case "createDocument":
 								case "generateImage":
 									setPrimaryButtonKey("chat:save.title")
 									setSecondaryButtonKey("chat:reject.title")

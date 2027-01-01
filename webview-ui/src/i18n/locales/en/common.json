@@ -120,14 +120,37 @@
 			"failed": "Failed"
 		},
 		"phases": {
+			"thinking": "Thinking",
+			"silent": "No data from the model for {{time}}",
 			"starting": "Starting",
 			"request": "Model request",
 			"reading": "Reading files",
 			"retry": "Waiting to retry",
 			"summary": "Summarizing"
 		},
+		"changes": {
+			"discardWarning": "These changes will be deleted for good. The project does not change.",
+			"diffCut": "The diff is too long, so it is not complete here.",
+			"openDiff": "Open the full diff",
+			"wantsToApply": "Zoo wants to bring the changes of agent \"{{title}}\" into the project",
+			"wantsToDiscard": "Zoo wants to discard the changes of agent \"{{title}}\"",
+			"showDiff": "Show the diff",
+			"title": "Changed files",
+			"ownCopy": "Edits files in its own copy of the project",
+			"mode": "Mode: {{mode}}",
+			"added": "Added",
+			"modified": "Modified",
+			"deleted": "Deleted"
+		},
+		"steps": {
+			"title": "Steps",
+			"task": "Task",
+			"message": "Follow-up message",
+			"correction": "Asked the model to repeat an invalid tool call",
+			"retry": "The request failed and was sent again"
+		},
 		"stopReasons": {
-			"timeout": "The run reached its 10-minute limit.",
+			"timeout": "The run reached its {{minutes}}-minute limit.",
 			"disabled": "Subagents were disabled in Experimental settings."
 		}
 	},

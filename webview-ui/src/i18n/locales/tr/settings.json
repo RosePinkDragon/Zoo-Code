@@ -966,11 +966,18 @@
 			"name": "Alt ajanlar",
 			"description": "Modele ayrı istekler göndererek salt okunur görevler çalıştırın. Dosya erişimi için otomatik okuma onayı gerekir. Ek ücret uygulanabilir.",
 			"limit": "En fazla eş zamanlı çalışma sayısı",
+			"requestLimit": "Çalıştırma başına en fazla model isteği",
 			"show": "Alt ajanları göster"
 		},
 		"DYNAMIC_THINKING_EFFORT": {
 			"name": "Dinamik düşünme çabası",
 			"description": "set_thinking_effort aracını sonraki destek için hazırlar: bu ayar yalnızca tercihi saklar, istek başına davranış sonraki çalışmada gelir. (deneysel)"
+		},
+		"MEMORY": {
+			"name": "Bellek",
+			"description": "Zoo yararlı bilgileri bu bilgisayara kaydeder ve yeni sohbetlerde kullanır. Sohbet her değişikliği gösterir ve geri alabilirsin. Yeni sohbetler bellekleri model sağlayıcına gönderir.",
+			"project": "Proje belleklerini aç",
+			"general": "Genel bellekleri aç"
 		}
 	},
 	"temperature": {

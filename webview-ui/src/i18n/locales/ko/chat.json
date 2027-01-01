@@ -189,6 +189,12 @@
 	"instructions": {
 		"wantsToFetch": "Zoo는 현재 작업을 지원하기 위해 자세한 지침을 가져오려고 합니다"
 	},
+	"createDocument": {
+		"wants": "Zoo가 문서를 만들려고 합니다:",
+		"protected": "이 파일은 보호되어 있습니다.",
+		"outside": "이 파일은 작업 공간 밖에 있습니다.",
+		"replaces": "기존 파일을 대체합니다."
+	},
 	"fileOperations": {
 		"wantsToRead": "Zoo가 이 파일을 읽고 싶어합니다",
 		"wantsToReadOutsideWorkspace": "Zoo가 워크스페이스 외부의 이 파일을 읽고 싶어합니다",
@@ -502,5 +508,17 @@
 	},
 	"diffView": {
 		"hiddenLines_other": "숨겨진 줄 {{count}}개"
+	},
+	"memory": {
+		"saved": "메모리 저장됨",
+		"changed": "메모리 변경됨",
+		"forgotten": "메모리 삭제됨",
+		"undone": "메모리 변경 취소됨",
+		"undo": "실행 취소",
+		"open": "파일 열기",
+		"project": "이 프로젝트",
+		"general": "모든 프로젝트",
+		"old": "이전 텍스트:",
+		"new": "새 텍스트:"
 	}
 }

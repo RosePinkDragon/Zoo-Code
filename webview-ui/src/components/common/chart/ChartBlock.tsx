@@ -15,7 +15,7 @@ import {
 	parseChart,
 	stackSegments,
 	valueDomain,
-} from "./chartSpec"
+} from "@roo/chartSpec"
 
 const PLOT_HEIGHT = 200
 const TOP = 12

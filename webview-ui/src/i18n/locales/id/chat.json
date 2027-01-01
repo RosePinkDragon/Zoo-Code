@@ -236,6 +236,12 @@
 	"instructions": {
 		"wantsToFetch": "Zoo ingin mengambil instruksi detail untuk membantu tugas saat ini"
 	},
+	"createDocument": {
+		"wants": "Zoo ingin membuat dokumen:",
+		"protected": "File ini dilindungi.",
+		"outside": "File ini berada di luar ruang kerja.",
+		"replaces": "Ini menggantikan file yang ada."
+	},
 	"fileOperations": {
 		"wantsToRead": "Zoo ingin membaca file ini",
 		"wantsToReadMultiple": "Zoo ingin membaca beberapa file",
@@ -508,5 +514,17 @@
 	},
 	"diffView": {
 		"hiddenLines_other": "{{count}} baris tersembunyi"
+	},
+	"memory": {
+		"saved": "Memori disimpan",
+		"changed": "Memori diubah",
+		"forgotten": "Memori dilupakan",
+		"undone": "Perubahan memori diurungkan",
+		"undo": "Urungkan",
+		"open": "Buka file",
+		"project": "Proyek ini",
+		"general": "Semua proyek",
+		"old": "Teks lama:",
+		"new": "Teks baru:"
 	}
 }

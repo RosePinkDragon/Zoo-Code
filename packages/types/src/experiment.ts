@@ -13,6 +13,7 @@ export const experimentIds = [
 	"parallelToolExecution",
 	"dynamicThinkingEffort",
 	"subagents",
+	"memory",
 ] as const
 
 export const experimentIdsSchema = z.enum(experimentIds)
@@ -30,6 +31,7 @@ export const experimentsSchema = z.object({
 	parallelToolExecution: z.boolean().optional(),
 	dynamicThinkingEffort: z.boolean().optional(),
 	subagents: z.boolean().optional(),
+	memory: z.boolean().optional(),
 })
 
 export type Experiments = z.infer<typeof experimentsSchema>
@@ -40,12 +42,27 @@ export const DEFAULT_SUBAGENT_CONCURRENCY = 2
 export const MAX_SUBAGENT_CONCURRENCY = 8
 export const subagentConcurrencySchema = z.number().int().min(1).max(MAX_SUBAGENT_CONCURRENCY)
 
-export const SUBAGENT_REQUEST_LIMIT = 12
+/** The number of model requests that one subagent can make. The last one is for its summary. */
+export const DEFAULT_SUBAGENT_REQUEST_LIMIT = 12
+export const SUBAGENT_REQUEST_LIMITS = [6, 12, 20, 30, 50] as const
+export const subagentRequestLimitSchema = z.number().int().min(2).max(50)
+
+/** The time limit of one run in milliseconds, in whole minutes. The default request limit gives ten minutes. */
+export const subagentTimeLimit = (requestLimit = DEFAULT_SUBAGENT_REQUEST_LIMIT) =>
+	Math.ceil((Math.max(DEFAULT_SUBAGENT_REQUEST_LIMIT, requestLimit) * 50) / 60) * 60_000
+
+export const subagentChangeSchema = z.object({
+	path: z.string().max(4096),
+	status: z.enum(["added", "modified", "deleted"]),
+})
+export const MAX_SUBAGENT_CHANGES = 200
 
 export const finishedSubagentSchema = z.object({
 	id: z.string().uuid(),
 	parent: z.string(),
 	title: z.string().max(120),
+	/** The mode of an editing agent, if the parent selected one. */
+	mode: z.string().optional(),
 	state: z.enum(["cancelled", "failed", "succeeded"]),
 	activity: z.string().max(512),
 	output: z.string().max(12000),
@@ -53,13 +70,30 @@ export const finishedSubagentSchema = z.object({
 	started: z.number().optional(),
 	ended: z.number(),
 	request: z.number().optional(),
+	requestLimit: z.number().optional(),
 	phase: z.enum(["request", "reading", "retry", "summary"]).optional(),
 	stopReason: z.enum(["user", "timeout", "disabled"]).optional(),
 	error: z.string().max(500).optional(),
+	/** The files that an editing run changed in its own copy of the project. Read-only runs have no list. */
+	changes: z.array(subagentChangeSchema).max(MAX_SUBAGENT_CHANGES).optional(),
 })
 
 export type FinishedSubagent = z.infer<typeof finishedSubagentSchema>
+
+/** One entry in the activity log of a run. Only the monitor shows it. It is not saved or sent to the parent model. */
+export interface SubagentStep {
+	/** Increases by one for each step, also after old steps are dropped. */
+	id: number
+	kind: "task" | "message" | "answer" | "note" | "tool" | "correction" | "retry"
+	text: string
+	failed?: boolean
+}
+
 export interface SubagentSnapshot extends Omit<FinishedSubagent, "state" | "ended"> {
 	state: "queued" | "running" | "stopping" | FinishedSubagent["state"]
 	ended?: number
+	/** The open model request. Only a running agent has it. `received` is the time of the last data. */
+	live?: { since: number; received?: number; thinking?: boolean }
+	/** The monitor receives the steps of the selected run only. */
+	steps?: SubagentStep[]
 }

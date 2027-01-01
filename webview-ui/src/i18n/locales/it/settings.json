@@ -967,11 +967,18 @@
 			"name": "Sottoagenti",
 			"description": "Esegui attività di sola lettura con richieste separate al modello. L’accesso ai file richiede l’approvazione automatica della lettura. Potrebbero essere applicati costi aggiuntivi.",
 			"limit": "Numero massimo di esecuzioni simultanee",
+			"requestLimit": "Numero massimo di richieste al modello per esecuzione",
 			"show": "Mostra sottoagenti"
 		},
 		"DYNAMIC_THINKING_EFFORT": {
 			"name": "Sforzo di pensiero dinamico",
 			"description": "Prepara lo strumento set_thinking_effort per un supporto successivo: questa impostazione salva solo la preferenza, il comportamento per richiesta arriverà in un lavoro successivo. (sperimentale)"
+		},
+		"MEMORY": {
+			"name": "Memoria",
+			"description": "Zoo salva informazioni utili su questo computer e le usa nelle nuove chat. La chat mostra ogni modifica e puoi annullarla. Le nuove chat inviano le memorie al tuo fornitore di modelli.",
+			"project": "Apri le memorie del progetto",
+			"general": "Apri le memorie generali"
 		}
 	},
 	"temperature": {

@@ -1,7 +1,7 @@
 import { z } from "zod"
 
 import { codebaseIndexConfigSchema, codebaseIndexModelsSchema } from "./codebase-index.js"
-import { experimentsSchema, subagentConcurrencySchema } from "./experiment.js"
+import { experimentsSchema, subagentConcurrencySchema, subagentRequestLimitSchema } from "./experiment.js"
 import { historyItemSchema } from "./history.js"
 import { customModePromptsSchema, customSupportPromptsSchema, modeConfigSchema } from "./mode.js"
 import {
@@ -289,6 +289,7 @@ export const globalSettingsSchema = z.object({
 	rateLimitSeconds: z.number().optional(),
 	experiments: experimentsSchema.optional(),
 	subagentMaxConcurrency: subagentConcurrencySchema.optional(),
+	subagentRequestLimit: subagentRequestLimitSchema.optional(),
 
 	codebaseIndexModels: codebaseIndexModelsSchema.optional(),
 	codebaseIndexConfig: codebaseIndexConfigSchema.optional(),

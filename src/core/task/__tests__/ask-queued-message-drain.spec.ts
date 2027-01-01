@@ -239,24 +239,27 @@ describe("Task.ask queued message drain", () => {
 		expect(task.messageQueueService.claimNextMessage()?.text).toBe("queued before output")
 	})
 
-	it.each(["finishTask", "newTask", "spawnAgent"])("queued feedback overrides auto-approval for %s", async (tool) => {
-		const task = await createTask({
-			getState: async () => ({ autoApprovalEnabled: true, alwaysAllowSubtasks: true }),
-		})
-		task.messageQueueService.addMessage("Please revise this first")
+	it.each(["finishTask", "newTask", "spawnAgent", "applyAgentChanges"])(
+		"queued feedback overrides auto-approval for %s",
+		async (tool) => {
+			const task = await createTask({
+				getState: async () => ({ autoApprovalEnabled: true, alwaysAllowSubtasks: true }),
+			})
+			task.messageQueueService.addMessage("Please revise this first")
 
-		const result = await task.ask("tool", JSON.stringify({ tool }), false)
+			const result = await task.ask("tool", JSON.stringify({ tool }), false)
 
-		expect(result).toMatchObject({
-			response: "messageResponse",
-			text: "Please revise this first",
-			images: undefined,
-		})
-		expect(result.queuedMessageId).toBe(task.messageQueueService.messages[0]?.id)
-		expect(task.messageQueueService.isEmpty()).toBe(false)
-		expect(task.messageQueueService.removeMessage(result.queuedMessageId!)).toBe(true)
-		expect(task.messageQueueService.isEmpty()).toBe(true)
-	})
+			expect(result).toMatchObject({
+				response: "messageResponse",
+				text: "Please revise this first",
+				images: undefined,
+			})
+			expect(result.queuedMessageId).toBe(task.messageQueueService.messages[0]?.id)
+			expect(task.messageQueueService.isEmpty()).toBe(false)
+			expect(task.messageQueueService.removeMessage(result.queuedMessageId!)).toBe(true)
+			expect(task.messageQueueService.isEmpty()).toBe(true)
+		},
+	)
 
 	it("preserves approve-with-feedback behavior for ordinary tool asks", async () => {
 		const task = await createTask()
@@ -443,6 +446,34 @@ describe("Task.ask queued message drain", () => {
 			await vi.advanceTimersByTimeAsync(250)
 			expect(await persistence).toBe(true)
 			expect(task.messageQueueService.isEmpty()).toBe(true)
+		} finally {
+			vi.useRealTimers()
+		}
+	})
+
+	it("takes a queued message for a tool result once, and keeps it when the write fails", async () => {
+		vi.useFakeTimers()
+		try {
+			const task = await createTask()
+			const taskAccess = getQueueTaskTestAccess(task)
+			taskAccess.say = vi.fn().mockResolvedValue(undefined)
+			taskAccess.saveClineMessages = vi.fn().mockResolvedValue(false)
+			expect(await task.takeQueuedFeedback()).toBeUndefined()
+
+			task.messageQueueService.addMessage("status?")
+			const failed = task.takeQueuedFeedback()
+			await vi.runAllTimersAsync()
+			expect(await failed).toBeUndefined()
+			// The message stays for the next ask, but does not end a wait again.
+			expect(task.messageQueueService.hasUnclaimed()).toBe(true)
+			expect(task.hasQueuedFeedback()).toBe(false)
+			expect(task.messageQueueService.dequeueMessage()?.text).toBe("status?")
+
+			task.messageQueueService.addMessage("status?")
+			taskAccess.saveClineMessages = vi.fn().mockResolvedValue(true)
+			expect(await task.takeQueuedFeedback()).toEqual({ text: "status?", images: undefined })
+			expect(task.messageQueueService.isEmpty()).toBe(true)
+			expect(await task.takeQueuedFeedback()).toBeUndefined()
 		} finally {
 			vi.useRealTimers()
 		}

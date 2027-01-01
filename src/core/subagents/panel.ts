@@ -45,11 +45,14 @@ export function showSubagents(context: vscode.ExtensionContext, getTask: GetTask
 	const { webview } = current
 	let ready = false
 	let visible = new Set<string>()
+	let selected = ""
 	let timer: ReturnType<typeof setTimeout> | undefined
 	const send = () => {
 		if (!ready) return
 		const agents = subagents.snapshots(getTask())
 		visible = new Set(agents.filter((agent) => agent.ended === undefined).map((agent) => agent.id))
+		const chosen = agents.find((agent) => agent.id === selected)
+		if (chosen) chosen.steps = subagents.steps(chosen.id, getTask())
 		void webview.postMessage({ type: "subagentSnapshot", agents })
 	}
 	panel = {
@@ -82,6 +85,10 @@ export function showSubagents(context: vscode.ExtensionContext, getTask: GetTask
 		if (message.type === "subagentMonitorReady") {
 			ready = true
 			void webview.postMessage({ type: "subagentLanguage", language })
+			send()
+		}
+		if (message.type === "selectSubagent" && "text" in message && typeof message.text === "string") {
+			selected = message.text
 			send()
 		}
 		if (

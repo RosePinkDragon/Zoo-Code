@@ -4,7 +4,7 @@ import type { GlobalSettings, RooCodeSettings } from "./global-settings.js"
 import type { ProviderSettings, ProviderSettingsEntry } from "./provider-settings.js"
 import type { HistoryItem } from "./history.js"
 import type { ModeConfig, PromptComponent } from "./mode.js"
-import type { Experiments } from "./experiment.js"
+import type { Experiments, SubagentSnapshot } from "./experiment.js"
 import type { ClineMessage, MentionSegment, QueuedMessage } from "./message.js"
 import type { MarketplaceItem, MarketplaceInstalledMetadata, InstallMarketplaceItemOptions } from "./marketplace.js"
 import type { TodoItem } from "./todo.js"
@@ -419,6 +419,7 @@ export type ExtensionState = Pick<
 	maxTotalImageSize: number // Maximum total size for all images in a single read operation in MB
 
 	subagentMaxConcurrency?: number
+	subagentRequestLimit?: number
 	experiments: Experiments // Map of experiment IDs to their enabled state
 
 	mcpEnabled: boolean
@@ -631,7 +632,10 @@ export interface WebviewMessage {
 		| "saveImage"
 		| "subagentMonitorReady"
 		| "stopSubagent"
+		| "selectSubagent"
 		| "showSubagents"
+		| "undoMemory"
+		| "openMemoryFile"
 		| "openFile"
 		| "readFileContent"
 		| "readOriginalContent"
@@ -1018,12 +1022,31 @@ export interface ClineSayTool {
 		| "switchMode"
 		| "newTask"
 		| "spawnAgent"
+		| "applyAgentChanges"
 		| "finishTask"
 		| "generateImage"
 		| "imageGenerated"
+		| "createDocument"
+		| "updateMemory"
 		| "runSlashCommand"
 		| "updateTodoList"
 		| "skill"
+	/** The memory that changed. `undone` is true after the user reversed the change. */
+	memory?: { scope: "project" | "general"; added?: string; removed?: string; line?: number; undone?: boolean }
+	/** The new document replaces a file. */
+	replacesFile?: boolean
+	/** The title of the subagent that gets a follow-up message. */
+	agentTitle?: string
+	/** The new subagent can edit files in its own copy of the project. */
+	agentEdits?: boolean
+	/** The name of the mode that the parent selected for the new subagent. `modeSlug` has its ID. */
+	agentMode?: string
+	/** The files that an agent changed in its own copy. The user decides if they go into the project. */
+	agentChanges?: NonNullable<SubagentSnapshot["changes"]>
+	/** The changes are deleted and do not go into the project. */
+	agentDiscards?: boolean
+	/** The file with the full diff, if `diff` is not complete. */
+	agentDiffFile?: string
 	path?: string
 	// For readCommandOutput
 	readStart?: number

@@ -7,6 +7,8 @@ describe("NativeToolCallParser", () => {
 			["get_agent_status", { ids: ["a"] }],
 			["wait_agent", { ids: ["a"], mode: "all" }],
 			["stop_agent", { id: "a" }],
+			["message_agent", { id: "a", message: "Fix it" }],
+			["apply_agent_changes", { id: "a", discard: null }],
 		] as const)("preserves %s arguments", (name, args) => {
 			const error = vi.spyOn(console, "error")
 			try {

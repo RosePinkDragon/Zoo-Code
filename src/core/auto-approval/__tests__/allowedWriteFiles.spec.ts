@@ -42,7 +42,7 @@ describe("allowedWriteFiles auto-approval", () => {
 	})
 
 	it("approves each write tool action for a listed file", async () => {
-		for (const tool of ["editedExistingFile", "appliedDiff", "newFileCreated", "generateImage"]) {
+		for (const tool of ["editedExistingFile", "appliedDiff", "newFileCreated", "generateImage", "createDocument"]) {
 			expect(await askToWrite({ path: "notes.md", state: { allowedWriteFiles: ["notes.md"] }, tool })).toEqual({
 				decision: "approve",
 			})

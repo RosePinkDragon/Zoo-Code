@@ -120,14 +120,37 @@
 			"failed": "Mislukt"
 		},
 		"phases": {
+			"thinking": "Denkt na",
+			"silent": "Al {{time}} geen gegevens van het model",
 			"starting": "Starten",
 			"request": "Modelaanvraag",
 			"reading": "Bestanden lezen",
 			"retry": "Wachten op nieuwe poging",
 			"summary": "Samenvatten"
 		},
+		"changes": {
+			"discardWarning": "Deze wijzigingen worden definitief verwijderd. Het project verandert niet.",
+			"diffCut": "De verschillen zijn te lang en staan hier niet volledig.",
+			"openDiff": "Alle verschillen openen",
+			"wantsToApply": "Zoo wil de wijzigingen van agent \"{{title}}\" in het project toepassen",
+			"wantsToDiscard": "Zoo wil de wijzigingen van agent \"{{title}}\" weggooien",
+			"showDiff": "Verschillen tonen",
+			"title": "Gewijzigde bestanden",
+			"ownCopy": "Bewerkt bestanden in een eigen kopie van het project",
+			"mode": "Modus: {{mode}}",
+			"added": "Toegevoegd",
+			"modified": "Gewijzigd",
+			"deleted": "Verwijderd"
+		},
+		"steps": {
+			"title": "Stappen",
+			"task": "Taak",
+			"message": "Vervolgbericht",
+			"correction": "Het model is gevraagd een ongeldige toolaanroep te herhalen",
+			"retry": "Het verzoek is mislukt en opnieuw verzonden"
+		},
 		"stopReasons": {
-			"timeout": "De uitvoering heeft de limiet van 10 minuten bereikt.",
+			"timeout": "De uitvoering heeft de limiet van {{minutes}} minuten bereikt.",
 			"disabled": "Subagenten zijn uitgeschakeld in de experimentele instellingen."
 		}
 	},

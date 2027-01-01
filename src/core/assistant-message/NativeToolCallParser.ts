@@ -586,6 +586,12 @@ export class NativeToolCallParser {
 				}
 				break
 
+			case "create_document":
+				if (partialArgs.path !== undefined || partialArgs.content !== undefined) {
+					nativeArgs = { path: partialArgs.path, content: partialArgs.content }
+				}
+				break
+
 			case "generate_image":
 				if (partialArgs.prompt !== undefined || partialArgs.path !== undefined) {
 					nativeArgs = {
@@ -934,6 +940,12 @@ export class NativeToolCallParser {
 					}
 					break
 
+				case "create_document":
+					if (args.path !== undefined && args.content !== undefined) {
+						nativeArgs = { path: args.path, content: args.content } as NativeArgsFor<TName>
+					}
+					break
+
 				case "generate_image":
 					if (args.prompt !== undefined && args.path !== undefined) {
 						nativeArgs = {
@@ -1080,7 +1092,10 @@ export class NativeToolCallParser {
 					}
 					break
 
+				case "update_memory":
 				case "spawn_agent":
+				case "message_agent":
+				case "apply_agent_changes":
 				case "get_agent_status":
 				case "wait_agent":
 				case "stop_agent":

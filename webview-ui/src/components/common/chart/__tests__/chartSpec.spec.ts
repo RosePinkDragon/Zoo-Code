@@ -1,4 +1,4 @@
-import { type CategoryChart, formatValue, niceTicks, parseChart, stackSegments, valueDomain } from "../chartSpec"
+import { type CategoryChart, formatValue, niceTicks, parseChart, stackSegments, valueDomain } from "@roo/chartSpec"
 
 const parse = (spec: unknown) => parseChart(JSON.stringify(spec))
 const category = (spec: unknown) => {
@@ -68,6 +68,30 @@ describe("chart scales", () => {
 		expect(ticks[0]).toBeLessThanOrEqual(min)
 		expect(ticks[ticks.length - 1]).toBeGreaterThanOrEqual(max)
 		expect([...ticks].sort((a, b) => a - b)).toEqual(ticks)
+	})
+
+	it.each([
+		[1e15, 1e15 + 0.125],
+		[1_700_000_000_001, 1_700_000_000_002],
+		[-1e100, 1e100],
+		[0, 1e-100],
+	])("gives a few different ticks for the extreme range %s to %s", (min, max) => {
+		const ticks = niceTicks(min, max)
+		expect(ticks.length).toBeGreaterThan(1)
+		expect(ticks.length).toBeLessThan(9)
+		expect(new Set(ticks).size).toBe(ticks.length)
+		expect(ticks.every(Number.isFinite)).toBe(true)
+	})
+
+	it("refuses numbers that are too large and treats tiny ones as zero", () => {
+		const bar = (data: unknown[]) => ({ type: "bar", labels: ["a", "b"], series: [{ name: "s", data }] })
+		expect(parse(bar(["1e999", 1])).ok).toBe(false)
+		expect(parse(bar([1e101, 1])).ok).toBe(false)
+		expect(category(bar(["5e-324", -5e-324])).series[0].values).toEqual([0, 0])
+	})
+
+	it("keeps the axis text of very large values short", () => {
+		expect(formatValue(1e100, "", true).length).toBeLessThan(8)
 	})
 
 	it("starts bars at zero and lets a line zoom in", () => {

@@ -11,6 +11,7 @@
 		"requesty_deep_link_detail": "Dies ersetzt den aktiven Anbieter. Nachfolgende Anfragen können deine Konversations- und Arbeitsbereichsinhalte senden an:\n{{url}}\n\nFahre nur fort, wenn du diese Zugangsdaten angefordert hast und diesem Ziel vertraust."
 	},
 	"errors": {
+		"agent_changes_conflict": "Nichts wurde geändert. Diese Dateien haben sich auch im Projekt geändert: {{files}}",
 		"invalid_data_uri": "Ungültiges Daten-URI-Format",
 		"error_copying_image": "Fehler beim Kopieren des Bildes: {{errorMessage}}",
 		"error_saving_image": "Fehler beim Speichern des Bildes: {{errorMessage}}",
@@ -117,7 +118,9 @@
 		"manual_url_auth_failed": "Manuelle URL-Authentifizierung fehlgeschlagen",
 		"manual_url_auth_error": "Authentifizierung fehlgeschlagen",
 		"rooHistoryImport": "Fehler beim Importieren des Roo Code-Verlaufs: {{error}}",
-		"invalid_requesty_url": "Ungültige Einstellung für die Requesty-Basis-URL"
+		"invalid_requesty_url": "Ungültige Einstellung für die Requesty-Basis-URL",
+		"memory_undo": "Rückgängig machen fehlgeschlagen. Die Erinnerung wurde möglicherweise nach dieser Nachricht geändert. Öffne die Datei, um sie zu bearbeiten.",
+		"memory_open": "Die Erinnerungsdatei konnte nicht geöffnet werden."
 	},
 	"checkpoints": {
 		"restart_after_restore_failure": "Das Wiederherstellen des Checkpoints ist fehlgeschlagen und die Aufgabe wurde angehalten. Möchtest du sie neu starten?",

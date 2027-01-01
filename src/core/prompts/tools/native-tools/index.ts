@@ -7,12 +7,14 @@ import attemptCompletion from "./attempt_completion"
 import codebaseSearch from "./codebase_search"
 import editTool from "./edit"
 import executeCommand from "./execute_command"
+import createDocument from "./create_document"
 import generateImage from "./generate_image"
 import listFiles from "./list_files"
 import mcpLoadTool from "./mcp_load"
 import newTask from "./new_task"
 import readCommandOutput from "./read_command_output"
 import { createReadFileTool, type ReadFileToolOptions } from "./read_file"
+import updateMemory from "./update_memory"
 import runSlashCommand from "./run_slash_command"
 import skill from "./skill"
 import searchReplace from "./search_replace"
@@ -57,12 +59,14 @@ export function getNativeTools(options: NativeToolsOptions = {}): OpenAI.Chat.Ch
 		attemptCompletion,
 		codebaseSearch,
 		executeCommand,
+		createDocument,
 		generateImage,
 		listFiles,
 		newTask,
 		readCommandOutput,
 		createReadFileTool(readFileOptions),
 		runSlashCommand,
+		updateMemory,
 		skill,
 		searchReplace,
 		edit_file,

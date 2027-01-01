@@ -92,13 +92,14 @@ import { aggregateTaskCostsRecursive, type AggregatedCosts } from "./aggregateTa
 import { TelemetryService, hashDistinctId } from "@roo-code/telemetry"
 import { CloudService, getRooCodeApiUrl } from "@roo-code/cloud"
 
+import { rewindMessages } from "../../shared/memoryLines"
 import { Package } from "../../shared/package"
 import { findLast } from "../../shared/array"
 import { supportPrompt } from "../../shared/support-prompt"
 import { generatedSegments, joinSegments } from "../../shared/mentionSegments"
 import { GlobalFileNames } from "../../shared/globalFileNames"
 import { Mode, defaultModeSlug, getModeBySlug } from "../../shared/modes"
-import { DEFAULT_SUBAGENT_CONCURRENCY } from "@roo-code/types"
+import { DEFAULT_SUBAGENT_CONCURRENCY, DEFAULT_SUBAGENT_REQUEST_LIMIT } from "@roo-code/types"
 import { experimentDefault } from "../../shared/experiments"
 import { formatLanguage } from "../../shared/language"
 import { WebviewMessage } from "../../shared/WebviewMessage"
@@ -1731,7 +1732,7 @@ export class ClineProvider
 
 					if (messageIndex !== -1) {
 						// Remove the target message and all subsequent messages
-						await task.overwriteClineMessages(task.clineMessages.slice(0, messageIndex))
+						await task.overwriteClineMessages(rewindMessages(task.clineMessages, messageIndex))
 
 						if (apiConversationHistoryIndex !== -1) {
 							await task.overwriteApiConversationHistory(
@@ -3126,6 +3127,7 @@ export class ClineProvider
 			customModes,
 			experiments,
 			subagentMaxConcurrency,
+			subagentRequestLimit,
 			maxOpenTabsContext,
 			maxWorkspaceFiles,
 			disabledTools,
@@ -3321,6 +3323,7 @@ export class ClineProvider
 			customModes,
 			experiments: experiments ?? experimentDefault,
 			subagentMaxConcurrency,
+			subagentRequestLimit,
 			mcpServers: this.mcpHub?.getAllServers() ?? [],
 			maxOpenTabsContext: maxOpenTabsContext ?? 20,
 			maxWorkspaceFiles: maxWorkspaceFiles ?? 200,
@@ -3639,6 +3642,7 @@ export class ClineProvider
 			experiments: stateValues.experiments ?? experimentDefault,
 			autoApprovalEnabled: approvalPolicy.autoApprovalEnabled,
 			subagentMaxConcurrency: stateValues.subagentMaxConcurrency ?? DEFAULT_SUBAGENT_CONCURRENCY,
+			subagentRequestLimit: stateValues.subagentRequestLimit ?? DEFAULT_SUBAGENT_REQUEST_LIMIT,
 			customModes,
 			maxOpenTabsContext: stateValues.maxOpenTabsContext ?? 20,
 			maxWorkspaceFiles: stateValues.maxWorkspaceFiles ?? 200,

@@ -191,6 +191,12 @@
 	"instructions": {
 		"wantsToFetch": "Zoo vol obtenir instruccions detallades per ajudar amb la tasca actual."
 	},
+	"createDocument": {
+		"wants": "Zoo vol crear un document:",
+		"protected": "Aquest fitxer està protegit.",
+		"outside": "Aquest fitxer és fora de l'espai de treball.",
+		"replaces": "Substitueix el fitxer existent."
+	},
 	"fileOperations": {
 		"wantsToRead": "Zoo vol llegir aquest fitxer",
 		"wantsToReadOutsideWorkspace": "Zoo vol llegir aquest fitxer fora de l'espai de treball",
@@ -514,5 +520,17 @@
 		"hiddenLines_one": "{{count}} línia oculta",
 		"hiddenLines_many": "{{count}} de línies ocultes",
 		"hiddenLines_other": "{{count}} línies ocultes"
+	},
+	"memory": {
+		"saved": "Memòria desada",
+		"changed": "Memòria modificada",
+		"forgotten": "Memòria oblidada",
+		"undone": "Canvi de memòria desfet",
+		"undo": "Desfés",
+		"open": "Obre el fitxer",
+		"project": "Aquest projecte",
+		"general": "Tots els projectes",
+		"old": "Text anterior:",
+		"new": "Text nou:"
 	}
 }

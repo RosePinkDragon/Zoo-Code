@@ -38,8 +38,8 @@ it("requests snapshots on reopen and stops the selected live agent", () => {
 	first.unmount()
 	expect(vscode.postMessage).not.toHaveBeenCalledWith(expect.objectContaining({ type: "stopSubagent" }))
 	render(<SubagentMonitor />)
-	expect(vscode.postMessage).toHaveBeenCalledTimes(2)
 	expect(vscode.postMessage).toHaveBeenLastCalledWith({ type: "subagentMonitorReady" })
+	expect(vscode.postMessage).toHaveBeenCalledTimes(3)
 	update("running")
 	expect(screen.getByText("<b>plain</b>")).toBeInTheDocument()
 	fireEvent.click(screen.getByRole("button", { name: "Stop" }))
@@ -267,4 +267,68 @@ it("handles plural token counts, unsupported locale fallback, and live language 
 	})
 	expect(document.documentElement.lang).toBe("en")
 	expect(screen.getByText("2 tokens")).toBeInTheDocument()
+})
+
+it("shows the steps of a live run and hides the live text that they repeat", () => {
+	render(<SubagentMonitor />)
+	const steps = [
+		{ kind: "task", text: "Find the login" },
+		{ kind: "answer", text: "It is in **a.ts**." },
+		{ kind: "message", text: "Check b.ts too" },
+		{ kind: "correction", text: "raw correction" },
+		{ kind: "note", text: "I will look." },
+		{ kind: "tool", text: "read_file src/a.ts" },
+		{ kind: "tool", text: "read_file src/b.ts", failed: true },
+	].map((step, id) => ({ ...step, id }))
+	const update = (change: object) =>
+		act(() => {
+			const agent = { id: "one", parent: "p", title: "Login", state: "running", activity: "", tokens: 0 }
+			const agents = [{ ...agent, output: "I will look.", steps, ...change }]
+			window.dispatchEvent(new MessageEvent("message", { data: { type: "subagentSnapshot", agents } }))
+		})
+	update({})
+	expect(vscode.postMessage).toHaveBeenLastCalledWith({ type: "selectSubagent", text: "one" })
+	expect(screen.getByText("Find the login")).toBeInTheDocument()
+	expect(screen.getByText("Follow-up message")).toBeInTheDocument()
+	expect(screen.getByText("a.ts").tagName).toBe("STRONG")
+	expect(screen.getByText("Asked the model to repeat an invalid tool call")).toBeInTheDocument()
+	expect(screen.getByText("read_file src/b.ts (Failed)")).toBeInTheDocument()
+	expect(screen.getAllByText("I will look.")).toHaveLength(1)
+	expect(screen.queryByText("Live response")).toBeNull()
+	update({ state: "succeeded", output: "It is in src/a.ts.", changes: [{ path: "src/new.ts", status: "added" }] })
+	expect(screen.getByText("Changed files (1)")).toBeInTheDocument()
+	expect(screen.getByText("src/new.ts")).toBeInTheDocument()
+	expect(screen.getByText("It is in src/a.ts.")).toBeInTheDocument()
+	fireEvent.click(screen.getByRole("button", { name: "Steps (7)" }))
+	expect(screen.queryByText("Find the login")).toBeNull()
+})
+
+it("shows the time limit that belongs to the request limit", () => {
+	render(<SubagentMonitor />)
+	const agent = { id: "one", parent: "p", title: "Slow", activity: "", tokens: 0, output: "" }
+	act(() => {
+		const agents = [{ ...agent, state: "cancelled", stopReason: "timeout", requestLimit: 20 }]
+		window.dispatchEvent(new MessageEvent("message", { data: { type: "subagentSnapshot", agents } }))
+	})
+	expect(screen.getByRole("alert")).toHaveTextContent("The run reached its 17-minute limit.")
+})
+
+it("shows that the model thinks, and for how long it sent no data", () => {
+	render(<SubagentMonitor />)
+	const update = (live: object | undefined, state = "running") =>
+		act(() => {
+			const agent = { id: "one", parent: "parent", title: "Review", output: "", activity: "", tokens: 0 }
+			const agents = [{ ...agent, state, phase: "request", request: 2, started: Date.now() - 400_000, live }]
+			window.dispatchEvent(new MessageEvent("message", { data: { type: "subagentSnapshot", agents } }))
+		})
+	const now = Date.now()
+	update({ since: now, received: now, thinking: true })
+	expect(screen.getByText(/^Thinking/)).toBeInTheDocument()
+	expect(screen.queryByText(/No data from the model/)).toBeNull()
+	update({ since: now - 65_000 })
+	expect(screen.getByText(/No data from the model for 1:0/)).not.toHaveClass("text-vscode-editorWarning-foreground")
+	update({ since: now - 300_000, received: now - 185_000, thinking: false })
+	expect(screen.getByText(/No data from the model for 3:0/)).toHaveClass("text-vscode-editorWarning-foreground")
+	update(undefined)
+	expect(screen.queryByText(/No data from the model/)).toBeNull()
 })

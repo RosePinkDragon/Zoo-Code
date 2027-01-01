@@ -190,6 +190,12 @@
 	"instructions": {
 		"wantsToFetch": "Zoo mevcut göreve yardımcı olmak için ayrıntılı talimatlar almak istiyor"
 	},
+	"createDocument": {
+		"wants": "Zoo bir belge oluşturmak istiyor:",
+		"protected": "Bu dosya korumalı.",
+		"outside": "Bu dosya çalışma alanının dışında.",
+		"replaces": "Mevcut dosyanın yerini alır."
+	},
 	"fileOperations": {
 		"wantsToRead": "Zoo bu dosyayı okumak istiyor",
 		"wantsToReadOutsideWorkspace": "Zoo çalışma alanı dışındaki bu dosyayı okumak istiyor",
@@ -509,5 +515,17 @@
 	"diffView": {
 		"hiddenLines_one": "{{count}} gizli satır",
 		"hiddenLines_other": "{{count}} gizli satır"
+	},
+	"memory": {
+		"saved": "Bellek kaydedildi",
+		"changed": "Bellek değiştirildi",
+		"forgotten": "Bellek unutuldu",
+		"undone": "Bellek değişikliği geri alındı",
+		"undo": "Geri al",
+		"open": "Dosyayı aç",
+		"project": "Bu proje",
+		"general": "Tüm projeler",
+		"old": "Eski metin:",
+		"new": "Yeni metin:"
 	}
 }

@@ -112,14 +112,37 @@
 			"failed": "失败"
 		},
 		"phases": {
+			"thinking": "思考中",
+			"silent": "模型已 {{time}} 没有返回数据",
 			"starting": "准备中",
 			"request": "模型请求",
 			"reading": "正在读取文件",
 			"retry": "等待重试",
 			"summary": "正在总结"
 		},
+		"changes": {
+			"discardWarning": "这些更改将被永久删除。项目不会改变。",
+			"diffCut": "差异过长，此处未完整显示。",
+			"openDiff": "打开完整差异",
+			"wantsToApply": "Zoo 想将代理“{{title}}”的更改应用到项目",
+			"wantsToDiscard": "Zoo 想放弃代理“{{title}}”的更改",
+			"showDiff": "显示差异",
+			"title": "已更改的文件",
+			"ownCopy": "在自己的项目副本中编辑文件",
+			"mode": "模式: {{mode}}",
+			"added": "已添加",
+			"modified": "已修改",
+			"deleted": "已删除"
+		},
+		"steps": {
+			"title": "步骤",
+			"task": "任务",
+			"message": "后续消息",
+			"correction": "已要求模型重新发出无效的工具调用",
+			"retry": "请求失败，已重新发送"
+		},
 		"stopReasons": {
-			"timeout": "运行已达到 10 分钟限制。",
+			"timeout": "运行已达到 {{minutes}} 分钟限制。",
 			"disabled": "已在实验性设置中禁用子智能体。"
 		}
 	},

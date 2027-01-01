@@ -71,7 +71,14 @@ describe("buildNativeToolsArrayWithRestrictions — Gemini includeAllToolsWithRe
 			apiConfiguration: undefined,
 			includeAllToolsWithRestrictions: restricted,
 		})
-		for (const name of ["spawn_agent", "wait_agent", "stop_agent", "get_agent_status"]) {
+		for (const name of [
+			"spawn_agent",
+			"message_agent",
+			"apply_agent_changes",
+			"wait_agent",
+			"stop_agent",
+			"get_agent_status",
+		]) {
 			expect(toolNames(result.tools).includes(name)).toBe(enabled)
 			if (restricted) expect(result.allowedFunctionNames?.includes(name)).toBe(enabled)
 		}

@@ -112,14 +112,37 @@
 			"failed": "실패"
 		},
 		"phases": {
+			"thinking": "생각 중",
+			"silent": "모델에서 {{time}} 동안 데이터 없음",
 			"starting": "준비 중",
 			"request": "모델 요청",
 			"reading": "파일 확인 중",
 			"retry": "재시도 대기 중",
 			"summary": "결과 정리 중"
 		},
+		"changes": {
+			"discardWarning": "이 변경 사항은 영구적으로 삭제됩니다. 프로젝트는 변경되지 않습니다.",
+			"diffCut": "차이가 너무 길어 여기에는 일부만 표시됩니다.",
+			"openDiff": "전체 차이 열기",
+			"wantsToApply": "Zoo가 에이전트 \"{{title}}\"의 변경 사항을 프로젝트에 적용하려고 합니다",
+			"wantsToDiscard": "Zoo가 에이전트 \"{{title}}\"의 변경 사항을 버리려고 합니다",
+			"showDiff": "차이 보기",
+			"title": "변경된 파일",
+			"ownCopy": "프로젝트의 자체 복사본에서 파일을 편집합니다",
+			"mode": "모드: {{mode}}",
+			"added": "추가됨",
+			"modified": "수정됨",
+			"deleted": "삭제됨"
+		},
+		"steps": {
+			"title": "단계",
+			"task": "작업",
+			"message": "후속 메시지",
+			"correction": "모델에 잘못된 도구 호출을 다시 요청했습니다",
+			"retry": "요청이 실패하여 다시 보냈습니다"
+		},
 		"stopReasons": {
-			"timeout": "실행 시간 10분을 초과했습니다.",
+			"timeout": "실행 시간 {{minutes}}분을 초과했습니다.",
 			"disabled": "실험실에서 서브 에이전트가 꺼졌습니다."
 		}
 	},

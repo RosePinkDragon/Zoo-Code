@@ -100,6 +100,48 @@ export const stories: Record<string, Story> = {
 			</AppProviders>
 		)
 	},
+	"agent-changes": async ({ discard = false, cut = false }) => {
+		const [{ AppProviders }, { AgentChangesCard }, { SubagentCard }] = await Promise.all([
+			import("../AppProviders"),
+			import("@/components/chat/AgentChanges"),
+			import("@/components/chat/SubagentChat"),
+		])
+		const diff = `diff --git a/src/auth/session.ts b/src/auth/session.ts
+--- a/src/auth/session.ts
++++ b/src/auth/session.ts
+@@ -1,3 +1,4 @@
+ export function refresh(token: string) {
+-	return request(token)
++	if (!token) throw new Error("Missing token")
++	return request(token, { retry: true })
+ }`
+		return (
+			<AppProviders>
+				<div
+					data-testid="agent-changes"
+					className="flex flex-col gap-6 bg-vscode-sideBar-background p-4 text-vscode-foreground">
+					<SubagentCard content="Handle a missing token in src/auth/session.ts." agentEdits />
+					<AgentChangesCard
+						tool={{
+							tool: "applyAgentChanges",
+							agentTitle: "Fix the token refresh",
+							agentDiscards: discard === true,
+							agentDiffFile: cut === true ? "/storage/wt/a.diff" : undefined,
+							agentChanges: [
+								{ path: "src/auth/session.ts", status: "modified" },
+								{
+									path: "src/auth/__tests__/session-refresh-with-a-missing-token.spec.ts",
+									status: "added",
+								},
+								{ path: "src/auth/legacy.ts", status: "deleted" },
+							],
+							diff,
+						}}
+					/>
+				</div>
+			</AppProviders>
+		)
+	},
 	"subagent-monitor": async () => {
 		const { SubagentMonitor } = await import("@/components/SubagentMonitor")
 		return <SubagentMonitor />

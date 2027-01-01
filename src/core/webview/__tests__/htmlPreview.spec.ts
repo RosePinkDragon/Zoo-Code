@@ -13,6 +13,8 @@ describe("HTML preview panel", () => {
 		expect(page).toContain("default-src 'none'")
 		expect(page).not.toMatch(/connect-src|https:/)
 		expect(page.indexOf("Content-Security-Policy")).toBeLessThan(page.indexOf("<p>Hi</p>"))
+		expect(page.indexOf("delete window.RTCPeerConnection")).toBeGreaterThan(0)
+		expect(page.indexOf("delete window.RTCPeerConnection")).toBeLessThan(page.indexOf("<p>Hi</p>"))
 	})
 
 	it("uses the same chart colors as the chat", () => {

@@ -1,10 +1,13 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { AgentChangeList } from "./chat/AgentChanges"
 import {
 	Activity,
 	ArrowDown,
 	CheckCircle2,
 	ChevronDown,
 	ChevronRight,
+	FileSearch,
+	RotateCcw,
 	CircleAlert,
 	CircleSlash,
 	Clock3,
@@ -14,7 +17,12 @@ import {
 } from "lucide-react"
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
-import { SUBAGENT_REQUEST_LIMIT, type SubagentSnapshot as Agent } from "@roo-code/types"
+import {
+	DEFAULT_SUBAGENT_REQUEST_LIMIT,
+	subagentTimeLimit,
+	type SubagentSnapshot as Agent,
+	type SubagentStep as Step,
+} from "@roo-code/types"
 import type { TFunction } from "i18next"
 import { FALLBACK_LANGUAGE } from "../i18n/setup"
 import { LanguageTranslationProvider, useAppTranslation } from "../i18n/TranslationContext"
@@ -37,6 +45,10 @@ function stateLabel(t: TFunction, state: Agent["state"]) {
 			return t("common:subagents.states.failed")
 	}
 }
+
+/** A short pause is normal. After a long one, the model server can be stuck. */
+const SILENT_MS = 5_000
+const STUCK_MS = 120_000
 
 function phaseLabel(t: TFunction, phase: Agent["phase"]) {
 	switch (phase) {
@@ -83,6 +95,9 @@ function elapsed(agent: Agent, now: number) {
 	return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0")
 }
 
+const MARKDOWN =
+	"leading-relaxed [overflow-wrap:anywhere] [&_h1]:text-lg [&_h2]:text-lg [&_h3]:text-base [&_pre]:overflow-x-auto [&_pre]:rounded [&_pre]:bg-vscode-list-hoverBackground [&_pre]:p-3 [&_table]:block [&_table]:overflow-x-auto [&_td]:border [&_td]:p-1.5 [&_th]:border [&_th]:p-1.5 [&_ol]:list-decimal [&_ul]:list-disc [&_ol]:pl-5 [&_ul]:pl-5"
+
 const Answer = memo(function Answer({ text }: { text: string }) {
 	return (
 		<ReactMarkdown remarkPlugins={[remarkGfm]} disallowedElements={["a", "img", "input"]} unwrapDisallowed>
@@ -91,20 +106,89 @@ const Answer = memo(function Answer({ text }: { text: string }) {
 	)
 })
 
+function StepRow({ step }: { step: Step }) {
+	const { t } = useAppTranslation()
+	if (step.kind === "note")
+		return <li className="my-2 leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">{step.text}</li>
+	if (step.kind === "answer")
+		return (
+			<li className="my-3">
+				<span className="mb-1 block text-xs text-vscode-descriptionForeground">
+					{t("common:subagents.answer")}
+				</span>
+				<div className={MARKDOWN}>
+					<Answer text={step.text} />
+				</div>
+			</li>
+		)
+	if (step.kind === "task" || step.kind === "message")
+		return (
+			<li className="my-3 first:mt-0 rounded border-l-2 border-vscode-focusBorder bg-vscode-list-hoverBackground px-3 py-2">
+				<span className="block text-xs text-vscode-descriptionForeground">
+					{step.kind === "task" ? t("common:subagents.steps.task") : t("common:subagents.steps.message")}
+				</span>
+				<span className="whitespace-pre-wrap [overflow-wrap:anywhere]">{step.text}</span>
+			</li>
+		)
+	const Icon = step.failed ? CircleAlert : step.kind === "tool" ? FileSearch : RotateCcw
+	return (
+		<li
+			className={cn(
+				"my-1 flex items-start gap-2 text-sm",
+				step.failed ? "text-vscode-errorForeground" : "text-vscode-descriptionForeground",
+			)}>
+			<Icon className="mt-0.5 size-3.5 shrink-0" />
+			{step.kind === "tool" ? (
+				<span className="min-w-0 font-mono [overflow-wrap:anywhere]">
+					{step.text}
+					{step.failed && ` (${t("common:subagents.states.failed")})`}
+				</span>
+			) : (
+				<span title={step.text}>
+					{step.kind === "retry" ? t("common:subagents.steps.retry") : t("common:subagents.steps.correction")}
+				</span>
+			)}
+		</li>
+	)
+}
+
+const Steps = memo(
+	function Steps({ steps }: { steps: Step[] }) {
+		return (
+			<ol className="m-0 list-none p-0">
+				{steps.map((step) => (
+					<StepRow key={step.id} step={step} />
+				))}
+			</ol>
+		)
+	},
+	(before, after) => before.steps.at(-1)?.id === after.steps.at(-1)?.id,
+)
+
 function Detail({ agent, now }: { agent: Agent; now: number }) {
 	const { t } = useAppTranslation()
 	const container = useRef<HTMLDivElement>(null)
 	const [follow, setFollow] = useState(agent.state === "running" || agent.state === "queued")
 	const live = active(agent)
+	const [showSteps, setShowSteps] = useState(live)
+	const steps = agent.steps ?? []
+	const note = steps.findLast((step) => step.kind === "note")
+	// The model wrote this text before its last tool call, so the steps already show it.
+	const repeated = live && showSteps && !!note && agent.output.trim().slice(0, 2000) === note.text
 	const stoppable = agent.state === "running" || agent.state === "queued"
+	const lastStep = agent.steps?.at(-1)?.id
 	useLayoutEffect(() => {
 		const node = container.current
 		if (follow && node) node.scrollTop = node.scrollHeight
-	}, [agent.output, follow, agent.error])
-	const phase = phaseLabel(t, agent.phase)
+	}, [agent.output, lastStep, follow, agent.error])
+	const phase = agent.live?.thinking ? t("common:subagents.phases.thinking") : phaseLabel(t, agent.phase)
+	const lastData = agent.live && (agent.live.received ?? agent.live.since)
+	const silent = agent.state === "running" && lastData !== undefined && now - lastData >= SILENT_MS
 	const reason =
 		agent.stopReason === "timeout"
-			? t("common:subagents.stopReasons.timeout")
+			? t("common:subagents.stopReasons.timeout", {
+					minutes: subagentTimeLimit(agent.requestLimit) / 60_000,
+				})
 			: agent.stopReason === "disabled"
 				? t("common:subagents.stopReasons.disabled")
 				: agent.error
@@ -142,8 +226,19 @@ function Detail({ agent, now }: { agent: Agent; now: number }) {
 						<span className="inline-flex items-center gap-1.5">
 							<Activity className="size-3.5" />
 							{agent.state === "running" ? phase : t("common:subagents.phases.request")}{" "}
-							{agent.request && agent.request + "/" + SUBAGENT_REQUEST_LIMIT}
+							{agent.request &&
+								agent.request + "/" + (agent.requestLimit ?? DEFAULT_SUBAGENT_REQUEST_LIMIT)}
 						</span>
+						{silent && (
+							<span
+								className={
+									now - lastData >= STUCK_MS ? "text-vscode-editorWarning-foreground" : undefined
+								}>
+								{t("common:subagents.phases.silent", {
+									time: elapsed({ ...agent, started: lastData, ended: undefined }, now),
+								})}
+							</span>
+						)}
 						{agent.activity && (
 							<span
 								title={agent.activity}
@@ -170,7 +265,24 @@ function Detail({ agent, now }: { agent: Agent; now: number }) {
 						const node = event.currentTarget
 						setFollow(node.scrollHeight - node.scrollTop - node.clientHeight < 28)
 					}}>
-					{agent.output ? (
+					{steps.length > 0 && (
+						<div className="mb-4">
+							<button
+								aria-expanded={showSteps}
+								onClick={() => setShowSteps(!showSteps)}
+								className="mb-2 flex items-center gap-1 text-xs font-medium text-vscode-descriptionForeground">
+								{showSteps ? (
+									<ChevronDown className="size-3.5" />
+								) : (
+									<ChevronRight className="size-3.5" />
+								)}
+								{t("common:subagents.steps.title")} ({steps.length})
+							</button>
+							{showSteps && <Steps steps={steps} />}
+						</div>
+					)}
+					{!live && agent.changes && <AgentChangeList changes={agent.changes} />}
+					{agent.output && !repeated ? (
 						<>
 							<h3 className="m-0 mb-3 text-xs font-medium text-vscode-descriptionForeground">
 								{live
@@ -179,7 +291,7 @@ function Detail({ agent, now }: { agent: Agent; now: number }) {
 										? t("common:subagents.answer")
 										: t("common:subagents.partial")}
 							</h3>
-							<div className="leading-relaxed [overflow-wrap:anywhere] [&_h1]:text-lg [&_h2]:text-lg [&_h3]:text-base [&_pre]:overflow-x-auto [&_pre]:rounded [&_pre]:bg-vscode-list-hoverBackground [&_pre]:p-3 [&_table]:block [&_table]:overflow-x-auto [&_td]:border [&_td]:p-1.5 [&_th]:border [&_th]:p-1.5 [&_ol]:list-decimal [&_ul]:list-disc [&_ol]:pl-5 [&_ul]:pl-5">
+							<div className={MARKDOWN}>
 								<Answer text={agent.output} />
 							</div>
 						</>
@@ -187,7 +299,7 @@ function Detail({ agent, now }: { agent: Agent; now: number }) {
 						<p className="text-vscode-descriptionForeground">{t("common:subagents.waiting")}</p>
 					) : null}
 				</div>
-				{!follow && agent.state === "running" && agent.output && (
+				{!follow && agent.state === "running" && (agent.output || steps.length > 0) && (
 					<button
 						className="absolute bottom-3 right-4 flex items-center gap-1 rounded-full bg-vscode-button-background px-3 py-1.5 text-vscode-button-foreground shadow-lg"
 						onClick={() => setFollow(true)}>
@@ -241,6 +353,7 @@ function SubagentMonitorContent({ onLanguageChange }: { onLanguageChange: (langu
 		if (selectedId) {
 			setSelection(selectedId)
 			vscode.setState(selectedId)
+			vscode.postMessage({ type: "selectSubagent", text: selectedId })
 		}
 	}, [selectedId])
 	return (

@@ -11,6 +11,7 @@
 		"requesty_deep_link_detail": "Questo sostituirà il provider attivo. Le richieste successive possono inviare il contenuto della conversazione e dell'area di lavoro a:\n{{url}}\n\nContinua solo se hai richiesto queste credenziali e consideri affidabile questa destinazione."
 	},
 	"errors": {
+		"agent_changes_conflict": "Nessuna modifica. Questi file sono cambiati anche nel progetto: {{files}}",
 		"invalid_data_uri": "Formato URI dati non valido",
 		"error_copying_image": "Errore durante la copia dell'immagine: {{errorMessage}}",
 		"error_saving_image": "Errore durante il salvataggio dell'immagine: {{errorMessage}}",
@@ -117,7 +118,9 @@
 			"completionError": "OpenAI Codex completion error: {{message}}"
 		},
 		"rooHistoryImport": "Impossibile importare la cronologia di Roo Code: {{error}}",
-		"invalid_requesty_url": "L'URL di base di Requesty non è valido"
+		"invalid_requesty_url": "L'URL di base di Requesty non è valido",
+		"memory_undo": "Impossibile annullare. La memoria potrebbe essere cambiata dopo questo messaggio. Apri il file per modificarla.",
+		"memory_open": "Impossibile aprire il file della memoria."
 	},
 	"checkpoints": {
 		"restart_after_restore_failure": "Il ripristino del checkpoint non è riuscito e l'attività è ferma. Vuoi riavviarla?",

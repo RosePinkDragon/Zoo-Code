@@ -112,14 +112,37 @@
 			"failed": "失敗"
 		},
 		"phases": {
+			"thinking": "思考中",
+			"silent": "モデルからのデータなし: {{time}}",
 			"starting": "準備中",
 			"request": "モデルリクエスト",
 			"reading": "ファイルを確認中",
 			"retry": "再試行待機中",
 			"summary": "結果を要約中"
 		},
+		"changes": {
+			"discardWarning": "これらの変更は完全に削除されます。プロジェクトは変更されません。",
+			"diffCut": "差分が長すぎるため、ここでは一部のみ表示しています。",
+			"openDiff": "差分をすべて開く",
+			"wantsToApply": "Zooはエージェント「{{title}}」の変更をプロジェクトに適用しようとしています",
+			"wantsToDiscard": "Zooはエージェント「{{title}}」の変更を破棄しようとしています",
+			"showDiff": "差分を表示",
+			"title": "変更されたファイル",
+			"ownCopy": "プロジェクトの専用コピーでファイルを編集します",
+			"mode": "モード: {{mode}}",
+			"added": "追加",
+			"modified": "変更",
+			"deleted": "削除"
+		},
+		"steps": {
+			"title": "ステップ",
+			"task": "タスク",
+			"message": "追加メッセージ",
+			"correction": "無効なツール呼び出しのやり直しをモデルに求めました",
+			"retry": "リクエストに失敗したため再送信しました"
+		},
 		"stopReasons": {
-			"timeout": "実行時間が10分の上限に達しました。",
+			"timeout": "実行時間が{{minutes}}分の上限に達しました。",
 			"disabled": "実験的機能でサブエージェントが無効になりました。"
 		}
 	},

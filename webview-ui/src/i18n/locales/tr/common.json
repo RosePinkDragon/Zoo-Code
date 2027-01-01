@@ -120,14 +120,37 @@
 			"failed": "Başarısız"
 		},
 		"phases": {
+			"thinking": "Düşünüyor",
+			"silent": "Modelden {{time}} süredir veri yok",
 			"starting": "Başlatılıyor",
 			"request": "Model isteği",
 			"reading": "Dosyalar okunuyor",
 			"retry": "Yeniden deneme bekleniyor",
 			"summary": "Özetleniyor"
 		},
+		"changes": {
+			"discardWarning": "Bu değişiklikler kalıcı olarak silinecek. Proje değişmez.",
+			"diffCut": "Farklar çok uzun olduğu için burada tamamı gösterilmiyor.",
+			"openDiff": "Tüm farkları aç",
+			"wantsToApply": "Zoo, \"{{title}}\" ajanının değişikliklerini projeye uygulamak istiyor",
+			"wantsToDiscard": "Zoo, \"{{title}}\" ajanının değişikliklerini silmek istiyor",
+			"showDiff": "Farkları göster",
+			"title": "Değiştirilen dosyalar",
+			"ownCopy": "Dosyaları projenin kendi kopyasında düzenler",
+			"mode": "Mod: {{mode}}",
+			"added": "Eklendi",
+			"modified": "Değiştirildi",
+			"deleted": "Silindi"
+		},
+		"steps": {
+			"title": "Adımlar",
+			"task": "Görev",
+			"message": "Takip mesajı",
+			"correction": "Modelden geçersiz araç çağrısını tekrarlaması istendi",
+			"retry": "İstek başarısız oldu ve yeniden gönderildi"
+		},
 		"stopReasons": {
-			"timeout": "Çalıştırma 10 dakikalık sınıra ulaştı.",
+			"timeout": "Çalıştırma {{minutes}} dakikalık sınıra ulaştı.",
 			"disabled": "Alt ajanlar Deneysel ayarlarda devre dışı bırakıldı."
 		}
 	},

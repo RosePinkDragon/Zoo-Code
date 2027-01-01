@@ -21,24 +21,78 @@ const ids = { type: "array", items: { type: "string" } }
 export const agentDefinitions = [
 	tool(
 		"spawn_agent",
-		"Start one read-only agent in the background. " +
+		"Start one agent in the background. " +
 			"For broad project analysis, use this tool early to investigate independent questions in parallel. " +
 			"For example, ask one agent to trace the main data flow and another to check test coverage. " +
 			"Map the architecture yourself while they work. " +
 			"Use the same approach for independent parts of code reviews and bug investigations. " +
 			"Handle simple lookups yourself. Use new_task for serial delegation. " +
-			"Agents cannot edit files or run commands. Workspace reads require automatic read approval. " +
+			"Agents are read-only unless edit is true. An agent with edit works in its own copy of the project, " +
+			"so several agents can edit at the same time. Its result lists the changed files. " +
+			"Your own workspace does not change until you use apply_agent_changes. Agents cannot run commands. " +
+			"Workspace reads require automatic read approval. " +
 			"Keep each returned ID. Collect the findings with wait_agent and combine them in your answer.",
 		{
 			message: {
 				type: "string",
 				description:
-					"Give one self-contained question, relevant paths or context, and the evidence to return. " +
-					"Each agent needs a distinct scope. Ask for file references.",
+					"The agent sees only this text, not the chat. Write three parts: one specific question, " +
+					"the files or folders to start with, and the exact answer to return, with file references. " +
+					"Good: 'How does login refresh an expired token? Start in src/auth. Return the functions in call order " +
+					"with file and line.' Too broad: 'Analyze the auth code.' " +
+					"Split a broad topic into several agents with distinct scopes.",
 			},
 			title: {
 				type: ["string", "null"],
 				description: "Give the run a short, distinct name for the monitor, or use null.",
+			},
+			edit: {
+				type: ["boolean", "null"],
+				description: "Use true only if the agent must change files. Use null for research and reviews.",
+			},
+			mode: {
+				type: ["string", "null"],
+				description:
+					"Only for an agent with edit. Use null if your current mode can edit the files of the task. " +
+					"If it cannot, give the slug of a mode that can, for example 'code'.",
+			},
+			review_id: {
+				type: ["string", "null"],
+				description:
+					"To review the changes of a finished agent before you apply them, give its ID. " +
+					"The new agent reads that copy and gets the diff. Use null for every other agent.",
+			},
+		},
+	),
+	tool(
+		"message_agent",
+		"Send a follow-up message to an agent. The agent still knows everything that it read and answered, " +
+			"so use this tool instead of a new agent to correct, extend or continue its work. " +
+			"For example, send the findings of a review agent to the agent that did the work. " +
+			"Only an agent that started with edit can change files. " +
+			"A finished agent starts again with a full request limit. " +
+			"An active agent gets the message before its next request. Use wait_agent to get the new result.",
+		{
+			id: { type: "string", description: "The ID that spawn_agent returned for this run." },
+			message: {
+				type: "string",
+				description:
+					"The agent sees only this text and its own earlier work, not the chat or other agents. " +
+					"Include the full findings or question, and say what to return.",
+			},
+		},
+	),
+	tool(
+		"apply_agent_changes",
+		"Bring the changes of a finished agent into the project. The user must approve this. " +
+			"If the same lines also changed in the project, nothing changes and you get the conflicts. " +
+			"For important changes, first start a reviewer with review_id. " +
+			"Send its findings to the agent with message_agent, so that the agent fixes its own work.",
+		{
+			id: { type: "string", description: "The ID that spawn_agent returned for this run." },
+			discard: {
+				type: ["boolean", "null"],
+				description: "Use true to delete the changes without using them. Use null to apply them.",
 			},
 		},
 	),
@@ -56,7 +110,8 @@ export const agentDefinitions = [
 	tool(
 		"wait_agent",
 		"Wait for results when you have no independent work left. Check each agent's state before using its output. " +
-			"A timeout leaves agents active. If timedOut is true, wait again for unfinished IDs as needed.",
+			"A timeout leaves agents active. If timedOut is true, wait again for unfinished IDs as needed. " +
+			"A message from the user also ends the wait. Answer it before you wait again.",
 		{
 			ids: { ...ids, description: "Supply 1 to 8 IDs from spawn_agent." },
 			mode: {
