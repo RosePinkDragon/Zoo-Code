@@ -4,7 +4,7 @@ import type { ClineSayTool, CreateDocumentParams } from "@roo-code/types"
 import type { ToolUse } from "../../shared/tools"
 import { fileExistsAtPath } from "../../utils/fs"
 import { getReadablePath } from "../../utils/path"
-import { isPathOutsideWorkspace } from "../../utils/pathUtils"
+import { isPathOutsideWorkspace, isRealPathOutsideWorkspace, realPathOfExistingAncestor } from "../../utils/pathUtils"
 import { formatResponse } from "../prompts/responses"
 import type { Task } from "../task/Task"
 import { BaseTool, type ToolCallbacks } from "./BaseTool"
@@ -14,6 +14,18 @@ const WRITERS: Record<string, (content: string) => Promise<Buffer>> = {
 	".docx": async (content) => (await import("../../integrations/documents/docx")).createDocx(content),
 	".pptx": async (content) => (await import("../../integrations/documents/pptx")).createPptx(content),
 	".xlsx": async (content) => (await import("../../integrations/documents/xlsx")).createXlsx(content),
+}
+
+/** A link can lead to a protected folder, so this also checks the real path. */
+async function isWriteProtected(task: Task, fullPath: string) {
+	const [realPath, realRoot] = await Promise.all([fullPath, task.cwd].map(realPathOfExistingAncestor))
+	const paths = [path.relative(task.cwd, fullPath)]
+	if (realPath && realRoot) {
+		const relative = path.relative(realRoot, realPath)
+		// The real path can be a folder that gets the new file.
+		paths.push(relative, path.join(relative, path.basename(fullPath)))
+	}
+	return paths.some((name) => name && task.rooProtectedController?.isWriteProtected(name))
 }
 
 export class CreateDocumentTool extends BaseTool<"create_document"> {
@@ -55,13 +67,13 @@ export class CreateDocumentTool extends BaseTool<"create_document"> {
 			task.consecutiveMistakeCount = 0
 
 			const fullPath = path.resolve(task.cwd, relPath)
-			const isProtected = task.rooProtectedController?.isWriteProtected(relPath) || false
+			const isProtected = await isWriteProtected(task, fullPath)
 			const readablePath = getReadablePath(task.cwd, relPath)
 			const message = JSON.stringify({
 				tool: "createDocument",
 				path: readablePath,
 				content,
-				isOutsideWorkspace: isPathOutsideWorkspace(fullPath),
+				isOutsideWorkspace: isPathOutsideWorkspace(fullPath) || (await isRealPathOutsideWorkspace(fullPath)),
 				isProtected,
 				replacesFile: await fileExistsAtPath(fullPath),
 			} satisfies ClineSayTool)

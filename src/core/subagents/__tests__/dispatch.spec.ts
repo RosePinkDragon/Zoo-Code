@@ -399,6 +399,7 @@ describe("subagent tool dispatch", () => {
 			await send("Try again")
 			const again = await dispatchSubagent(task, "wait_agent", { ids: [id] }, "again", policy)
 			expect(again).toMatchObject({ agents: [{ state: "succeeded", changes: [{ path: "plan.md" }] }] })
+			expect(JSON.stringify(again)).toMatch(/cannot.*changed no files.*done/)
 			// One refused file does not hide the other changes.
 			const mixed = await run([write("x", "b.ts"), write("# Plan\n", "plan.md")], "architect")
 			expect(mixed.agent).toMatchObject({ state: "succeeded", changes: [{ path: "plan.md", status: "added" }] })

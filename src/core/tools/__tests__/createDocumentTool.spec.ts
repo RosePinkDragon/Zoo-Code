@@ -84,6 +84,13 @@ describe("createDocumentTool", () => {
 		const guarded = await run(".roo/a.docx", undefined, false)
 		expect(guarded.card.isProtected).toBe(true)
 		expect(guarded.forced).toBe(true)
+		// A junction is a link that Windows permits without special rights.
+		await fs.mkdir(path.join(cwd, ".roo"))
+		await fs.mkdir(path.join(directory, "other"))
+		await fs.symlink(path.join(cwd, ".roo"), path.join(cwd, "inner"), "junction")
+		await fs.symlink(path.join(directory, "other"), path.join(cwd, "outer"), "junction")
+		expect((await run("inner/a.docx", undefined, false)).card.isProtected).toBe(true)
+		expect((await run("outer/a.docx", undefined, false)).card.isOutsideWorkspace).toBe(true)
 	})
 
 	it.each([

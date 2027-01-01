@@ -80,7 +80,7 @@ export function decodeUntrustedPathToStable(filePath: string, maxIterations = 8)
 // nonexistent path: creation flows (mkdir -p) would follow it and could
 // escape the workspace, so such entries fail closed. Returns null on
 // unexpected errors: containment for untrusted paths fails closed.
-async function realPathOfExistingAncestor(filePath: string): Promise<string | null> {
+export async function realPathOfExistingAncestor(filePath: string): Promise<string | null> {
 	let current = filePath
 	for (;;) {
 		try {

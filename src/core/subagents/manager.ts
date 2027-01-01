@@ -347,6 +347,8 @@ export class SubagentManager {
 			clearTimeout(timer)
 			if (answered && run.inbox.length && this.runs.has(snapshot.id)) {
 				// A message arrived during the last request. Answer it before the parent gets the result.
+				if (snapshot.error)
+					snapshot.output = `${snapshot.output.slice(0, MAX_OUTPUT - snapshot.error.length - 2)}\n\n${snapshot.error}`
 				this.finish(run)
 				this.requeue(run, true)
 			} else {

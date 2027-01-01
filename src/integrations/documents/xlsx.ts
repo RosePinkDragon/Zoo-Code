@@ -1,35 +1,33 @@
 import ExcelJS from "exceljs"
 import { parseChart, type Chart } from "../../shared/chartSpec"
+import { readFormula } from "./formula"
 import { isChart, plainText, readMarkdown, type Cell } from "./markdown"
 
+/** `value` is a number from a chart. */
+type SheetCell = Cell & { value?: number }
 interface Sheet {
 	name: string
-	rows: Cell[][]
+	rows: SheetCell[][]
 }
 
-const FUNCTIONS = new Set(
-	(
-		"SUM AVERAGE MIN MAX COUNT COUNTA COUNTIF COUNTIFS SUMIF SUMIFS AVERAGEIF SUMPRODUCT MEDIAN PRODUCT " +
-		"ROUND ROUNDUP ROUNDDOWN INT ABS MOD POWER SQRT IF IFERROR AND OR NOT"
-	).split(" "),
-)
 /** Excel keeps 15 digits. A longer number, such as a card or order number, must stay text. */
 const MAX_DIGITS = 15
 const MAX_CELL_TEXT = 32_767
 
-/** Other formulas can open links, read other files or start programs, so they stay text. */
-function readFormula(text: string) {
-	const formula = text.slice(1)
-	// Text in quotes cannot run, but it can hide the other parts from this check.
-	const code = formula.replace(/"[^"]*"/g, '""')
-	if (!/^[A-Za-z0-9$:,+\-*/^()<>=.%&" ]+$/.test(code)) return undefined
-	const names = [...code.matchAll(/([A-Za-z][A-Za-z0-9.]*)\s*\(/g)].map(([, name]) => name.toUpperCase())
-	return names.every((name) => FUNCTIONS.has(name)) ? formula : undefined
+/** Returns the currency of a total. A count, a ratio or a comparison of amounts is not an amount. */
+function totalCurrency(formula: string, currencyOf: (cell: string) => string | undefined) {
+	const names = [...formula.matchAll(/[A-Z]+(?=\()/g)].map(([name]) => name)
+	if (/[/^&<>="]/.test(formula) || !names.every((name) => /^(SUM|AVERAGE|MIN|MAX|MEDIAN|ABS|ROUND.*)$/.test(name)))
+		return undefined
+	const currencies = [...formula.matchAll(/\$?([A-Z]+)\$?(\d+)/g)].map(([, column, row]) => currencyOf(column + row))
+	// An amount times a quantity is an amount. All parts of a sum must be amounts.
+	const found = new Set(formula.includes("*") ? currencies.filter(Boolean) : currencies)
+	return found.size === 1 ? [...found][0] : undefined
 }
 
 function readValue(text: string): { value: ExcelJS.CellValue; format?: string } {
 	if (text.length > 1 && text.startsWith("=")) {
-		const formula = readFormula(text)
+		const formula = readFormula(text.slice(1))
 		if (formula) return { value: { formula } }
 	}
 	const match = text.match(/^(-?)([$€£¥₹]?)((?:0|[1-9]\d*|[1-9]\d{0,2}(?:,\d{3})+)(?:\.\d+)?)(%?)$/)
@@ -43,9 +41,13 @@ function readValue(text: string): { value: ExcelJS.CellValue; format?: string } 
 	return { value: number, format: (digits.includes(",") ? "#,##0" : "0") + places }
 }
 
-function chartRows(chart: Chart): Cell[][] {
-	const row = (values: (string | number | null)[]): Cell[] =>
-		values.map((value, i) => ({ parts: [{ text: String(value ?? "") }], align: i ? "right" : "left" }))
+function chartRows(chart: Chart): SheetCell[][] {
+	const row = (values: (string | number | null)[]): SheetCell[] =>
+		values.map((value, i) => ({
+			parts: [{ text: String(value ?? "") }],
+			align: i ? "right" : "left",
+			...(typeof value === "number" && { value }),
+		}))
 	const unit = chart.unit ? ` (${chart.unit})` : ""
 	const names = chart.series.map(({ name }) => name || chart.yLabel || "Value")
 	if (chart.type === "scatter")
@@ -64,7 +66,7 @@ function toSheets(markdown: string) {
 	const sheets: Sheet[] = []
 	const used = new Set<string>()
 	let heading = ""
-	const add = (title: string, rows: Cell[][]) => {
+	const add = (title: string, rows: SheetCell[][]) => {
 		// Excel does not permit these characters, a quote at the ends, more than 31 characters, or "History".
 		const base =
 			title
@@ -84,7 +86,8 @@ function toSheets(markdown: string) {
 		if (block.type === "table") add(heading, block.rows)
 		if (block.type === "code" && isChart(block)) {
 			const result = parseChart(block.text)
-			if (result.ok) add(result.chart.title || heading, chartRows(result.chart))
+			if (!result.ok) throw new Error(`A chart is not correct. ${result.error}`)
+			add(result.chart.title || heading, chartRows(result.chart))
 		}
 	}
 	return sheets
@@ -101,21 +104,22 @@ export async function createXlsx(markdown: string): Promise<Buffer> {
 	for (const { name, rows } of sheets) {
 		const sheet = workbook.addWorksheet(name, { views: [{ state: "frozen", ySplit: 1 }] })
 		const widths: number[] = []
-		const currencies: string[] = []
+		const currencies = new Map<string, string>()
 		rows.forEach((row, rowIndex) => {
-			let rowCurrency: string | undefined
-			row.forEach(({ parts, align }, column) => {
+			row.forEach(({ parts, align, value: number }, column) => {
 				const text = plainText(parts).trim().slice(0, MAX_CELL_TEXT)
 				const cell = sheet.getCell(rowIndex + 1, column + 1)
-				const { value, format } = rowIndex ? readValue(text) : { value: text, format: undefined }
+				const { value, format }: ReturnType<typeof readValue> =
+					number !== undefined ? { value: number } : rowIndex ? readValue(text) : { value: text }
 				if (text) cell.value = value
 				if (format) cell.numFmt = format
-				const currency = format?.match(/^"."/)?.[0]
-				if (currency) currencies[column] = rowCurrency = currency
-				// A total of amounts is an amount, but a count or a ratio is not.
-				const sum = text.startsWith("=") && typeof value !== "string" && !/\/|COUNT/i.test(text)
-				const inherited = currencies[column] ?? rowCurrency
-				if (sum && inherited) cell.numFmt = `${inherited}#,##0.00`
+				const total =
+					value && typeof value === "object" && "formula" in value && value.formula
+						? totalCurrency(value.formula, (name) => currencies.get(name))
+						: undefined
+				if (total) cell.numFmt = `${total}#,##0.00`
+				const currency = total ?? format?.match(/^"."/)?.[0]
+				if (currency) currencies.set(cell.address, currency)
 				if (rowIndex === 0) {
 					cell.font = { bold: true }
 					cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE8EDF3" } }

@@ -42,7 +42,14 @@ describe("createXlsx", () => {
 	})
 
 	it("permits simple formulas only", async () => {
-		const good = ["=SUM(A2:A5)", '=IF(A2>1,"a|b","no")', "=A2*1.2"]
+		const good = [
+			"=SUM(A2:A5)",
+			'=IF(A2>1,"a|b","no")',
+			"=A2*1.2",
+			"=-(A2+A$3)*10%",
+			'=SUMIF(A2:A5,">1")',
+			"=ROUND(SUM(A2,A3)/2,1)",
+		]
 		const bad = [
 			"=cmd\\|'/c calc'!A0",
 			'=HYPERLINK("http://a.example")',
@@ -50,6 +57,17 @@ describe("createXlsx", () => {
 			"='[other.xlsx]S'!A1",
 			'=SUM("a")&CALL("x")',
 			'="a"&"(" & EXEC ("x")',
+			"=====",
+			"=1+",
+			"=SUM(A1:A2",
+			"= 5 items",
+			"=SUM()",
+			"=ROUND(A1)",
+			"=SUMIF(1,2)",
+			"=A0",
+			"=XFE1",
+			"=(1))",
+			"=" + "(".repeat(500),
 		]
 		const sheet = (await read(table(...good.map((text) => text.replace("|", "\\|")), ...bad))).worksheets[0]
 		const values = [...good, ...bad].map((_, i) => sheet.getCell(i + 2, 1).value)
@@ -58,19 +76,29 @@ describe("createXlsx", () => {
 	})
 
 	it("gives a total the currency of its amounts", async () => {
-		const sheet = (await read("|A|B|C|D|\n|-|-|-|-|\n|$5|$6|=A2+B2|=A2/B2|\n|=SUM(A2:A2)|=COUNT(B2:B2)|x|9|"))
-			.worksheets[0]
+		const sheet = (
+			await read(
+				"|A|B|C|D|\n|-|-|-|-|\n|$5|$6|=A2+B2|=A2/B2|\n|=SUM(A2:A2)|=COUNT(B2:B2)|=1+1|3|\n|=A2*D3|=A2+D3|=SUM(C2:C2)||",
+			)
+		).worksheets[0]
 		const amount = '"$"#,##0.00'
-		expect(["C2", "A3"].map((name) => sheet.getCell(name).numFmt)).toEqual([amount, amount])
-		expect(["D2", "B3"].map((name) => sheet.getCell(name).numFmt)).toEqual([undefined, undefined])
+		expect(["C2", "A3", "A4", "C4"].map((name) => sheet.getCell(name).numFmt)).toEqual(Array(4).fill(amount))
+		expect(["D2", "B3", "C3", "B4"].map((name) => sheet.getCell(name).numFmt)).toEqual(Array(4).fill(undefined))
 	})
 
 	it("writes the values of a chart, and needs a table", async () => {
-		const spec = { type: "bar", title: "Cost", unit: "%", labels: ["Q1"], series: [{ name: "Card", data: [1.5] }] }
+		const spec = {
+			type: "bar",
+			title: "Cost",
+			unit: "%",
+			labels: ["Q1"],
+			series: [{ name: "Card", data: [100 / 3] }],
+		}
 		const sheet = (await read("```chart\n" + JSON.stringify(spec) + "\n```")).worksheets[0]
 		expect(sheet.name).toBe("Cost")
-		expect(sheet.getRow(2).values).toEqual([undefined, "Q1", 1.5])
+		expect(sheet.getRow(2).values).toEqual([undefined, "Q1", 100 / 3])
 		expect(sheet.getCell(1, 2).value).toBe("Card (%)")
+		await expect(createXlsx("|A|\n|-|\n|1|\n\n```chart\n{}\n```")).rejects.toThrow("chart is not correct")
 		await expect(createXlsx("Only text")).rejects.toThrow("at least one Markdown table")
 	})
 })
