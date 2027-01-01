@@ -499,5 +499,15 @@
 	},
 	"diffView": {
 		"hiddenLines_other": "已隱藏 {{count}} 行"
+	},
+	"memory": {
+		"saved": "已儲存記憶",
+		"changed": "已變更記憶",
+		"forgotten": "已刪除記憶",
+		"undone": "已復原記憶變更",
+		"undo": "復原",
+		"open": "開啟檔案",
+		"project": "此專案",
+		"general": "所有專案"
 	}
 }

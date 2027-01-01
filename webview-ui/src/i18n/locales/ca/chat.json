@@ -520,5 +520,15 @@
 		"hiddenLines_one": "{{count}} línia oculta",
 		"hiddenLines_many": "{{count}} de línies ocultes",
 		"hiddenLines_other": "{{count}} línies ocultes"
+	},
+	"memory": {
+		"saved": "Memòria desada",
+		"changed": "Memòria modificada",
+		"forgotten": "Memòria oblidada",
+		"undone": "Canvi de memòria desfet",
+		"undo": "Desfés",
+		"open": "Obre el fitxer",
+		"project": "Aquest projecte",
+		"general": "Tots els projectes"
 	}
 }

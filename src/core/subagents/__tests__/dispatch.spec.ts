@@ -442,7 +442,8 @@ describe("subagent tool dispatch", () => {
 		try {
 			const { task, createMessage, start, policy } = setup()
 			await changeMemory(storage, task.cwd, "project", { add: "Run the tests with mvn -q test" })
-			Object.assign(task, { globalStoragePath: storage })
+			// Memories are cached by task ID, and other tests use "parent".
+			Object.assign(task, { globalStoragePath: storage, taskId: "with-memory" })
 			Object.assign(policy.experiments, { memory: true })
 			createMessage.mockReturnValueOnce(asyncStreamFrom([{ type: "text", text: "done" }]))
 			await dispatchSubagent(task, "wait_agent", { ids: [await start()] }, "wait", policy)

@@ -47,6 +47,7 @@ import { FollowUpSuggest } from "./FollowUpSuggest"
 import { BatchFilePermission } from "./BatchFilePermission"
 import { BatchDiffApproval } from "./BatchDiffApproval"
 import { ProgressIndicator } from "./ProgressIndicator"
+import { MemoryRow } from "./MemoryRow"
 import { Markdown } from "./Markdown"
 import { CommandExecution } from "./CommandExecution"
 import { CommandExecutionError } from "./CommandExecutionError"
@@ -1531,6 +1532,8 @@ export const ChatRowContent = ({
 					if (!sayTool) return null
 
 					switch (sayTool.tool) {
+						case "updateMemory":
+							return sayTool.memory ? <MemoryRow ts={message.ts} memory={sayTool.memory} /> : null
 						case "runSlashCommand": {
 							const slashCommandInfo = sayTool
 							return (

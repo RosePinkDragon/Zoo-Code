@@ -972,6 +972,12 @@
 		"DYNAMIC_THINKING_EFFORT": {
 			"name": "Esfuerzo de pensamiento dinámico",
 			"description": "Prepara la herramienta set_thinking_effort para un soporte posterior: esta opción solo guarda la preferencia y el comportamiento por solicitud llegará en trabajo posterior. (experimental)"
+		},
+		"MEMORY": {
+			"name": "Memoria",
+			"description": "Zoo guarda datos útiles en este ordenador y los usa en chats nuevos. El chat muestra cada cambio y puedes deshacerlo. Los chats nuevos envían las memorias a tu proveedor de modelos.",
+			"project": "Abrir memorias del proyecto",
+			"general": "Abrir memorias generales"
 		}
 	},
 	"temperature": {

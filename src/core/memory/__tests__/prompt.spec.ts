@@ -17,7 +17,7 @@ describe("memory in the prompt", () => {
 	})
 
 	it("keeps the memories of an open task, and loads new ones for a new task", async () => {
-		const task = { cwd }
+		const task = { taskId: "first", cwd }
 		await changeMemory(storage, cwd, "project", { add: "one" })
 		await changeMemory(storage, cwd, "general", { add: "Use short answers" })
 		const before = memorySection(await memoriesForTask(task, storage), true)
@@ -26,7 +26,9 @@ describe("memory in the prompt", () => {
 		)
 		await changeMemory(storage, cwd, "project", { add: "two" })
 		expect(memorySection(await memoriesForTask(task, storage), true)).toBe(before)
-		expect(memorySection(await memoriesForTask({ cwd }, storage), true)).toContain("two")
+		// A stop or a return from a subtask makes a new object for the same chat.
+		expect(memorySection(await memoriesForTask({ ...task }, storage), true)).toBe(before)
+		expect(memorySection(await memoriesForTask({ taskId: "second", cwd }, storage), true)).toContain("two")
 	})
 
 	it("limits text that the user wrote, and says so", () => {
@@ -44,7 +46,7 @@ describe("memory in the prompt", () => {
 	it("does not stop the chat when a file is damaged", async () => {
 		vi.spyOn(console, "error").mockImplementation(() => {})
 		await fs.writeFile(await ensureMemoryFile(storage, cwd, "general"), Buffer.from([0xff, 0xfe, 0x2d]))
-		expect(await memoriesForTask({ cwd }, storage)).toEqual({ project: [], general: [] })
+		expect(await memoriesForTask({ taskId: "damaged", cwd }, storage)).toEqual({ project: [], general: [] })
 	})
 
 	it("offers the tool only when memory is on", () => {

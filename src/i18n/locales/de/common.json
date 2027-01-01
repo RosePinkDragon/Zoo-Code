@@ -118,7 +118,9 @@
 		"manual_url_auth_failed": "Manuelle URL-Authentifizierung fehlgeschlagen",
 		"manual_url_auth_error": "Authentifizierung fehlgeschlagen",
 		"rooHistoryImport": "Fehler beim Importieren des Roo Code-Verlaufs: {{error}}",
-		"invalid_requesty_url": "Ungültige Einstellung für die Requesty-Basis-URL"
+		"invalid_requesty_url": "Ungültige Einstellung für die Requesty-Basis-URL",
+		"memory_undo": "Die Erinnerung wurde nach dieser Nachricht erneut geändert und kann hier nicht rückgängig gemacht werden. Öffne die Datei, um sie zu bearbeiten.",
+		"memory_open": "Die Erinnerungsdatei konnte nicht geöffnet werden."
 	},
 	"checkpoints": {
 		"restart_after_restore_failure": "Das Wiederherstellen des Checkpoints ist fehlgeschlagen und die Aufgabe wurde angehalten. Möchtest du sie neu starten?",

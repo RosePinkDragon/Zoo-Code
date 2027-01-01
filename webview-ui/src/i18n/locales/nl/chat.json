@@ -514,5 +514,15 @@
 	"diffView": {
 		"hiddenLines_one": "{{count}} verborgen regel",
 		"hiddenLines_other": "{{count}} verborgen regels"
+	},
+	"memory": {
+		"saved": "Herinnering opgeslagen",
+		"changed": "Herinnering gewijzigd",
+		"forgotten": "Herinnering vergeten",
+		"undone": "Wijziging ongedaan gemaakt",
+		"undo": "Ongedaan maken",
+		"open": "Bestand openen",
+		"project": "Dit project",
+		"general": "Alle projecten"
 	}
 }

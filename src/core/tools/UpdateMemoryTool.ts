@@ -1,7 +1,8 @@
 import { z } from "zod"
+import type { ClineSayTool } from "@roo-code/types"
 import type { ToolUse } from "../../shared/tools"
 import { isMemoryEnabled } from "../memory/prompt"
-import { changeMemory, memoryId, readMemories, type MemoryScope } from "../memory/store"
+import { changeMemory, memoryId, readMemories, undoMemory, type MemoryScope } from "../memory/store"
 import { formatResponse } from "../prompts/responses"
 import { optional, readInput } from "../subagents/input"
 import type { Task } from "../task/Task"
@@ -36,6 +37,23 @@ export class UpdateMemoryTool extends BaseTool<"update_memory"> {
 				add: text ?? undefined,
 				remove: id ?? undefined,
 			})
+			if (change) {
+				try {
+					await task.say(
+						"tool",
+						JSON.stringify({ tool: "updateMemory", memory: change } satisfies ClineSayTool),
+						undefined,
+						false,
+						undefined,
+						undefined,
+						{ isNonInteractive: true },
+					)
+				} catch (error) {
+					// The user must see each change. Without the line in the chat, there must be no change.
+					await undoMemory(storage, task.cwd, change)
+					throw error
+				}
+			}
 			task.consecutiveMistakeCount = 0
 			const place = target === "project" ? "for this project" : "for all projects"
 			pushToolResult(

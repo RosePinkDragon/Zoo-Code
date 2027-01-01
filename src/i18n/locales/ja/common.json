@@ -118,7 +118,9 @@
 			"completionError": "OpenAI Codex completion error: {{message}}"
 		},
 		"rooHistoryImport": "Roo Codeの履歴のインポートに失敗しました: {{error}}",
-		"invalid_requesty_url": "Requesty のベース URL 設定が無効です"
+		"invalid_requesty_url": "Requesty のベース URL 設定が無効です",
+		"memory_undo": "このメッセージの後にメモリが再び変更されたため、ここでは元に戻せません。ファイルを開いて編集してください。",
+		"memory_open": "メモリファイルを開けませんでした。"
 	},
 	"checkpoints": {
 		"restart_after_restore_failure": "チェックポイントの復元に失敗し、タスクが停止しています。再開する？",

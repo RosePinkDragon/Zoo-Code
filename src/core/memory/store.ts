@@ -126,7 +126,8 @@ export async function changeMemory(
 	scope: MemoryScope,
 	change: { add?: string; remove?: string },
 ): Promise<MemoryChange | undefined> {
-	const add = change.add === undefined ? undefined : oneLine(change.add).replace(/^[-*]\s+/, "")
+	const add =
+		change.add === undefined ? undefined : oneLine(change.add).replace(/^(?:[-*]\s+)?(?:\[[0-9a-f]{6}\]\s*)?/, "")
 	if (add !== undefined) {
 		if (readLine(`- ${add}`) !== add) throw new MemoryError("The memory is empty.")
 		if (add.length > MAX_MEMORY_LENGTH)

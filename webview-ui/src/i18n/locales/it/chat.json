@@ -520,5 +520,15 @@
 		"hiddenLines_one": "{{count}} riga nascosta",
 		"hiddenLines_many": "{{count}} di righe nascoste",
 		"hiddenLines_other": "{{count}} righe nascoste"
+	},
+	"memory": {
+		"saved": "Memoria salvata",
+		"changed": "Memoria modificata",
+		"forgotten": "Memoria dimenticata",
+		"undone": "Modifica della memoria annullata",
+		"undo": "Annulla",
+		"open": "Apri file",
+		"project": "Questo progetto",
+		"general": "Tutti i progetti"
 	}
 }

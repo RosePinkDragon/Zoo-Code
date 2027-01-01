@@ -520,5 +520,15 @@
 		"hiddenLines_one": "{{count}} ligne masquée",
 		"hiddenLines_many": "{{count}} de lignes masquées",
 		"hiddenLines_other": "{{count}} lignes masquées"
+	},
+	"memory": {
+		"saved": "Souvenir enregistré",
+		"changed": "Souvenir modifié",
+		"forgotten": "Souvenir oublié",
+		"undone": "Modification annulée",
+		"undo": "Annuler",
+		"open": "Ouvrir le fichier",
+		"project": "Ce projet",
+		"general": "Tous les projets"
 	}
 }

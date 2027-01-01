@@ -526,5 +526,15 @@
 		"hiddenLines_few": "{{count}} ukryte wiersze",
 		"hiddenLines_many": "{{count}} ukrytych wierszy",
 		"hiddenLines_other": "{{count}} ukrytego wiersza"
+	},
+	"memory": {
+		"saved": "Zapisano w pamięci",
+		"changed": "Zmieniono w pamięci",
+		"forgotten": "Usunięto z pamięci",
+		"undone": "Cofnięto zmianę w pamięci",
+		"undo": "Cofnij",
+		"open": "Otwórz plik",
+		"project": "Ten projekt",
+		"general": "Wszystkie projekty"
 	}
 }

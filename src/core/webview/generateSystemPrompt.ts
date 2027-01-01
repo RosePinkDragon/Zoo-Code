@@ -5,7 +5,7 @@ import { defaultModeSlug } from "../../shared/modes"
 import { buildApiHandler } from "../../api"
 import { disposeApiHandler } from "../../api/dispose-api-handler"
 
-import { isMemoryEnabled, loadMemories } from "../memory/prompt"
+import { isMemoryEnabled, loadMemories, memoryFolder } from "../memory/prompt"
 import { SYSTEM_PROMPT } from "../prompts/system"
 import { MultiSearchReplaceDiffStrategy } from "../diff/strategies/multi-search-replace"
 import { Package } from "../../shared/package"
@@ -112,7 +112,7 @@ export const generateSystemPrompt = async (provider: ClineProvider, message: Web
 				.get<boolean>("newTaskRequireTodos", false),
 			isStealthModel: modelInfo?.isStealthModel,
 			memories: isMemoryEnabled(experiments)
-				? await loadMemories(provider.context.globalStorageUri.fsPath, cwd)
+				? await loadMemories(provider.context.globalStorageUri.fsPath, memoryFolder(provider))
 				: undefined,
 		},
 		undefined, // todoList

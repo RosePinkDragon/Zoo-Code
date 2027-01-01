@@ -1,3 +1,5 @@
+import os from "node:os"
+import path from "node:path"
 import type { Experiments } from "@roo-code/types"
 import { experiments, EXPERIMENT_IDS } from "../../shared/experiments"
 import { MAX_MEMORY_TOTAL, readMemories, type Memory, type MemoryScope } from "./store"
@@ -6,7 +8,8 @@ export type LoadedMemories = Record<MemoryScope, Memory[]>
 
 export const isMemoryEnabled = (settings?: Experiments) => experiments.isEnabled(settings ?? {}, EXPERIMENT_IDS.MEMORY)
 
-const loaded = new WeakMap<object, Promise<LoadedMemories>>()
+const MAX_LOADED = 100
+const loaded = new Map<string, Promise<LoadedMemories>>()
 
 export async function loadMemories(storage: string, cwd: string): Promise<LoadedMemories> {
 	const read = (scope: MemoryScope) =>
@@ -19,15 +22,21 @@ export async function loadMemories(storage: string, cwd: string): Promise<Loaded
 	return { project, general }
 }
 
+/** The folder for the memories of the project. It is the same folder that a new task uses. */
+export const memoryFolder = (provider: { cwd: string; getCurrentTask(): { cwd: string } | undefined }) =>
+	provider.getCurrentTask()?.cwd ?? (provider.cwd || path.join(os.homedir(), "Desktop"))
+
 /**
- * Loads the memories one time for each open task. The system prompt must stay the same during a chat, because a
+ * Loads the memories one time for each chat. The system prompt must stay the same during a chat, because a
  * change makes the server process the full chat again. The model knows its own changes from the tool results.
+ * The key is the ID, because a stop or a return from a subtask makes a new Task object for the same chat.
  */
-export function memoriesForTask(task: { cwd: string }, storage: string) {
-	const existing = loaded.get(task)
+export function memoriesForTask(task: { taskId: string; cwd: string }, storage: string) {
+	const existing = loaded.get(task.taskId)
 	if (existing) return existing
 	const memories = loadMemories(storage, task.cwd)
-	loaded.set(task, memories)
+	loaded.set(task.taskId, memories)
+	if (loaded.size > MAX_LOADED) loaded.delete(loaded.keys().next().value!)
 	return memories
 }
 

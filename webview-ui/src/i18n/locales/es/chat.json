@@ -520,5 +520,15 @@
 		"hiddenLines_one": "{{count}} línea oculta",
 		"hiddenLines_many": "{{count}} de líneas ocultas",
 		"hiddenLines_other": "{{count}} líneas ocultas"
+	},
+	"memory": {
+		"saved": "Memoria guardada",
+		"changed": "Memoria modificada",
+		"forgotten": "Memoria olvidada",
+		"undone": "Cambio de memoria deshecho",
+		"undo": "Deshacer",
+		"open": "Abrir archivo",
+		"project": "Este proyecto",
+		"general": "Todos los proyectos"
 	}
 }

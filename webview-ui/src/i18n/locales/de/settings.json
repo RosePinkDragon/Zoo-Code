@@ -971,6 +971,12 @@
 		"DYNAMIC_THINKING_EFFORT": {
 			"name": "Dynamische Denkintensität",
 			"description": "Bereitet das set_thinking_effort-Tool für spätere Unterstützung vor: Diese Einstellung speichert nur die Präferenz, das Verhalten pro Anfrage folgt in späterer Arbeit. (experimentell)"
+		},
+		"MEMORY": {
+			"name": "Erinnerungen",
+			"description": "Zoo speichert nützliche Fakten auf diesem Computer und verwendet sie in neuen Chats. Der Chat zeigt jede Änderung, und du kannst sie rückgängig machen. Neue Chats senden die Erinnerungen an deinen Modellanbieter.",
+			"project": "Projekterinnerungen öffnen",
+			"general": "Allgemeine Erinnerungen öffnen"
 		}
 	},
 	"temperature": {

@@ -88,6 +88,8 @@ import { MessageEnhancer } from "./messageEnhancer"
 import { CodeIndexManagerRegistry } from "../../services/code-index/code-index-manager-registry"
 import { checkExistKey } from "../../shared/checkExistApiConfig"
 import { getRouterRemovalMessage, getRouterUnavailableSignInMessage } from "../config/routerRemoval"
+import { memoryFolder } from "../memory/prompt"
+import { ensureMemoryFile } from "../memory/store"
 import { showSubagents, updateSubagentsLanguage } from "../subagents/panel"
 import { subagentConcurrencySchema, subagentRequestLimitSchema } from "@roo-code/types"
 import { experimentDefault } from "../../shared/experiments"
@@ -2076,6 +2078,25 @@ export const webviewMessageHandler = async (
 				if (savedUri) {
 					await saveLastExportPath(provider.contextProxy, "lastImageSavePath", savedUri)
 				}
+			}
+			break
+		case "undoMemory":
+			try {
+				await provider.getCurrentTask()?.undoMemoryChange(message.messageTs ?? 0)
+			} catch (error) {
+				console.error("Failed to undo the memory change:", error)
+				void vscode.window.showErrorMessage(t("common:errors.memory_undo"))
+			}
+			break
+		case "openMemoryFile":
+			try {
+				const scope = message.text === "general" ? "general" : "project"
+				const storage = provider.context.globalStorageUri.fsPath
+				const file = await ensureMemoryFile(storage, memoryFolder(provider), scope)
+				await vscode.window.showTextDocument(vscode.Uri.file(file))
+			} catch (error) {
+				console.error("Failed to open the memory file:", error)
+				void vscode.window.showErrorMessage(t("common:errors.memory_open"))
 			}
 			break
 		case "showSubagents":

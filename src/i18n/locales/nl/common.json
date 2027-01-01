@@ -118,7 +118,9 @@
 			"completionError": "OpenAI Codex completion error: {{message}}"
 		},
 		"rooHistoryImport": "Importeren van Roo Code-geschiedenis mislukt: {{error}}",
-		"invalid_requesty_url": "De instelling voor de Requesty-basis-URL is ongeldig"
+		"invalid_requesty_url": "De instelling voor de Requesty-basis-URL is ongeldig",
+		"memory_undo": "De herinnering is na dit bericht opnieuw gewijzigd en kan hier niet ongedaan worden gemaakt. Open het bestand om haar te bewerken.",
+		"memory_open": "Kan het geheugenbestand niet openen."
 	},
 	"checkpoints": {
 		"restart_after_restore_failure": "Het herstellen van het checkpoint is mislukt en de taak is gestopt. Wil je deze opnieuw starten?",

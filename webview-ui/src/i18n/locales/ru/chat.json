@@ -527,5 +527,15 @@
 		"hiddenLines_few": "{{count}} скрытые строки",
 		"hiddenLines_many": "{{count}} скрытых строк",
 		"hiddenLines_other": "{{count}} скрытой строки"
+	},
+	"memory": {
+		"saved": "Сохранено в памяти",
+		"changed": "Память изменена",
+		"forgotten": "Удалено из памяти",
+		"undone": "Изменение памяти отменено",
+		"undo": "Отменить",
+		"open": "Открыть файл",
+		"project": "Этот проект",
+		"general": "Все проекты"
 	}
 }

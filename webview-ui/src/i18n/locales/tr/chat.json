@@ -515,5 +515,15 @@
 	"diffView": {
 		"hiddenLines_one": "{{count}} gizli satır",
 		"hiddenLines_other": "{{count}} gizli satır"
+	},
+	"memory": {
+		"saved": "Bellek kaydedildi",
+		"changed": "Bellek değiştirildi",
+		"forgotten": "Bellek unutuldu",
+		"undone": "Bellek değişikliği geri alındı",
+		"undo": "Geri al",
+		"open": "Dosyayı aç",
+		"project": "Bu proje",
+		"general": "Tüm projeler"
 	}
 }

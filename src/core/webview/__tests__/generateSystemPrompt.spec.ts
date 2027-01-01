@@ -230,7 +230,7 @@ describe("generateSystemPrompt preview parity", () => {
 		customModePrompts: undefined,
 		customInstructions: undefined,
 		mcpEnabled: false,
-		experiments: {},
+		experiments: { memory: false },
 		language: undefined,
 		enableSubfolderRules: false,
 		disabledTools: undefined,
@@ -264,7 +264,7 @@ describe("generateSystemPrompt preview parity", () => {
 			undefined, // customModePrompts
 			undefined, // customModes
 			undefined, // globalCustomInstructions
-			{}, // experiments
+			{ memory: false }, // experiments
 			undefined, // language
 			undefined, // rooIgnoreInstructions
 			fullSettings, // settings

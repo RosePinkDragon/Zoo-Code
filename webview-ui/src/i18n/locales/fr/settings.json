@@ -972,6 +972,12 @@
 		"DYNAMIC_THINKING_EFFORT": {
 			"name": "Effort de réflexion dynamique",
 			"description": "Prépare l'outil set_thinking_effort pour une prise en charge ultérieure : ce réglage ne stocke que la préférence, le comportement par requête arrivera dans un travail ultérieur. (expérimental)"
+		},
+		"MEMORY": {
+			"name": "Mémoire",
+			"description": "Zoo enregistre des informations utiles sur cet ordinateur et les utilise dans les nouveaux chats. Le chat affiche chaque modification et tu peux l'annuler. Les nouveaux chats envoient les souvenirs à ton fournisseur de modèles.",
+			"project": "Ouvrir les souvenirs du projet",
+			"general": "Ouvrir les souvenirs généraux"
 		}
 	},
 	"temperature": {

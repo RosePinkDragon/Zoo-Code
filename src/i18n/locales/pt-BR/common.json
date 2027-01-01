@@ -122,7 +122,9 @@
 			"completionError": "OpenAI Codex completion error: {{message}}"
 		},
 		"rooHistoryImport": "Falha ao importar o histórico do Roo Code: {{error}}",
-		"invalid_requesty_url": "A configuração da URL base do Requesty é inválida"
+		"invalid_requesty_url": "A configuração da URL base do Requesty é inválida",
+		"memory_undo": "A memória mudou novamente depois desta mensagem e não pode ser desfeita aqui. Abra o arquivo para editá-la.",
+		"memory_open": "Não foi possível abrir o arquivo de memória."
 	},
 	"checkpoints": {
 		"restart_after_restore_failure": "A restauração do ponto de verificação falhou e a tarefa está parada. Quer reiniciá-la?",

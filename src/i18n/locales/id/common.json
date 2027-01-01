@@ -118,7 +118,9 @@
 			"completionError": "OpenAI Codex completion error: {{message}}"
 		},
 		"rooHistoryImport": "Gagal mengimpor riwayat Roo Code: {{error}}",
-		"invalid_requesty_url": "Pengaturan URL dasar Requesty tidak valid"
+		"invalid_requesty_url": "Pengaturan URL dasar Requesty tidak valid",
+		"memory_undo": "Memori berubah lagi setelah pesan ini, jadi tidak bisa diurungkan di sini. Buka file untuk mengeditnya.",
+		"memory_open": "Tidak dapat membuka file memori."
 	},
 	"checkpoints": {
 		"restart_after_restore_failure": "Pemulihan checkpoint gagal dan tugas dihentikan. Mau memulainya ulang?",

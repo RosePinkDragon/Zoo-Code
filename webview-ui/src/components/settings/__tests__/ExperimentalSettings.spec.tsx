@@ -2,12 +2,18 @@ import { fireEvent, render, screen } from "@testing-library/react"
 
 import { experimentDefault } from "@roo/experiments"
 
+import { vscode } from "@src/utils/vscode"
+
 import { ExperimentalSettings } from "../ExperimentalSettings"
 
 vi.mock("@src/i18n/TranslationContext", () => ({
 	useAppTranslation: () => ({
 		t: (key: string) => key,
 	}),
+}))
+
+vi.mock("@src/utils/vscode", () => ({
+	vscode: { postMessage: vi.fn() },
 }))
 
 describe("ExperimentalSettings", () => {
@@ -105,5 +111,22 @@ describe("ExperimentalSettings", () => {
 
 		expect(setExperimentEnabled).toHaveBeenCalledTimes(1)
 		expect(setExperimentEnabled).toHaveBeenCalledWith("dynamicThinkingEffort", true)
+	})
+
+	it("ticks Memory when its value is missing", () => {
+		const omitted: Record<string, boolean> = { ...experimentDefault }
+		delete omitted.memory
+		render(<ExperimentalSettings {...defaultProps} experiments={omitted} />)
+
+		const label = screen.getByText("settings:experimental.MEMORY.name").closest("label")
+		expect(label?.querySelector("input[type='checkbox']")).toBeChecked()
+	})
+
+	it.each(["project", "general"])("opens the %s memory file", (scope) => {
+		render(<ExperimentalSettings {...defaultProps} />)
+
+		fireEvent.click(screen.getByText(`settings:experimental.MEMORY.${scope}`))
+
+		expect(vscode.postMessage).toHaveBeenCalledWith({ type: "openMemoryFile", text: scope })
 	})
 })

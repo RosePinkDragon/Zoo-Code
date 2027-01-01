@@ -118,7 +118,9 @@
 			"completionError": "OpenAI Codex completion error: {{message}}"
 		},
 		"rooHistoryImport": "Roo Code 기록 가져오기 실패: {{error}}",
-		"invalid_requesty_url": "Requesty 기본 URL 설정이 올바르지 않습니다"
+		"invalid_requesty_url": "Requesty 기본 URL 설정이 올바르지 않습니다",
+		"memory_undo": "이 메시지 이후 메모리가 다시 변경되어 여기서 취소할 수 없습니다. 파일을 열어 편집하세요.",
+		"memory_open": "메모리 파일을 열 수 없습니다."
 	},
 	"checkpoints": {
 		"restart_after_restore_failure": "체크포인트 복원에 실패해서 작업이 멈췄어. 다시 시작할까?",

@@ -514,5 +514,15 @@
 	},
 	"diffView": {
 		"hiddenLines_other": "{{count}} baris tersembunyi"
+	},
+	"memory": {
+		"saved": "Memori disimpan",
+		"changed": "Memori diubah",
+		"forgotten": "Memori dilupakan",
+		"undone": "Perubahan memori diurungkan",
+		"undo": "Urungkan",
+		"open": "Buka file",
+		"project": "Proyek ini",
+		"general": "Semua proyek"
 	}
 }

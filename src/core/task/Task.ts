@@ -36,6 +36,7 @@ import {
 	type ClineAsk,
 	type ExtensionState,
 	type ToolProgressStatus,
+	type ClineSayTool,
 	type HistoryItem,
 	type PendingTaskAction,
 	type CreateTaskOptions,
@@ -75,6 +76,7 @@ import { OutputTokenLimitError } from "../../api/providers/utils/output-token-li
 import { StreamStopError } from "../../api/providers/utils/stream-stop-error"
 
 // shared
+import { safeJsonParse } from "../../shared/core"
 import { findLast, findLastIndex } from "../../shared/array"
 import { combineApiRequests } from "../../shared/combineApiRequests"
 import { combineCommandSequences } from "../../shared/combineCommandSequences"
@@ -105,6 +107,7 @@ import { getTaskDirectoryPath } from "../../utils/storage"
 // prompts
 import { formatResponse } from "../prompts/responses"
 import { isMemoryEnabled, memoriesForTask } from "../memory/prompt"
+import { undoMemory } from "../memory/store"
 import { SYSTEM_PROMPT } from "../prompts/system"
 import type { InstructionFailureCollector } from "../prompts/sections/custom-instructions"
 import { partitionDisabledToolsForProtocol } from "../prompts/tools/effective-tool-policy"
@@ -1847,6 +1850,24 @@ export class Task extends EventEmitter<TaskEvents> implements TaskLike {
 	public async persistSubagentResult(approval: ClineMessage) {
 		if (!this.clineMessages.includes(approval)) return
 		await saveSubagentResult({ taskId: this.taskId, globalStoragePath: this.globalStoragePath }, approval)
+	}
+
+	/** Reverses a memory change that the chat shows. */
+	public async undoMemoryChange(messageTs: number) {
+		const message = this.clineMessages.find(({ ts, say }) => ts === messageTs && say === "tool")
+		const tool = safeJsonParse<ClineSayTool>(message?.text)
+		if (!message || tool?.tool !== "updateMemory" || !tool.memory || tool.memory.undone) return
+		const before = message.text
+		// A second click must not start a second undo.
+		message.text = JSON.stringify({ ...tool, memory: { ...tool.memory, undone: true } })
+		try {
+			await undoMemory(this.globalStoragePath, this.cwd, tool.memory)
+		} catch (error) {
+			message.text = before
+			throw error
+		}
+		await this.saveClineMessages()
+		await this.updateClineMessage(message)
 	}
 
 	private async getSavedClineMessages(): Promise<ClineMessage[]> {

@@ -502,5 +502,15 @@
 	"diffView": {
 		"hiddenLines_one": "{{count}} hidden line",
 		"hiddenLines_other": "{{count}} hidden lines"
+	},
+	"memory": {
+		"saved": "Memory saved",
+		"changed": "Memory changed",
+		"forgotten": "Memory forgotten",
+		"undone": "Memory change undone",
+		"undo": "Undo",
+		"open": "Open file",
+		"project": "This project",
+		"general": "All projects"
 	}
 }

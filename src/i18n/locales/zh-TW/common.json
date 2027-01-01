@@ -118,7 +118,9 @@
 			"completionError": "OpenAI Codex completion error: {{message}}"
 		},
 		"rooHistoryImport": "匯入 Roo Code 歷史記錄失敗：{{error}}",
-		"invalid_requesty_url": "Requesty 基底 URL 設定無效"
+		"invalid_requesty_url": "Requesty 基底 URL 設定無效",
+		"memory_undo": "此訊息之後記憶再次變更，因此無法在此復原。請開啟檔案進行編輯。",
+		"memory_open": "無法開啟記憶檔案。"
 	},
 	"checkpoints": {
 		"restart_after_restore_failure": "存檔點還原失敗，工作已停止。要重新啟動工作嗎？",

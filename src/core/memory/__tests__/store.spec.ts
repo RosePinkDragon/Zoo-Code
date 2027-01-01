@@ -68,6 +68,11 @@ describe("memory store", () => {
 		await expect(change({ remove: "missing" })).rejects.toThrow(`IDs: ${one.id}`)
 	})
 
+	it("removes an ID that starts the text", async () => {
+		await change({ add: "- [a1b2c3] one" })
+		expect(await texts()).toEqual(["one"])
+	})
+
 	it("combines two memories without a double line, and reports only the deleted one", async () => {
 		await change({ add: "one" })
 		await change({ add: "two" })

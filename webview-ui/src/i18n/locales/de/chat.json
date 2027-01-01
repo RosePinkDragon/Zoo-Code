@@ -514,5 +514,15 @@
 	"diffView": {
 		"hiddenLines_one": "{{count}} ausgeblendete Zeile",
 		"hiddenLines_other": "{{count}} ausgeblendete Zeilen"
+	},
+	"memory": {
+		"saved": "Erinnerung gespeichert",
+		"changed": "Erinnerung geändert",
+		"forgotten": "Erinnerung gelöscht",
+		"undone": "Änderung rückgängig gemacht",
+		"undo": "Rückgängig",
+		"open": "Datei öffnen",
+		"project": "Dieses Projekt",
+		"general": "Alle Projekte"
 	}
 }

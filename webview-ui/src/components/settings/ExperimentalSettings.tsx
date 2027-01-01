@@ -10,8 +10,10 @@ import type { Experiments, ImageGenerationProvider, ProviderSettings } from "@ro
 
 import { EXPERIMENT_IDS, experimentConfigsMap } from "@roo/experiments"
 
+import { Button } from "@src/components/ui"
 import { useAppTranslation } from "@src/i18n/TranslationContext"
 import { cn } from "@src/lib/utils"
+import { vscode } from "@src/utils/vscode"
 
 import { SetExperimentEnabled } from "./types"
 import { SectionHeader } from "./SectionHeader"
@@ -106,7 +108,8 @@ export const ExperimentalSettings = ({
 								<ExperimentalFeature
 									experimentKey={config[0]}
 									enabled={
-										experiments[EXPERIMENT_IDS[config[0] as keyof typeof EXPERIMENT_IDS]] ?? false
+										experiments[EXPERIMENT_IDS[config[0] as keyof typeof EXPERIMENT_IDS]] ??
+										config[1].enabled
 									}
 									onChange={(enabled) =>
 										setExperimentEnabled(
@@ -115,6 +118,20 @@ export const ExperimentalSettings = ({
 										)
 									}
 								/>
+								{experimentKey === "MEMORY" && (
+									<div className="flex flex-wrap gap-2">
+										{(["project", "general"] as const).map((scope) => (
+											<Button
+												key={scope}
+												variant="secondary"
+												onClick={() =>
+													vscode.postMessage({ type: "openMemoryFile", text: scope })
+												}>
+												{t(`settings:experimental.MEMORY.${scope}`)}
+											</Button>
+										))}
+									</div>
+								)}
 								{experimentKey === "SUBAGENTS" && experiments.subagents && (
 									<>
 										<label className="flex items-center justify-between gap-2">

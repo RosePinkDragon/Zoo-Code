@@ -509,5 +509,15 @@
 	},
 	"diffView": {
 		"hiddenLines_other": "已隐藏 {{count}} 行"
+	},
+	"memory": {
+		"saved": "已保存记忆",
+		"changed": "已更改记忆",
+		"forgotten": "已删除记忆",
+		"undone": "已撤销记忆更改",
+		"undo": "撤销",
+		"open": "打开文件",
+		"project": "此项目",
+		"general": "所有项目"
 	}
 }

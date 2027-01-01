@@ -118,7 +118,9 @@
 			"completionError": "OpenAI Codex completion error: {{message}}"
 		},
 		"rooHistoryImport": "Nie udało się zaimportować historii Roo Code: {{error}}",
-		"invalid_requesty_url": "Nieprawidłowe ustawienie bazowego adresu URL Requesty"
+		"invalid_requesty_url": "Nieprawidłowe ustawienie bazowego adresu URL Requesty",
+		"memory_undo": "Wpis zmienił się ponownie po tej wiadomości i nie można go tu cofnąć. Otwórz plik, aby go edytować.",
+		"memory_open": "Nie można otworzyć pliku pamięci."
 	},
 	"checkpoints": {
 		"restart_after_restore_failure": "Przywracanie punktu kontrolnego nie powiodło się i zadanie jest zatrzymane. Chcesz je uruchomić ponownie?",

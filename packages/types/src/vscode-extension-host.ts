@@ -634,6 +634,8 @@ export interface WebviewMessage {
 		| "stopSubagent"
 		| "selectSubagent"
 		| "showSubagents"
+		| "undoMemory"
+		| "openMemoryFile"
 		| "openFile"
 		| "readFileContent"
 		| "readOriginalContent"
@@ -1025,9 +1027,12 @@ export interface ClineSayTool {
 		| "generateImage"
 		| "imageGenerated"
 		| "createDocument"
+		| "updateMemory"
 		| "runSlashCommand"
 		| "updateTodoList"
 		| "skill"
+	/** The memory that changed. `undone` is true after the user reversed the change. */
+	memory?: { scope: "project" | "general"; added?: string; removed?: string; line?: number; undone?: boolean }
 	/** The new document replaces a file. */
 	replacesFile?: boolean
 	/** The title of the subagent that gets a follow-up message. */

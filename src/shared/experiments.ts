@@ -27,7 +27,7 @@ export const experimentConfigsMap: Record<ExperimentKey, ExperimentConfig> = {
 	// TODO: add i18n keys (settings:experimental.PARALLEL_TOOL_EXECUTION.name/.description) in the same PR that sets showInSettings: true
 	PARALLEL_TOOL_EXECUTION: { enabled: false, showInSettings: false },
 	SUBAGENTS: { enabled: false },
-	MEMORY: { enabled: false, showInSettings: false },
+	MEMORY: { enabled: true },
 	DYNAMIC_THINKING_EFFORT: { enabled: false },
 }
 

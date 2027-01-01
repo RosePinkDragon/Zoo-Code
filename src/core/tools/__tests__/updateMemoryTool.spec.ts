@@ -13,8 +13,9 @@ describe("updateMemoryTool", () => {
 	})
 	afterEach(() => fs.rm(storage, { recursive: true, force: true }))
 
-	const call = async (args: ToolUse<"update_memory">["nativeArgs"], memory = true) => {
+	const call = async (args: ToolUse<"update_memory">["nativeArgs"], memory = true, say = vi.fn()) => {
 		const task = {
+			say,
 			cwd: storage,
 			globalStoragePath: storage,
 			consecutiveMistakeCount: 0,
@@ -30,11 +31,12 @@ describe("updateMemoryTool", () => {
 			nativeArgs: args,
 			partial: false,
 		}
-		const callbacks = { askApproval, pushToolResult, handleError: vi.fn(), toolCallId: "call" }
+		const handleError = vi.fn()
+		const callbacks = { askApproval, pushToolResult, handleError, toolCallId: "call" }
 		await updateMemoryTool.handle(task as unknown as Task, block, callbacks)
 		expect(askApproval).not.toHaveBeenCalled()
 		expect(pushToolResult).toHaveBeenCalledOnce()
-		return { result: String(pushToolResult.mock.calls[0][0]), mistakes: task.consecutiveMistakeCount }
+		return { result: String(pushToolResult.mock.calls[0][0]), mistakes: task.consecutiveMistakeCount, handleError }
 	}
 	const texts = async (scope: MemoryScope) => (await readMemories(storage, storage, scope)).map(({ text }) => text)
 
@@ -47,6 +49,27 @@ describe("updateMemoryTool", () => {
 		expect(await texts("project")).toEqual(["two"])
 		expect((await call({ text: null, id: "two", scope: null })).result).toContain("Deleted")
 		expect(await texts("project")).toEqual([])
+	})
+
+	it("shows each change in the chat, but not an unchanged memory", async () => {
+		const say = vi.fn()
+		await call({ text: "one", id: null, scope: null }, true, say)
+		await call({ text: "one", id: null, scope: null }, true, say)
+		await call({ text: "two", id: "one", scope: null }, true, say)
+		await call({ text: null, id: "two", scope: null }, true, say)
+		expect(say.mock.calls.map(([type, text]) => [type, JSON.parse(text).memory])).toEqual([
+			["tool", { scope: "project", added: "one" }],
+			["tool", expect.objectContaining({ scope: "project", added: "two", removed: "one" })],
+			["tool", expect.objectContaining({ scope: "project", removed: "two" })],
+		])
+	})
+
+	it("reverses the change when the chat cannot show it", async () => {
+		await call({ text: "one", id: null, scope: null })
+		const say = vi.fn().mockRejectedValue(new Error("aborted"))
+		await call({ text: "two", id: "one", scope: null }, true, say)
+		expect(say).toHaveBeenCalledOnce()
+		expect(await texts("project")).toEqual(["one"])
 	})
 
 	it("finds a memory by its ID when the scope is wrong", async () => {

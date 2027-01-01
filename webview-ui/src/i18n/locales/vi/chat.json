@@ -509,5 +509,15 @@
 	},
 	"diffView": {
 		"hiddenLines_other": "{{count}} dòng bị ẩn"
+	},
+	"memory": {
+		"saved": "Đã lưu ghi nhớ",
+		"changed": "Đã thay đổi ghi nhớ",
+		"forgotten": "Đã quên ghi nhớ",
+		"undone": "Đã hoàn tác thay đổi ghi nhớ",
+		"undo": "Hoàn tác",
+		"open": "Mở tệp",
+		"project": "Dự án này",
+		"general": "Tất cả dự án"
 	}
 }
