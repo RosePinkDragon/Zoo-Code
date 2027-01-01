@@ -112,6 +112,8 @@
 			"failed": "Thất bại"
 		},
 		"phases": {
+			"thinking": "Đang suy nghĩ",
+			"silent": "Không có dữ liệu từ mô hình trong {{time}}",
 			"starting": "Đang chuẩn bị",
 			"request": "Yêu cầu mô hình",
 			"reading": "Đang đọc tệp",

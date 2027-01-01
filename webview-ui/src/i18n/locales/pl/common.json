@@ -136,6 +136,8 @@
 			"failed": "Niepowodzenie"
 		},
 		"phases": {
+			"thinking": "Myśli",
+			"silent": "Brak danych z modelu od {{time}}",
 			"starting": "Uruchamianie",
 			"request": "Żądanie do modelu",
 			"reading": "Czytanie plików",

@@ -128,6 +128,8 @@
 			"failed": "Ha fallat"
 		},
 		"phases": {
+			"thinking": "Pensant",
+			"silent": "Sense dades del model des de fa {{time}}",
 			"starting": "S’està iniciant",
 			"request": "Sol·licitud al model",
 			"reading": "S’estan llegint fitxers",

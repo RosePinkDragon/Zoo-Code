@@ -15,7 +15,7 @@ import { readFinishedSubagents } from "./history"
 type State = SubagentSnapshot["state"]
 type Owner = { readonly taskId: string; persistSubagentResult?: (approval: ClineMessage) => Promise<void> }
 export type SubagentChange = Partial<
-	Pick<SubagentSnapshot, "activity" | "output" | "tokens" | "phase" | "request" | "changes"> & {
+	Pick<SubagentSnapshot, "activity" | "output" | "tokens" | "phase" | "request" | "changes" | "live"> & {
 		step: Omit<SubagentStep, "id">
 	}
 >
@@ -251,11 +251,13 @@ export class SubagentManager {
 		run.unread = false
 		run.controller = new AbortController()
 		Object.assign(snapshot, { state: "queued", output: "", activity: "" })
-		for (const key of ["started", "ended", "error", "stopReason", "request", "phase"] as const) delete snapshot[key]
+		for (const key of ["started", "ended", "error", "stopReason", "request", "phase", "live"] as const)
+			delete snapshot[key]
 	}
 
 	private finish(run: Run) {
 		const { snapshot } = run
+		delete snapshot.live
 		if (run.earlier) {
 			// The new answer is complete. The earlier answer gets the space that remains.
 			const space = MAX_OUTPUT - snapshot.output.length - 2

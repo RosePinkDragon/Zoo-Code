@@ -150,8 +150,17 @@ async function collectResponse(
 	const truncation = "\n[Output truncated]"
 	const invalid = (message: string, correction: string) => new InvalidResponse(message, correction, text)
 	const tooLong = () => invalid("Invalid tool stream.", "The tool arguments were not valid. Send shorter arguments.")
+	const live: NonNullable<SubagentChange["live"]> = { since: Date.now() }
+	report({ live: { ...live } })
 	for await (const chunk of cancellable(open, signal)) {
 		signal.throwIfAborted()
+		// Show that the model still works. One update each second is enough.
+		const isThinking = chunk.type === "reasoning"
+		const now = Date.now()
+		if (live.received === undefined || live.thinking !== isThinking || now - live.received >= 1000) {
+			Object.assign(live, { received: now, thinking: isThinking })
+			report({ live: { ...live } })
+		}
 		switch (chunk.type) {
 			case "error":
 				throw modelError(new Error(chunk.error + " " + chunk.message))
@@ -192,6 +201,7 @@ async function collectResponse(
 		}
 	}
 	signal.throwIfAborted()
+	report({ live: undefined })
 	if (!calls.size && !text.trim()) throw new RetryableResponse("The model returned no answer.")
 	if (calls.size > 8) throw invalid("Too many tool requests.", "Too many tool calls. Send at most 8 in one answer.")
 	if (!calls.size && allowed.length && callTextOf(allowed).test(text))
@@ -337,7 +347,7 @@ export async function runAgent(options: Options) {
 				continue
 			}
 			if (!(error instanceof RetryableResponse) || !options.canRetry?.() || summary || retries >= 2) throw error
-			report({ phase: "retry", step: { kind: "retry", text: error.message } })
+			report({ phase: "retry", live: undefined, step: { kind: "retry", text: error.message } })
 			const backoff = (options.retryDelayMs ?? 5000) * 2 ** retries
 			retries++
 			await delay(backoff, undefined, { signal })

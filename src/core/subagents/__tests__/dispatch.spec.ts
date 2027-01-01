@@ -271,7 +271,7 @@ describe("subagent tool dispatch", () => {
 				"b",
 				policy,
 			)
-			expect(started).toMatchObject({ state: "running" })
+			expect(started).toMatchObject({ state: "running", note: expect.stringContaining("reviews nothing") })
 		})
 
 		it("keeps open changes after the task closes, and deletes a copy without changes", async () => {

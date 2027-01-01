@@ -50,10 +50,30 @@ describe("subagent research", () => {
 			expect(request.reserve).toHaveBeenCalledTimes(2)
 			expect(request.report).toHaveBeenCalledWith({
 				phase: "retry",
+				live: undefined,
 				step: { kind: "retry", text: expect.any(String) },
 			})
 		}
 		expect(request.inspect).not.toHaveBeenCalled()
+	})
+
+	it("reports when the model thinks and when it last sent data", async () => {
+		const request = options([])
+		request.api.createMessage.mockReset().mockReturnValueOnce(
+			asyncStreamFrom([
+				{ type: "reasoning", text: "a" },
+				{ type: "reasoning", text: "b" },
+				{ type: "text", text: "found" },
+			]),
+		)
+		expect(await runAgent(request)).toBe("found")
+		const live = request.report.mock.calls.flatMap(([change]) => ("live" in change ? [change.live] : []))
+		expect(live).toEqual([
+			{ since: expect.any(Number) },
+			{ since: expect.any(Number), received: expect.any(Number), thinking: true },
+			{ since: expect.any(Number), received: expect.any(Number), thinking: false },
+			undefined,
+		])
 	})
 
 	it("stops retries after two attempts", async () => {

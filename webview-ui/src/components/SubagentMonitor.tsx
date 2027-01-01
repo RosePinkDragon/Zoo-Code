@@ -46,6 +46,10 @@ function stateLabel(t: TFunction, state: Agent["state"]) {
 	}
 }
 
+/** A short pause is normal. After a long one, the model server can be stuck. */
+const SILENT_MS = 5_000
+const STUCK_MS = 120_000
+
 function phaseLabel(t: TFunction, phase: Agent["phase"]) {
 	switch (phase) {
 		case "request":
@@ -177,7 +181,9 @@ function Detail({ agent, now }: { agent: Agent; now: number }) {
 		const node = container.current
 		if (follow && node) node.scrollTop = node.scrollHeight
 	}, [agent.output, lastStep, follow, agent.error])
-	const phase = phaseLabel(t, agent.phase)
+	const phase = agent.live?.thinking ? t("common:subagents.phases.thinking") : phaseLabel(t, agent.phase)
+	const lastData = agent.live && (agent.live.received ?? agent.live.since)
+	const silent = agent.state === "running" && lastData !== undefined && now - lastData >= SILENT_MS
 	const reason =
 		agent.stopReason === "timeout"
 			? t("common:subagents.stopReasons.timeout", {
@@ -223,6 +229,16 @@ function Detail({ agent, now }: { agent: Agent; now: number }) {
 							{agent.request &&
 								agent.request + "/" + (agent.requestLimit ?? DEFAULT_SUBAGENT_REQUEST_LIMIT)}
 						</span>
+						{silent && (
+							<span
+								className={
+									now - lastData >= STUCK_MS ? "text-vscode-editorWarning-foreground" : undefined
+								}>
+								{t("common:subagents.phases.silent", {
+									time: elapsed({ ...agent, started: lastData, ended: undefined }, now),
+								})}
+							</span>
+						)}
 						{agent.activity && (
 							<span
 								title={agent.activity}

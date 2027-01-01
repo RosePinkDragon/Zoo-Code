@@ -312,3 +312,23 @@ it("shows the time limit that belongs to the request limit", () => {
 	})
 	expect(screen.getByRole("alert")).toHaveTextContent("The run reached its 17-minute limit.")
 })
+
+it("shows that the model thinks, and for how long it sent no data", () => {
+	render(<SubagentMonitor />)
+	const update = (live: object | undefined, state = "running") =>
+		act(() => {
+			const agent = { id: "one", parent: "parent", title: "Review", output: "", activity: "", tokens: 0 }
+			const agents = [{ ...agent, state, phase: "request", request: 2, started: Date.now() - 400_000, live }]
+			window.dispatchEvent(new MessageEvent("message", { data: { type: "subagentSnapshot", agents } }))
+		})
+	const now = Date.now()
+	update({ since: now, received: now, thinking: true })
+	expect(screen.getByText(/^Thinking/)).toBeInTheDocument()
+	expect(screen.queryByText(/No data from the model/)).toBeNull()
+	update({ since: now - 65_000 })
+	expect(screen.getByText(/No data from the model for 1:0/)).not.toHaveClass("text-vscode-editorWarning-foreground")
+	update({ since: now - 300_000, received: now - 185_000, thinking: false })
+	expect(screen.getByText(/No data from the model for 3:0/)).toHaveClass("text-vscode-editorWarning-foreground")
+	update(undefined)
+	expect(screen.queryByText(/No data from the model/)).toBeNull()
+})

@@ -112,6 +112,8 @@
 			"failed": "실패"
 		},
 		"phases": {
+			"thinking": "생각 중",
+			"silent": "모델에서 {{time}} 동안 데이터 없음",
 			"starting": "준비 중",
 			"request": "모델 요청",
 			"reading": "파일 확인 중",

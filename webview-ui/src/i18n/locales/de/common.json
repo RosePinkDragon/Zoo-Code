@@ -120,6 +120,8 @@
 			"failed": "Fehlgeschlagen"
 		},
 		"phases": {
+			"thinking": "Denkt nach",
+			"silent": "Seit {{time}} keine Daten vom Modell",
 			"starting": "Wird gestartet",
 			"request": "Modellanfrage",
 			"reading": "Dateien werden gelesen",

@@ -120,6 +120,8 @@
 			"failed": "Failed"
 		},
 		"phases": {
+			"thinking": "Thinking",
+			"silent": "No data from the model for {{time}}",
 			"starting": "Starting",
 			"request": "Model request",
 			"reading": "Reading files",

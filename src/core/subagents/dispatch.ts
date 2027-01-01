@@ -56,18 +56,23 @@ import { arePathsEqual } from "../../utils/path"
 /** Reads the arguments of spawn_agent. Throws if the agent cannot start, so call it also before the approval. */
 export function readStart(task: Task, input: unknown) {
 	const start = readInput(startInput, input)
-	if (!start.review_id) return start
+	if (!start.review_id) return { ...start, note: undefined }
 	const known = subagents.snapshots(task).some(({ id, parent }) => id === start.review_id && parent === task.taskId)
 	if (start.edit) {
 		// Some models fill in an ID that does not exist when they want no review.
-		if (!known) return { ...start, review_id: undefined }
+		if (!known)
+			return {
+				...start,
+				review_id: undefined,
+				note: "There is no agent with this review_id, so this agent edits files and reviews nothing.",
+			}
 		throw new Error(
 			"A reviewer cannot edit files. To start an agent that edits, use null for review_id. To review, use null for edit.",
 		)
 	}
 	if (!known) throw new Error("No agent has this review_id. Use null for review_id to start a normal agent.")
 	subagents.changedRun(task, start.review_id)
-	return start
+	return { ...start, note: undefined }
 }
 
 /** The folder for the copies of editing agents. The name is short because Windows limits the length of a path. */
@@ -239,7 +244,7 @@ export async function dispatchSubagent(
 			return subagents.wait(task, request.ids, request.mode ?? "all", request.timeout_ms ?? 30000)
 		}
 		case "spawn_agent": {
-			const { message, title, edit, review_id } = readStart(task, input)
+			const { message, title, edit, review_id, note } = readStart(task, input)
 			const mode = task.taskMode
 			const config = { ...task.apiConfiguration }
 			const requirements = buildToolRequirements(policy.disabledTools, policy.modelInfo)
@@ -462,7 +467,7 @@ export async function dispatchSubagent(
 				}
 			}
 			const id = subagents.spawn(task, callId, title || message, worker, approval, requestLimit, cleanUp)
-			return subagents.status(task, [id])[0]
+			return { ...subagents.status(task, [id])[0], ...(note && { note }) }
 		}
 	}
 }

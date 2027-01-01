@@ -112,6 +112,8 @@
 			"failed": "失败"
 		},
 		"phases": {
+			"thinking": "思考中",
+			"silent": "模型已 {{time}} 没有返回数据",
 			"starting": "准备中",
 			"request": "模型请求",
 			"reading": "正在读取文件",

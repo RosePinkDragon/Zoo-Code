@@ -120,6 +120,8 @@
 			"failed": "Mislukt"
 		},
 		"phases": {
+			"thinking": "Denkt na",
+			"silent": "Al {{time}} geen gegevens van het model",
 			"starting": "Starten",
 			"request": "Modelaanvraag",
 			"reading": "Bestanden lezen",

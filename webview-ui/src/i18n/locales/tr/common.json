@@ -120,6 +120,8 @@
 			"failed": "Başarısız"
 		},
 		"phases": {
+			"thinking": "Düşünüyor",
+			"silent": "Modelden {{time}} süredir veri yok",
 			"starting": "Başlatılıyor",
 			"request": "Model isteği",
 			"reading": "Dosyalar okunuyor",

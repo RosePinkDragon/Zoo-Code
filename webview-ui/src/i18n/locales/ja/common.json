@@ -112,6 +112,8 @@
 			"failed": "失敗"
 		},
 		"phases": {
+			"thinking": "思考中",
+			"silent": "モデルからのデータなし: {{time}}",
 			"starting": "準備中",
 			"request": "モデルリクエスト",
 			"reading": "ファイルを確認中",

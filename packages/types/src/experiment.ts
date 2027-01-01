@@ -88,6 +88,8 @@ export interface SubagentStep {
 export interface SubagentSnapshot extends Omit<FinishedSubagent, "state" | "ended"> {
 	state: "queued" | "running" | "stopping" | FinishedSubagent["state"]
 	ended?: number
+	/** The open model request. Only a running agent has it. `received` is the time of the last data. */
+	live?: { since: number; received?: number; thinking?: boolean }
 	/** The monitor receives the steps of the selected run only. */
 	steps?: SubagentStep[]
 }

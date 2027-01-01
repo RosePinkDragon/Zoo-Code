@@ -128,6 +128,8 @@
 			"failed": "Falhou"
 		},
 		"phases": {
+			"thinking": "Pensando",
+			"silent": "Sem dados do modelo há {{time}}",
 			"starting": "Iniciando",
 			"request": "Solicitação ao modelo",
 			"reading": "Lendo arquivos",

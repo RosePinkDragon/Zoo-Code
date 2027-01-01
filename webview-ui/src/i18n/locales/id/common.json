@@ -112,6 +112,8 @@
 			"failed": "Gagal"
 		},
 		"phases": {
+			"thinking": "Berpikir",
+			"silent": "Tidak ada data dari model selama {{time}}",
 			"starting": "Memulai",
 			"request": "Permintaan model",
 			"reading": "Membaca berkas",
