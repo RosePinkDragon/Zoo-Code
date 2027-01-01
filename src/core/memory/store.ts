@@ -10,11 +10,13 @@ export interface Memory {
 	id: string
 	text: string
 }
-/** One change. To undo it, exchange `added` and `removed`. */
+/** One change. `undoMemory` reverses it. */
 export interface MemoryChange {
 	scope: MemoryScope
 	added?: string
 	removed?: string
+	/** The place of the removed line, so that it can go back there. */
+	line?: number
 }
 
 export const MAX_MEMORY_LENGTH = 500
@@ -37,8 +39,19 @@ const oneLine = (text: string) =>
 		.replace(/ {2,}/g, " ")
 		.trim()
 
-/** Returns the memory in a line, or undefined for a title, a comment or an empty line. */
-const readLine = (line: string) => line.match(/^\s*[-*]\s+(.*\S)/)?.[1]
+/** Returns the memory in a line, or undefined for other text. "- - -" is a horizontal line. */
+const readLine = (line: string) =>
+	/^\s*([-*])(?:\s*\1){2,}\s*$/.test(line) ? undefined : line.match(/^\s*[-*]\s+(.*\S)/)?.[1]
+
+/** Returns the memory of each line. Lines in a comment or a code block are not memories. */
+const readLines = (source: string) =>
+	source
+		.replace(/^[ \t]*(?:<!--[\s\S]*?-->|(```|~~~)[\s\S]*?^[ \t]*\1)/gm, (block) => block.replace(/[^\n]/g, ""))
+		.split("\n")
+		.map((line) => {
+			const text = readLine(line)
+			return text === undefined ? undefined : oneLine(text)
+		})
 
 const isMissing = (error: unknown) => error instanceof Error && "code" in error && error.code === "ENOENT"
 
@@ -59,21 +72,19 @@ export async function memoryFile(storage: string, cwd: string, scope: MemoryScop
 
 async function readText(file: string) {
 	try {
-		return (await fs.readFile(file, "utf8")).replace(/^\uFEFF/, "")
+		const text = new TextDecoder("utf-8", { fatal: true }).decode(await fs.readFile(file))
+		if (!text.includes("\0")) return text
 	} catch (error) {
 		if (isMissing(error)) return undefined
-		throw error
+		if (!(error instanceof TypeError)) throw error
 	}
+	// A change would damage the text, because the file has another encoding.
+	throw new MemoryError(`The memory file is not UTF-8 text. Ask the user to save it as UTF-8: ${file}`)
 }
 
-const parse = (text: string): Memory[] =>
-	text.split(/\r?\n/).flatMap((line) => {
-		const memory = readLine(line)
-		return memory === undefined ? [] : [{ id: memoryId(oneLine(memory)), text: oneLine(memory) }]
-	})
-
 export async function readMemories(storage: string, cwd: string, scope: MemoryScope) {
-	return parse((await readText(await memoryFile(storage, cwd, scope))) ?? "")
+	const lines = readLines((await readText(await memoryFile(storage, cwd, scope))) ?? "")
+	return lines.filter((text) => text !== undefined).map((text): Memory => ({ id: memoryId(text), text }))
 }
 
 /** Creates the file if it does not exist, so that the user can open it. */
@@ -115,28 +126,39 @@ export async function changeMemory(
 	scope: MemoryScope,
 	change: { add?: string; remove?: string },
 ): Promise<MemoryChange | undefined> {
-	const added = change.add === undefined ? undefined : oneLine(change.add).replace(/^[-*]\s+/, "")
-	if (added === "") throw new MemoryError("The memory is empty.")
-	if (added && added.length > MAX_MEMORY_LENGTH)
-		throw new MemoryError(`The memory is too long. Use ${MAX_MEMORY_LENGTH} characters or fewer.`)
-	if (added && looksLikeSecret(added))
-		throw new MemoryError(
-			"This looks like a password or a key. Do not save secrets. Save where to find it instead.",
-		)
+	const add = change.add === undefined ? undefined : oneLine(change.add).replace(/^[-*]\s+/, "")
+	if (add !== undefined) {
+		if (readLine(`- ${add}`) !== add) throw new MemoryError("The memory is empty.")
+		if (add.length > MAX_MEMORY_LENGTH)
+			throw new MemoryError(`The memory is too long. Use ${MAX_MEMORY_LENGTH} characters or fewer.`)
+		if (looksLikeSecret(add))
+			throw new MemoryError(
+				"This looks like a password or a key. Do not save secrets. Save where to find it instead.",
+			)
+	}
+	return changeFile(storage, cwd, scope, { add, remove: change.remove })
+}
 
+/** Reverses a change. The user wrote or accepted the earlier text, so the limits do not apply to it. */
+export const undoMemory = (storage: string, cwd: string, { scope, added, removed, line }: MemoryChange) =>
+	changeFile(storage, cwd, scope, { add: removed, remove: added, undo: true, line })
+
+async function changeFile(
+	storage: string,
+	cwd: string,
+	scope: MemoryScope,
+	{ add: added, remove, undo, line: place }: { add?: string; remove?: string; undo?: boolean; line?: number },
+): Promise<MemoryChange | undefined> {
 	return withFileLock(await ensureMemoryFile(storage, cwd, scope), async (file) => {
 		const source = (await readText(file)) ?? ""
 		const end = source.includes("\r\n") ? "\r\n" : "\n"
 		const lines = source.split(/\r?\n/)
-		const memories = lines.map((line) => {
-			const text = readLine(line)
-			return text === undefined ? undefined : oneLine(text)
-		})
+		const memories = readLines(source)
 		const known = memories.filter((text) => text !== undefined)
 		let removed: string | undefined
 		let index = -1
-		if (change.remove !== undefined) {
-			const wanted = change.remove.trim()
+		if (remove !== undefined) {
+			const wanted = remove.trim()
 			index = memories.findIndex(
 				(text) => text !== undefined && (memoryId(text) === wanted || text === oneLine(wanted)),
 			)
@@ -149,7 +171,7 @@ export async function changeMemory(
 		if (added === removed) return undefined
 		const exists = added !== undefined && known.includes(added)
 		if (exists && removed === undefined) return undefined
-		if (added && !exists) {
+		if (added && !exists && !undo) {
 			const total = known.reduce((sum, text) => sum + text.length, added.length - (removed?.length ?? 0))
 			// A shorter text must be possible when the user made the file too long.
 			if (total > MAX_MEMORY_TOTAL && added.length >= (removed?.length ?? 0))
@@ -159,6 +181,7 @@ export async function changeMemory(
 		}
 		const line = added !== undefined && !exists ? [`- ${added}`] : []
 		if (index >= 0) lines.splice(index, 1, ...line)
+		else if (place !== undefined) lines.splice(Math.min(place, lines.length), 0, ...line)
 		else {
 			while (lines.length && !lines[lines.length - 1].trim()) lines.pop()
 			// Keep an empty line between the help text and the first memory.
@@ -166,6 +189,10 @@ export async function changeMemory(
 			lines.push(...line, "")
 		}
 		await replaceFile(file, lines.join(end))
-		return { scope, ...(added !== undefined && !exists && { added }), ...(removed !== undefined && { removed }) }
+		return {
+			scope,
+			...(added !== undefined && !exists && { added }),
+			...(removed !== undefined && { removed, line: index }),
+		}
 	})
 }

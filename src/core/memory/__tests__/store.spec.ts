@@ -2,7 +2,15 @@ import fs from "node:fs/promises"
 import os from "node:os"
 import path from "node:path"
 import { looksLikeSecret } from "../secrets"
-import { changeMemory, ensureMemoryFile, MAX_MEMORY_TOTAL, memoryFile, readMemories, type MemoryScope } from "../store"
+import {
+	changeMemory,
+	ensureMemoryFile,
+	MAX_MEMORY_TOTAL,
+	memoryFile,
+	readMemories,
+	undoMemory,
+	type MemoryScope,
+} from "../store"
 
 describe("memory store", () => {
 	let directory: string
@@ -44,12 +52,18 @@ describe("memory store", () => {
 		await change({ add: "two" })
 		const [one] = await readMemories(storage, cwd, "project")
 		const changed = await change({ remove: one.id, add: "  ONE\n  again " })
-		expect(changed).toEqual({ scope: "project", added: "ONE again", removed: "one" })
+		expect(changed).toEqual({ scope: "project", added: "ONE again", removed: "one", line: 4 })
 		expect(await texts()).toEqual(["ONE again", "two"])
-		await change({ remove: changed!.added, add: changed!.removed })
+		await undoMemory(storage, cwd, changed!)
 		expect(await texts()).toEqual(["one", "two"])
-		expect(await change({ remove: "two" })).toEqual({ scope: "project", removed: "two" })
-		expect(await texts()).toEqual(["one"])
+		const deleted = await change({ remove: "one" })
+		expect(deleted).toEqual({ scope: "project", removed: "one", line: 4 })
+		expect(await texts()).toEqual(["two"])
+		await undoMemory(storage, cwd, deleted!)
+		expect(await texts()).toEqual(["one", "two"])
+		const three = await change({ add: "three" })
+		await undoMemory(storage, cwd, three!)
+		expect(await texts()).toEqual(["one", "two"])
 		expect(await change({ add: "one" })).toBeUndefined()
 		await expect(change({ remove: "missing" })).rejects.toThrow(`IDs: ${one.id}`)
 	})
@@ -57,7 +71,7 @@ describe("memory store", () => {
 	it("combines two memories without a double line, and reports only the deleted one", async () => {
 		await change({ add: "one" })
 		await change({ add: "two" })
-		expect(await change({ remove: "one", add: "two" })).toEqual({ scope: "project", removed: "one" })
+		expect(await change({ remove: "one", add: "two" })).toEqual({ scope: "project", removed: "one", line: 4 })
 		expect(await texts()).toEqual(["two"])
 	})
 
@@ -67,6 +81,33 @@ describe("memory store", () => {
 		await change({ remove: "first" })
 		await change({ add: "third" })
 		expect(await fs.readFile(file, "utf8")).toBe("# Mine\r\n\r\nNote\r\n\r\n## More\r\n- second\r\n- third\r\n")
+	})
+
+	it("can undo the deletion of a line that the user wrote and that it would not save itself", async () => {
+		const file = await ensureMemoryFile(storage, cwd, "project")
+		const line = `password: Summer#2026 ${"x".repeat(MAX_MEMORY_TOTAL)}`
+		const source = `# A\n- ${line}\n# B\n- other\n`
+		await fs.writeFile(file, source)
+		const deleted = await change({ remove: line })
+		await undoMemory(storage, cwd, deleted!)
+		expect(await fs.readFile(file, "utf8")).toBe(source)
+	})
+
+	it("ignores lists in comments and code, and horizontal lines", async () => {
+		const file = await ensureMemoryFile(storage, cwd, "project")
+		await fs.writeFile(
+			file,
+			"<!--\n- a\n-->\n```\n- b\n```\n* * *\n- real <!-- x -->\n```\n- after an open block\n",
+		)
+		expect(await texts()).toEqual(["real <!-- x -->", "after an open block"])
+	})
+
+	it.each(["latin1", "utf16le"] as const)("does not damage a file in %s", async (encoding) => {
+		const file = await ensureMemoryFile(storage, cwd, "project")
+		const source = Buffer.from("- caf\u00e9\n", encoding)
+		await fs.writeFile(file, source)
+		await expect(change({ add: "new" })).rejects.toThrow("not UTF-8")
+		expect(await fs.readFile(file)).toEqual(source)
 	})
 
 	it("loses nothing when several changes come at the same time", async () => {
@@ -105,6 +146,13 @@ describe("looksLikeSecret", () => {
 		"Header is Bearer " + random,
 		"The value is " + random + "99887766",
 		"-----BEGIN RSA " + "PRIVATE KEY-----",
+		"spring.datasource.password=" + "changeit",
+		"DB_PASS=" + "Summer#2026",
+		"Run app --password " + "S3cretPass99",
+		"<password>" + "S3cretPass99</password>",
+		"Authorization: Basic " + "YWRtaW46cGFzcw==",
+		"https://hooks.slack.com/services/" + "T000/B000/xyz",
+		"sk-proj-" + random,
 	])("finds %s", (text) => expect(looksLikeSecret(text)).toBe(true))
 
 	it.each([
@@ -118,5 +166,16 @@ describe("looksLikeSecret", () => {
 		"The test is should_return_404_when_the_user_does_not_exist_in_db2",
 		"Docs are at https://docs.example.com/a/b?x=1",
 		"The server needs 2 tokens per request",
+		"token = jwtService.createToken(user)",
+		"The secret is base64-encoded",
+		"The API uses Bearer authentication",
+		"Set npm_config_registry_for_internal_packages first",
+		"The branch is sk-refactor-authentication-module",
+		"OAuth2ResourceServerAutoConfiguration1x2 is excluded",
+		"spring.datasource.password=${DB_PASSWORD}",
+		"jdbc:postgresql://localhost:5432/app uses the user app",
+		"The access key: docs/access-keys.md explains it",
+		"All tests pass: 120/120 in CI",
+		"private Map<String, String> token = new HashMap<>()",
 	])("accepts %s", (text) => expect(looksLikeSecret(text)).toBe(false))
 })
