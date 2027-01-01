@@ -45,6 +45,10 @@ export const DEFAULT_SUBAGENT_REQUEST_LIMIT = 12
 export const SUBAGENT_REQUEST_LIMITS = [6, 12, 20, 30, 50] as const
 export const subagentRequestLimitSchema = z.number().int().min(2).max(50)
 
+/** The time limit of one run in milliseconds, in whole minutes. The default request limit gives ten minutes. */
+export const subagentTimeLimit = (requestLimit = DEFAULT_SUBAGENT_REQUEST_LIMIT) =>
+	Math.ceil((Math.max(DEFAULT_SUBAGENT_REQUEST_LIMIT, requestLimit) * 50) / 60) * 60_000
+
 export const finishedSubagentSchema = z.object({
 	id: z.string().uuid(),
 	parent: z.string(),
@@ -63,7 +67,17 @@ export const finishedSubagentSchema = z.object({
 })
 
 export type FinishedSubagent = z.infer<typeof finishedSubagentSchema>
+
+/** One entry in the activity log of a run. Only the monitor shows it. It is not saved or sent to the parent model. */
+export interface SubagentStep {
+	kind: "task" | "note" | "tool" | "correction" | "retry"
+	text: string
+	failed?: boolean
+}
+
 export interface SubagentSnapshot extends Omit<FinishedSubagent, "state" | "ended"> {
 	state: "queued" | "running" | "stopping" | FinishedSubagent["state"]
 	ended?: number
+	/** The monitor receives the steps of the selected run only. */
+	steps?: SubagentStep[]
 }

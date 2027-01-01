@@ -32,6 +32,27 @@ describe("SubagentManager", () => {
 		expect((await waiting).agents[0].state).toBe("cancelled")
 	})
 
+	it("logs the steps of a run without adding them to the tool results", async () => {
+		const manager = setup(1)
+		const id = manager.spawn(owner, "a", "steps", async (_signal, report) => {
+			report({ step: { kind: "task", text: "the task" } })
+			for (let i = 0; i < 400; i++) report({ step: { kind: "tool", text: `read_file ${i}` } })
+			report({ step: { kind: "note", text: "x".repeat(5000) } })
+			return "done"
+		})
+		const { agents } = await manager.wait(owner, [id], "all", 1000)
+		const steps = manager.steps(id, owner)!
+		expect(steps).toHaveLength(300)
+		expect(steps[0]).toEqual({ kind: "task", text: "the task" })
+		expect(steps.at(-1)!.text).toHaveLength(2000)
+		expect(agents[0]).not.toHaveProperty("steps")
+		expect(agents[0]).not.toHaveProperty("step")
+		manager.release(owner)
+		expect(manager.steps(id, owner)).toHaveLength(300)
+		expect(manager.steps(id, { taskId: "other" })).toBeUndefined()
+		manager.dispose()
+	})
+
 	it("still answers for a finished run that another task pushed out", async () => {
 		const manager = setup(8)
 		const first = manager.spawn(owner, "a", "first", async () => "done")

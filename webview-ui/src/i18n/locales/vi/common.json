@@ -118,8 +118,14 @@
 			"retry": "Đang chờ thử lại",
 			"summary": "Đang tóm tắt"
 		},
+		"steps": {
+			"title": "Các bước",
+			"task": "Nhiệm vụ",
+			"correction": "Đã yêu cầu mô hình lặp lại lệnh gọi công cụ không hợp lệ",
+			"retry": "Yêu cầu thất bại và đã được gửi lại"
+		},
 		"stopReasons": {
-			"timeout": "Lượt chạy đã đạt giới hạn 10 phút.",
+			"timeout": "Lượt chạy đã đạt giới hạn {{minutes}} phút.",
 			"disabled": "Tác nhân phụ đã bị tắt trong cài đặt Thử nghiệm."
 		}
 	},

@@ -38,8 +38,8 @@ it("requests snapshots on reopen and stops the selected live agent", () => {
 	first.unmount()
 	expect(vscode.postMessage).not.toHaveBeenCalledWith(expect.objectContaining({ type: "stopSubagent" }))
 	render(<SubagentMonitor />)
-	expect(vscode.postMessage).toHaveBeenCalledTimes(2)
 	expect(vscode.postMessage).toHaveBeenLastCalledWith({ type: "subagentMonitorReady" })
+	expect(vscode.postMessage).toHaveBeenCalledTimes(3)
 	update("running")
 	expect(screen.getByText("<b>plain</b>")).toBeInTheDocument()
 	fireEvent.click(screen.getByRole("button", { name: "Stop" }))
@@ -267,4 +267,42 @@ it("handles plural token counts, unsupported locale fallback, and live language 
 	})
 	expect(document.documentElement.lang).toBe("en")
 	expect(screen.getByText("2 tokens")).toBeInTheDocument()
+})
+
+it("shows the steps of a live run and hides the live text that they repeat", () => {
+	render(<SubagentMonitor />)
+	const steps = [
+		{ kind: "task", text: "Find the login" },
+		{ kind: "correction", text: "raw correction" },
+		{ kind: "note", text: "I will look." },
+		{ kind: "tool", text: "read_file src/a.ts" },
+		{ kind: "tool", text: "read_file src/b.ts", failed: true },
+	]
+	const update = (change: object) =>
+		act(() => {
+			const agent = { id: "one", parent: "p", title: "Login", state: "running", activity: "", tokens: 0 }
+			const agents = [{ ...agent, output: "I will look.", steps, ...change }]
+			window.dispatchEvent(new MessageEvent("message", { data: { type: "subagentSnapshot", agents } }))
+		})
+	update({})
+	expect(vscode.postMessage).toHaveBeenLastCalledWith({ type: "selectSubagent", text: "one" })
+	expect(screen.getByText("Find the login")).toBeInTheDocument()
+	expect(screen.getByText("Asked the model to repeat an invalid tool call")).toBeInTheDocument()
+	expect(screen.getByText("read_file src/b.ts (Failed)")).toBeInTheDocument()
+	expect(screen.getAllByText("I will look.")).toHaveLength(1)
+	expect(screen.queryByText("Live response")).toBeNull()
+	update({ state: "succeeded", output: "It is in src/a.ts." })
+	expect(screen.getByText("It is in src/a.ts.")).toBeInTheDocument()
+	fireEvent.click(screen.getByRole("button", { name: "Steps (5)" }))
+	expect(screen.queryByText("Find the login")).toBeNull()
+})
+
+it("shows the time limit that belongs to the request limit", () => {
+	render(<SubagentMonitor />)
+	const agent = { id: "one", parent: "p", title: "Slow", activity: "", tokens: 0, output: "" }
+	act(() => {
+		const agents = [{ ...agent, state: "cancelled", stopReason: "timeout", requestLimit: 20 }]
+		window.dispatchEvent(new MessageEvent("message", { data: { type: "subagentSnapshot", agents } }))
+	})
+	expect(screen.getByRole("alert")).toHaveTextContent("The run reached its 17-minute limit.")
 })

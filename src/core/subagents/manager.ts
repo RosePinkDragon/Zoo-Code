@@ -6,15 +6,22 @@ import {
 	type ClineMessage,
 	type FinishedSubagent,
 	type SubagentSnapshot,
+	type SubagentStep,
+	subagentTimeLimit,
 } from "@roo-code/types"
 import type { ApiMessage } from "../task-persistence/apiMessages"
 import { readFinishedSubagents } from "./history"
 
 type State = SubagentSnapshot["state"]
 type Owner = { readonly taskId: string; persistSubagentResult?: (approval: ClineMessage) => Promise<void> }
+export type SubagentChange = Partial<
+	Pick<SubagentSnapshot, "activity" | "output" | "tokens" | "phase" | "request"> & { step: SubagentStep }
+>
+const MAX_STEPS = 300
+const MAX_STEP_TEXT = 2000
 export type SubagentWorker = (
 	signal: AbortSignal,
-	report: (change: Partial<Pick<SubagentSnapshot, "activity" | "output" | "tokens" | "phase" | "request">>) => void,
+	report: (change: SubagentChange) => void,
 	id: string,
 ) => Promise<string>
 interface Run {
@@ -43,6 +50,8 @@ export class SubagentManager {
 	private runs = new Map<string, Run>()
 	// History is display-only. It cannot hold a worker slot or keep a closed task alive.
 	private history = new WeakMap<Owner, Map<string, FinishedSubagent>>()
+	// Steps stay out of the snapshot because tool results copy the snapshot into the context of the parent.
+	private stepLog = new WeakMap<Owner, Map<string, SubagentStep[]>>()
 	private listeners = new Set<() => void>()
 	private limit = DEFAULT_SUBAGENT_CONCURRENCY
 	private enabled = false
@@ -96,6 +105,21 @@ export class SubagentManager {
 			}
 		}
 		return [...agents.values()]
+	}
+
+	steps(id: string, owner?: Owner) {
+		const parent = this.runs.get(id)?.owner ?? owner
+		return parent && this.stepLog.get(parent)?.get(id)?.slice()
+	}
+
+	private addStep({ owner, snapshot }: Run, step: SubagentStep) {
+		const log = this.stepLog.get(owner) ?? new Map<string, SubagentStep[]>()
+		this.stepLog.set(owner, log)
+		const steps = log.get(snapshot.id) ?? []
+		log.set(snapshot.id, steps)
+		steps.push({ ...step, text: step.text.trim().slice(0, MAX_STEP_TEXT) })
+		// Keep the first step because it holds the task.
+		if (steps.length > MAX_STEPS) steps.splice(1, 1)
 	}
 
 	private recordResult(run: Run) {
@@ -184,14 +208,13 @@ export class SubagentManager {
 
 	private async execute(run: Run, worker: SubagentWorker) {
 		const { snapshot, controller } = run
-		// A higher request limit needs more time. The default limit gives ten minutes.
-		const time = 50_000 * Math.max(DEFAULT_SUBAGENT_REQUEST_LIMIT, snapshot.requestLimit ?? 0)
-		const timer = setTimeout(() => this.cancel(run, "timeout"), time)
+		const timer = setTimeout(() => this.cancel(run, "timeout"), subagentTimeLimit(snapshot.requestLimit))
 		try {
 			const result = await worker(
 				controller.signal,
-				(change) => {
+				({ step, ...change }) => {
 					if (snapshot.state !== "running") return
+					if (step) this.addStep(run, step)
 					Object.assign(snapshot, change)
 					this.notify()
 				},

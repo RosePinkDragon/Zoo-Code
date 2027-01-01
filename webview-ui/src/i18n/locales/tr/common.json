@@ -126,8 +126,14 @@
 			"retry": "Yeniden deneme bekleniyor",
 			"summary": "Özetleniyor"
 		},
+		"steps": {
+			"title": "Adımlar",
+			"task": "Görev",
+			"correction": "Modelden geçersiz araç çağrısını tekrarlaması istendi",
+			"retry": "İstek başarısız oldu ve yeniden gönderildi"
+		},
 		"stopReasons": {
-			"timeout": "Çalıştırma 10 dakikalık sınıra ulaştı.",
+			"timeout": "Çalıştırma {{minutes}} dakikalık sınıra ulaştı.",
 			"disabled": "Alt ajanlar Deneysel ayarlarda devre dışı bırakıldı."
 		}
 	},

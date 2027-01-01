@@ -134,8 +134,14 @@
 			"retry": "In attesa di riprovare",
 			"summary": "Riepilogo in corso"
 		},
+		"steps": {
+			"title": "Passaggi",
+			"task": "Attività",
+			"correction": "È stato chiesto al modello di ripetere una chiamata a strumento non valida",
+			"retry": "La richiesta non è riuscita ed è stata inviata di nuovo"
+		},
 		"stopReasons": {
-			"timeout": "L’esecuzione ha raggiunto il limite di 10 minuti.",
+			"timeout": "L’esecuzione ha raggiunto il limite di {{minutes}} minuti.",
 			"disabled": "I sottoagenti sono stati disabilitati nelle impostazioni sperimentali."
 		}
 	},

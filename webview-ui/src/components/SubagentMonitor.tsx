@@ -5,6 +5,8 @@ import {
 	CheckCircle2,
 	ChevronDown,
 	ChevronRight,
+	FileSearch,
+	RotateCcw,
 	CircleAlert,
 	CircleSlash,
 	Clock3,
@@ -14,7 +16,12 @@ import {
 } from "lucide-react"
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
-import { DEFAULT_SUBAGENT_REQUEST_LIMIT, type SubagentSnapshot as Agent } from "@roo-code/types"
+import {
+	DEFAULT_SUBAGENT_REQUEST_LIMIT,
+	subagentTimeLimit,
+	type SubagentSnapshot as Agent,
+	type SubagentStep as Step,
+} from "@roo-code/types"
 import type { TFunction } from "i18next"
 import { FALLBACK_LANGUAGE } from "../i18n/setup"
 import { LanguageTranslationProvider, useAppTranslation } from "../i18n/TranslationContext"
@@ -91,20 +98,77 @@ const Answer = memo(function Answer({ text }: { text: string }) {
 	)
 })
 
+function StepRow({ step }: { step: Step }) {
+	const { t } = useAppTranslation()
+	if (step.kind === "note")
+		return <li className="my-2 leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">{step.text}</li>
+	if (step.kind === "task")
+		return (
+			<li className="mb-3 rounded border-l-2 border-vscode-focusBorder bg-vscode-list-hoverBackground px-3 py-2">
+				<span className="block text-xs text-vscode-descriptionForeground">
+					{t("common:subagents.steps.task")}
+				</span>
+				<span className="whitespace-pre-wrap [overflow-wrap:anywhere]">{step.text}</span>
+			</li>
+		)
+	const Icon = step.failed ? CircleAlert : step.kind === "tool" ? FileSearch : RotateCcw
+	return (
+		<li
+			className={cn(
+				"my-1 flex items-start gap-2 text-sm",
+				step.failed ? "text-vscode-errorForeground" : "text-vscode-descriptionForeground",
+			)}>
+			<Icon className="mt-0.5 size-3.5 shrink-0" />
+			{step.kind === "tool" ? (
+				<span className="min-w-0 font-mono [overflow-wrap:anywhere]">
+					{step.text}
+					{step.failed && ` (${t("common:subagents.states.failed")})`}
+				</span>
+			) : (
+				<span title={step.text}>
+					{step.kind === "retry" ? t("common:subagents.steps.retry") : t("common:subagents.steps.correction")}
+				</span>
+			)}
+		</li>
+	)
+}
+
+const Steps = memo(
+	function Steps({ steps }: { steps: Step[] }) {
+		return (
+			<ol className="m-0 list-none p-0">
+				{steps.map((step, index) => (
+					<StepRow key={index} step={step} />
+				))}
+			</ol>
+		)
+	},
+	// The log only grows, or drops its second step at the limit, so these two values show each change.
+	(before, after) =>
+		before.steps.length === after.steps.length && before.steps.at(-1)?.text === after.steps.at(-1)?.text,
+)
+
 function Detail({ agent, now }: { agent: Agent; now: number }) {
 	const { t } = useAppTranslation()
 	const container = useRef<HTMLDivElement>(null)
 	const [follow, setFollow] = useState(agent.state === "running" || agent.state === "queued")
 	const live = active(agent)
+	const [showSteps, setShowSteps] = useState(live)
+	const steps = agent.steps ?? []
+	const note = steps.findLast((step) => step.kind === "note")
+	// The model wrote this text before its last tool call, so the steps already show it.
+	const repeated = live && showSteps && !!note && agent.output.trim().startsWith(note.text)
 	const stoppable = agent.state === "running" || agent.state === "queued"
 	useLayoutEffect(() => {
 		const node = container.current
 		if (follow && node) node.scrollTop = node.scrollHeight
-	}, [agent.output, follow, agent.error])
+	}, [agent.output, agent.steps?.length, follow, agent.error])
 	const phase = phaseLabel(t, agent.phase)
 	const reason =
 		agent.stopReason === "timeout"
-			? t("common:subagents.stopReasons.timeout")
+			? t("common:subagents.stopReasons.timeout", {
+					minutes: subagentTimeLimit(agent.requestLimit) / 60_000,
+				})
 			: agent.stopReason === "disabled"
 				? t("common:subagents.stopReasons.disabled")
 				: agent.error
@@ -171,7 +235,23 @@ function Detail({ agent, now }: { agent: Agent; now: number }) {
 						const node = event.currentTarget
 						setFollow(node.scrollHeight - node.scrollTop - node.clientHeight < 28)
 					}}>
-					{agent.output ? (
+					{steps.length > 0 && (
+						<div className="mb-4">
+							<button
+								aria-expanded={showSteps}
+								onClick={() => setShowSteps(!showSteps)}
+								className="mb-2 flex items-center gap-1 text-xs font-medium text-vscode-descriptionForeground">
+								{showSteps ? (
+									<ChevronDown className="size-3.5" />
+								) : (
+									<ChevronRight className="size-3.5" />
+								)}
+								{t("common:subagents.steps.title")} ({steps.length})
+							</button>
+							{showSteps && <Steps steps={steps} />}
+						</div>
+					)}
+					{agent.output && !repeated ? (
 						<>
 							<h3 className="m-0 mb-3 text-xs font-medium text-vscode-descriptionForeground">
 								{live
@@ -242,6 +322,7 @@ function SubagentMonitorContent({ onLanguageChange }: { onLanguageChange: (langu
 		if (selectedId) {
 			setSelection(selectedId)
 			vscode.setState(selectedId)
+			vscode.postMessage({ type: "selectSubagent", text: selectedId })
 		}
 	}, [selectedId])
 	return (

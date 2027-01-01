@@ -126,8 +126,14 @@
 			"retry": "Wartet auf Wiederholung",
 			"summary": "Wird zusammengefasst"
 		},
+		"steps": {
+			"title": "Schritte",
+			"task": "Aufgabe",
+			"correction": "Das Modell wurde gebeten, einen ungültigen Werkzeugaufruf zu wiederholen",
+			"retry": "Die Anfrage ist fehlgeschlagen und wurde wiederholt"
+		},
 		"stopReasons": {
-			"timeout": "Die Ausführung hat das 10-Minuten-Limit erreicht.",
+			"timeout": "Die Ausführung hat das {{minutes}}-Minuten-Limit erreicht.",
 			"disabled": "Subagenten wurden in den experimentellen Einstellungen deaktiviert."
 		}
 	},

@@ -126,8 +126,14 @@
 			"retry": "Wachten op nieuwe poging",
 			"summary": "Samenvatten"
 		},
+		"steps": {
+			"title": "Stappen",
+			"task": "Taak",
+			"correction": "Het model is gevraagd een ongeldige toolaanroep te herhalen",
+			"retry": "Het verzoek is mislukt en opnieuw verzonden"
+		},
 		"stopReasons": {
-			"timeout": "De uitvoering heeft de limiet van 10 minuten bereikt.",
+			"timeout": "De uitvoering heeft de limiet van {{minutes}} minuten bereikt.",
 			"disabled": "Subagenten zijn uitgeschakeld in de experimentele instellingen."
 		}
 	},

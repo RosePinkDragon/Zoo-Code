@@ -134,8 +134,14 @@
 			"retry": "En attente de nouvelle tentative",
 			"summary": "Résumé en cours"
 		},
+		"steps": {
+			"title": "Étapes",
+			"task": "Tâche",
+			"correction": "Le modèle a dû répéter un appel d’outil non valide",
+			"retry": "La requête a échoué et a été renvoyée"
+		},
 		"stopReasons": {
-			"timeout": "L’exécution a atteint la limite de 10 minutes.",
+			"timeout": "L’exécution a atteint la limite de {{minutes}} minutes.",
 			"disabled": "Les sous-agents ont été désactivés dans les paramètres expérimentaux."
 		}
 	},

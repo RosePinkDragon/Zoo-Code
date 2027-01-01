@@ -97,6 +97,31 @@ it("restores the panel without interrupting workers and stops only a visible run
 	}
 })
 
+it("sends steps only for the selected run", async () => {
+	const owner = { taskId: "parent" }
+	subagents.configure(true, 2)
+	try {
+		const worker: Parameters<typeof subagents.spawn>[3] = async (_signal, report) => {
+			report({ step: { kind: "task", text: "look" } })
+			return "done"
+		}
+		const first = subagents.spawn(owner, "a", "first", worker)
+		const second = subagents.spawn(owner, "b", "second", worker)
+		await subagents.wait(owner, [first, second], "all", 1000)
+		showSubagents(makeExtensionContext(), () => owner)
+		surface.receive({ type: "subagentMonitorReady" })
+		surface.receive({ type: "selectSubagent", text: second })
+		const { agents } = surface.post.mock.lastCall![0]
+		expect(agents.map(({ steps }: { steps?: unknown }) => steps)).toEqual([
+			undefined,
+			[{ kind: "task", text: "look" }],
+		])
+	} finally {
+		surface.close()
+		subagents.release(owner)
+	}
+})
+
 it("updates Finished when an open monitor switches to a restored chat", async () => {
 	vi.useFakeTimers()
 	const context = makeExtensionContext()

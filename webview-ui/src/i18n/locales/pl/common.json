@@ -142,8 +142,14 @@
 			"retry": "Oczekiwanie na ponowienie",
 			"summary": "Podsumowywanie"
 		},
+		"steps": {
+			"title": "Kroki",
+			"task": "Zadanie",
+			"correction": "Poproszono model o powtórzenie nieprawidłowego wywołania narzędzia",
+			"retry": "Żądanie nie powiodło się i zostało wysłane ponownie"
+		},
 		"stopReasons": {
-			"timeout": "Uruchomienie osiągnęło limit 10 minut.",
+			"timeout": "Uruchomienie osiągnęło limit {{minutes}} minut.",
 			"disabled": "Podagenci zostali wyłączeni w ustawieniach eksperymentalnych."
 		}
 	},

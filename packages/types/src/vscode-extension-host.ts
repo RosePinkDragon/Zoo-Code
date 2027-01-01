@@ -632,6 +632,7 @@ export interface WebviewMessage {
 		| "saveImage"
 		| "subagentMonitorReady"
 		| "stopSubagent"
+		| "selectSubagent"
 		| "showSubagents"
 		| "openFile"
 		| "readFileContent"

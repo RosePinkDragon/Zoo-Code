@@ -134,8 +134,14 @@
 			"retry": "Esperant per reintentar",
 			"summary": "S’està resumint"
 		},
+		"steps": {
+			"title": "Passos",
+			"task": "Tasca",
+			"correction": "S’ha demanat al model que repeteixi una crida d’eina no vàlida",
+			"retry": "La sol·licitud ha fallat i s’ha tornat a intentar"
+		},
 		"stopReasons": {
-			"timeout": "L’execució ha arribat al límit de 10 minuts.",
+			"timeout": "L’execució ha arribat al límit de {{minutes}} minuts.",
 			"disabled": "Els subagents s’han desactivat a la configuració experimental."
 		}
 	},

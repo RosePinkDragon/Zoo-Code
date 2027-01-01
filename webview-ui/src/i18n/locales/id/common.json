@@ -118,8 +118,14 @@
 			"retry": "Menunggu percobaan ulang",
 			"summary": "Meringkas"
 		},
+		"steps": {
+			"title": "Langkah",
+			"task": "Tugas",
+			"correction": "Model diminta mengulangi panggilan alat yang tidak valid",
+			"retry": "Permintaan gagal dan dikirim ulang"
+		},
 		"stopReasons": {
-			"timeout": "Eksekusi mencapai batas waktu 10 menit.",
+			"timeout": "Eksekusi mencapai batas waktu {{minutes}} menit.",
 			"disabled": "Subagen dinonaktifkan di pengaturan Eksperimental."
 		}
 	},

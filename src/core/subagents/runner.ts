@@ -1,10 +1,11 @@
 import { setTimeout as delay } from "node:timers/promises"
-import { DEFAULT_SUBAGENT_REQUEST_LIMIT, type SubagentSnapshot } from "@roo-code/types"
+import { DEFAULT_SUBAGENT_REQUEST_LIMIT } from "@roo-code/types"
 import { getNumericHttpStatus } from "../../api/providers/utils/error-handler"
 import { detachOnAbort } from "../../api/providers/utils/abort-signal"
 import type { ApiStream, ApiStreamUsageChunk } from "../../api/transform/stream"
 import type { ApiHandler } from "../../api"
 import { NativeToolCallParser } from "../assistant-message/NativeToolCallParser"
+import type { SubagentChange } from "./manager"
 import { operationSchema, workspaceTools, type Operation } from "./workspace"
 
 type Message = Parameters<ApiHandler["createMessage"]>[1][number]
@@ -23,7 +24,7 @@ interface Options {
 	charge: (chunk: ApiStreamUsageChunk) => void
 	canRetry?: () => boolean
 	retryDelayMs?: number
-	report: (change: Partial<Pick<SubagentSnapshot, "activity" | "phase" | "request" | "output" | "tokens">>) => void
+	report: (change: SubagentChange) => void
 }
 
 class RetryableResponse extends Error {}
@@ -192,6 +193,7 @@ export async function runAgent(options: Options) {
 			: "\nWorkspace reads are unavailable. Use the supplied context and explain this limitation.")
 	const summaryInstruction =
 		"This is the last request. Summarize your findings now. Explain any remaining gaps. Do not call more tools."
+	report({ step: { kind: "task", text: message } })
 	let hasSignedThinking = false
 	let tokens = 0
 	let retries = 0
@@ -263,7 +265,7 @@ export async function runAgent(options: Options) {
 			}
 			if (error instanceof InvalidResponse && !summary && corrections < 2) {
 				corrections++
-				report({ phase: "retry" })
+				report({ phase: "retry", step: { kind: "correction", text: error.correction } })
 				// Some chat templates accept only alternating roles, so the failed turn stays in the history.
 				messages.push(
 					{ role: "assistant", content: error.text.trim() || "(invalid tool call)" },
@@ -272,7 +274,7 @@ export async function runAgent(options: Options) {
 				continue
 			}
 			if (!(error instanceof RetryableResponse) || !options.canRetry?.() || summary || retries >= 2) throw error
-			report({ phase: "retry" })
+			report({ phase: "retry", step: { kind: "retry", text: error.message } })
 			const backoff = (options.retryDelayMs ?? 5000) * 2 ** retries
 			retries++
 			await delay(backoff, undefined, { signal })
@@ -283,12 +285,14 @@ export async function runAgent(options: Options) {
 		corrections = 0
 		if (!tools.length || (summary && text.trim())) return text
 		if (summary) break
+		if (text.trim()) report({ step: { kind: "note", text } })
 		const requests = []
 		const results = []
 		for (const { callId, name, operation, input } of tools) {
 			signal.throwIfAborted()
 			const path = "path" in input && typeof input.path === "string" ? input.path : ""
-			report({ phase: "reading", activity: name.slice(0, 64) + " " + path.slice(0, 200) })
+			const activity = name.slice(0, 64) + " " + path.slice(0, 200)
+			report({ phase: "reading", activity })
 			requests.push({ type: "tool_use" as const, id: callId, name, input })
 			let content: string
 			let failed = false
@@ -304,6 +308,8 @@ export async function runAgent(options: Options) {
 				content =
 					"The workspace operation failed. Check the path and arguments or use another permitted source."
 			}
+			const query = "query" in input && typeof input.query === "string" ? " " + input.query.slice(0, 200) : ""
+			report({ step: { kind: "tool", text: activity + query, ...(failed && { failed }) } })
 			results.push({
 				type: "tool_result" as const,
 				tool_use_id: callId,

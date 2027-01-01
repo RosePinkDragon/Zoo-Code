@@ -47,7 +47,10 @@ describe("subagent research", () => {
 		} else {
 			expect(await result).toBe("recovered")
 			expect(request.reserve).toHaveBeenCalledTimes(2)
-			expect(request.report).toHaveBeenCalledWith({ phase: "retry" })
+			expect(request.report).toHaveBeenCalledWith({
+				phase: "retry",
+				step: { kind: "retry", text: expect.any(String) },
+			})
 		}
 		expect(request.inspect).not.toHaveBeenCalled()
 	})
@@ -218,6 +221,32 @@ describe("subagent research", () => {
 			)
 		expect(await runAgent({ ...request, requestLimit: 2 })).toBe("Found in a.ts:3.")
 		expect(request.api.createMessage.mock.calls[0][0]).toContain("at most 2 requests")
+	})
+
+	it("reports each step in order", async () => {
+		const request = options([])
+		request.api.createMessage
+			.mockReset()
+			.mockReturnValueOnce(asyncStreamFrom([{ type: "text", text: 'read_file{"path": "x"}' }]))
+			.mockReturnValueOnce(
+				asyncStreamFrom([
+					{ type: "text", text: "I will look." },
+					{ type: "tool_call", id: "a", name: "read_file", arguments: '{"path":"src/a.ts"}' },
+					{ type: "tool_call", id: "b", name: "write_file", arguments: '{"path":"src/b.ts"}' },
+					{ type: "tool_call", id: "c", name: "search_files", arguments: '{"path":"src","query":"login"}' },
+				]),
+			)
+			.mockReturnValueOnce(asyncStreamFrom([{ type: "text", text: "found" }]))
+		const report = vi.fn()
+		await runAgent({ ...request, report })
+		expect(report.mock.calls.flatMap(([change]) => change.step ?? [])).toEqual([
+			{ kind: "task", text: request.message },
+			{ kind: "correction", text: expect.stringContaining("written as text") },
+			{ kind: "note", text: "I will look." },
+			{ kind: "tool", text: "read_file src/a.ts" },
+			{ kind: "tool", text: "write_file src/b.ts", failed: true },
+			{ kind: "tool", text: "search_files src login", failed: true },
+		])
 	})
 
 	it("corrects a mistake after a tool result with alternating roles", async () => {

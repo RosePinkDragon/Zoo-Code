@@ -118,8 +118,14 @@
 			"retry": "等待重試",
 			"summary": "正在摘要"
 		},
+		"steps": {
+			"title": "步驟",
+			"task": "任務",
+			"correction": "已要求模型重新發出無效的工具呼叫",
+			"retry": "請求失敗，已重新傳送"
+		},
 		"stopReasons": {
-			"timeout": "執行已達到 10 分鐘上限。",
+			"timeout": "執行已達到 {{minutes}} 分鐘上限。",
 			"disabled": "已在實驗性設定中停用子代理程式。"
 		}
 	},

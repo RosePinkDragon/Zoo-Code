@@ -134,8 +134,14 @@
 			"retry": "Aguardando nova tentativa",
 			"summary": "Resumindo"
 		},
+		"steps": {
+			"title": "Etapas",
+			"task": "Tarefa",
+			"correction": "O modelo foi solicitado a repetir uma chamada de ferramenta inválida",
+			"retry": "A solicitação falhou e foi enviada novamente"
+		},
 		"stopReasons": {
-			"timeout": "A execução atingiu o limite de 10 minutos.",
+			"timeout": "A execução atingiu o limite de {{minutes}} minutos.",
 			"disabled": "Os subagentes foram desativados nas configurações experimentais."
 		}
 	},

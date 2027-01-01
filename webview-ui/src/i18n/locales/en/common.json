@@ -126,8 +126,14 @@
 			"retry": "Waiting to retry",
 			"summary": "Summarizing"
 		},
+		"steps": {
+			"title": "Steps",
+			"task": "Task",
+			"correction": "Asked the model to repeat an invalid tool call",
+			"retry": "The request failed and was sent again"
+		},
 		"stopReasons": {
-			"timeout": "The run reached its 10-minute limit.",
+			"timeout": "The run reached its {{minutes}}-minute limit.",
 			"disabled": "Subagents were disabled in Experimental settings."
 		}
 	},

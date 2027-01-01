@@ -134,8 +134,14 @@
 			"retry": "Esperando para reintentar",
 			"summary": "Resumiendo"
 		},
+		"steps": {
+			"title": "Pasos",
+			"task": "Tarea",
+			"correction": "Se pidió al modelo que repitiera una llamada a herramienta no válida",
+			"retry": "La solicitud falló y se volvió a enviar"
+		},
 		"stopReasons": {
-			"timeout": "La ejecución alcanzó el límite de 10 minutos.",
+			"timeout": "La ejecución alcanzó el límite de {{minutes}} minutos.",
 			"disabled": "Los subagentes se desactivaron en la configuración experimental."
 		}
 	},
