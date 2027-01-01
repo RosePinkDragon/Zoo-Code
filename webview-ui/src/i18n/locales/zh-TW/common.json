@@ -118,6 +118,13 @@
 			"retry": "等待重試",
 			"summary": "正在摘要"
 		},
+		"changes": {
+			"title": "已變更的檔案",
+			"ownCopy": "在自己的專案副本中編輯檔案",
+			"added": "已新增",
+			"modified": "已修改",
+			"deleted": "已刪除"
+		},
 		"steps": {
 			"title": "步驟",
 			"task": "任務",

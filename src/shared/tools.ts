@@ -156,7 +156,7 @@ export type NativeToolArgs = {
 	edit_file: { file_path: string; old_string: string; new_string: string; expected_replacements?: number }
 	apply_patch: { patch: string }
 	list_files: { path: string; recursive?: boolean }
-	spawn_agent: { message: string; title?: string | null }
+	spawn_agent: { message: string; title?: string | null; edit?: boolean | null }
 	message_agent: { id: string; message: string }
 	get_agent_status: { ids?: string[] | null }
 	wait_agent: { ids: string[]; mode?: "all" | "any" | null; timeout_ms?: number | null }

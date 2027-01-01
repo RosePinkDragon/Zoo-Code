@@ -21,13 +21,16 @@ const ids = { type: "array", items: { type: "string" } }
 export const agentDefinitions = [
 	tool(
 		"spawn_agent",
-		"Start one read-only agent in the background. " +
+		"Start one agent in the background. " +
 			"For broad project analysis, use this tool early to investigate independent questions in parallel. " +
 			"For example, ask one agent to trace the main data flow and another to check test coverage. " +
 			"Map the architecture yourself while they work. " +
 			"Use the same approach for independent parts of code reviews and bug investigations. " +
 			"Handle simple lookups yourself. Use new_task for serial delegation. " +
-			"Agents cannot edit files or run commands. Workspace reads require automatic read approval. " +
+			"Agents are read-only unless edit is true. An agent with edit works in its own copy of the project, " +
+			"so several agents can edit at the same time. Its result lists the changed files. " +
+			"Your own workspace does not change. Agents cannot run commands. " +
+			"Workspace reads require automatic read approval. " +
 			"Keep each returned ID. Collect the findings with wait_agent and combine them in your answer.",
 		{
 			message: {
@@ -43,14 +46,18 @@ export const agentDefinitions = [
 				type: ["string", "null"],
 				description: "Give the run a short, distinct name for the monitor, or use null.",
 			},
+			edit: {
+				type: ["boolean", "null"],
+				description: "Use true only if the agent must change files. Use null for research and reviews.",
+			},
 		},
 	),
 	tool(
 		"message_agent",
 		"Send a follow-up message to an agent. The agent still knows everything that it read and answered, " +
 			"so use this tool instead of a new agent to correct, extend or continue its work. " +
-			"For example, send the findings of a review agent to the agent that did the research. " +
-			"Agents still cannot edit files. " +
+			"For example, send the findings of a review agent to the agent that did the work. " +
+			"Only an agent that started with edit can change files. " +
 			"A finished agent starts again with a full request limit. " +
 			"An active agent gets the message before its next request. Use wait_agent to get the new result.",
 		{

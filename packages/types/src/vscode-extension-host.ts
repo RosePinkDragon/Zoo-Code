@@ -1028,6 +1028,8 @@ export interface ClineSayTool {
 		| "skill"
 	/** The title of the subagent that gets a follow-up message. */
 	agentTitle?: string
+	/** The new subagent can edit files in its own copy of the project. */
+	agentEdits?: boolean
 	path?: string
 	// For readCommandOutput
 	readStart?: number

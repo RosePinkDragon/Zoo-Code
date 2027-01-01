@@ -5,9 +5,16 @@ import { constants } from "node:fs"
 import { z } from "zod"
 import type OpenAI from "openai"
 
-const operations = ["list_files", "read_file", "search_files"] as const
-export type Operation = (typeof operations)[number]
-export const operationSchema = z.enum(operations)
+const readOperations = ["list_files", "read_file", "search_files"] as const
+const editOperations = ["edit_file", "write_file", "delete_file"] as const
+export const readOperationSchema = z.enum(readOperations)
+export const editOperationSchema = z.enum(editOperations)
+export const operationSchema = z.enum([...readOperations, ...editOperations])
+export type ReadOperation = z.infer<typeof readOperationSchema>
+export type EditOperation = z.infer<typeof editOperationSchema>
+export type Operation = z.infer<typeof operationSchema>
+/** An error whose text the model can see. Other errors can contain private paths. */
+export class OperationError extends Error {}
 /** Bounds one search. The 7800-character output limit usually stops a search first. */
 const MAX_SCANNED_ENTRIES = 10_000
 const inputSchema = z
@@ -18,36 +25,43 @@ const inputSchema = z
 	})
 	.strict()
 
+const text = { type: "string" }
+const definitions: Record<Operation, [description: string, properties: Record<string, object>, optional?: string]> = {
+	list_files: ["List one directory.", { path: text }],
+	read_file: ["Read text from a 1-based line offset.", { path: text, offset: { type: "integer" } }, "offset"],
+	search_files: [
+		"Find literal text below a directory. Limit the path for large projects.",
+		{ path: text, query: text },
+	],
+	edit_file: [
+		"Replace one piece of text in a file. Read the file first. old_string must be exact and occur once.",
+		{ path: text, old_string: text, new_string: text },
+	],
+	write_file: [
+		"Create a file, or replace all of its content. Use edit_file to change a part of a file.",
+		{ path: text, content: text },
+	],
+	delete_file: ["Delete one file.", { path: text }],
+}
+
 export function workspaceTools(allowed: Operation[]): OpenAI.Chat.ChatCompletionFunctionTool[] {
-	return allowed.map((name) => ({
-		type: "function",
-		function: {
-			name,
-			description: {
-				list_files: "List one directory.",
-				read_file: "Read text from a 1-based line offset.",
-				search_files: "Find literal text below a directory. Limit the path for large projects.",
-			}[name],
-			parameters: {
-				type: "object",
-				properties: {
-					path: { type: "string" },
-					...(name === "search_files"
-						? { query: { type: "string" } }
-						: name === "read_file"
-							? { offset: { type: "integer" } }
-							: {}),
-				},
-				required: name === "search_files" ? ["path", "query"] : ["path"],
-				additionalProperties: false,
+	return allowed.map((name) => {
+		const [description, properties, optional] = definitions[name]
+		const required = Object.keys(properties).filter((key) => key !== optional)
+		return {
+			type: "function",
+			function: {
+				name,
+				description,
+				parameters: { type: "object", properties, required, additionalProperties: false },
 			},
-		},
-	}))
+		}
+	})
 }
 
 export async function inspectWorkspace(
 	cwd: string,
-	operation: Operation,
+	operation: ReadOperation,
 	input: unknown,
 	allowed: (file: string, root: string) => boolean,
 	signal: AbortSignal,

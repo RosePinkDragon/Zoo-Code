@@ -118,6 +118,13 @@
 			"retry": "Đang chờ thử lại",
 			"summary": "Đang tóm tắt"
 		},
+		"changes": {
+			"title": "Các tệp đã thay đổi",
+			"ownCopy": "Chỉnh sửa tệp trong bản sao riêng của dự án",
+			"added": "Đã thêm",
+			"modified": "Đã sửa",
+			"deleted": "Đã xóa"
+		},
 		"steps": {
 			"title": "Các bước",
 			"task": "Nhiệm vụ",

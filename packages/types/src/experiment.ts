@@ -49,6 +49,12 @@ export const subagentRequestLimitSchema = z.number().int().min(2).max(50)
 export const subagentTimeLimit = (requestLimit = DEFAULT_SUBAGENT_REQUEST_LIMIT) =>
 	Math.ceil((Math.max(DEFAULT_SUBAGENT_REQUEST_LIMIT, requestLimit) * 50) / 60) * 60_000
 
+export const subagentChangeSchema = z.object({
+	path: z.string().max(4096),
+	status: z.enum(["added", "modified", "deleted"]),
+})
+export const MAX_SUBAGENT_CHANGES = 200
+
 export const finishedSubagentSchema = z.object({
 	id: z.string().uuid(),
 	parent: z.string(),
@@ -64,6 +70,8 @@ export const finishedSubagentSchema = z.object({
 	phase: z.enum(["request", "reading", "retry", "summary"]).optional(),
 	stopReason: z.enum(["user", "timeout", "disabled"]).optional(),
 	error: z.string().max(500).optional(),
+	/** The files that an editing run changed in its own copy of the project. Read-only runs have no list. */
+	changes: z.array(subagentChangeSchema).max(MAX_SUBAGENT_CHANGES).optional(),
 })
 
 export type FinishedSubagent = z.infer<typeof finishedSubagentSchema>

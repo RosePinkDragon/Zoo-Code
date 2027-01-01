@@ -142,6 +142,13 @@
 			"retry": "Oczekiwanie na ponowienie",
 			"summary": "Podsumowywanie"
 		},
+		"changes": {
+			"title": "Zmienione pliki",
+			"ownCopy": "Edytuje pliki we własnej kopii projektu",
+			"added": "Dodano",
+			"modified": "Zmieniono",
+			"deleted": "Usunięto"
+		},
 		"steps": {
 			"title": "Kroki",
 			"task": "Zadanie",

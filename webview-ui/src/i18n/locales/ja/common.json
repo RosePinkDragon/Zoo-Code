@@ -118,6 +118,13 @@
 			"retry": "再試行待機中",
 			"summary": "結果を要約中"
 		},
+		"changes": {
+			"title": "変更されたファイル",
+			"ownCopy": "プロジェクトの専用コピーでファイルを編集します",
+			"added": "追加",
+			"modified": "変更",
+			"deleted": "削除"
+		},
 		"steps": {
 			"title": "ステップ",
 			"task": "タスク",

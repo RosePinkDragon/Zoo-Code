@@ -134,6 +134,13 @@
 			"retry": "En attente de nouvelle tentative",
 			"summary": "Résumé en cours"
 		},
+		"changes": {
+			"title": "Fichiers modifiés",
+			"ownCopy": "Modifie des fichiers dans sa propre copie du projet",
+			"added": "Ajouté",
+			"modified": "Modifié",
+			"deleted": "Supprimé"
+		},
 		"steps": {
 			"title": "Étapes",
 			"task": "Tâche",

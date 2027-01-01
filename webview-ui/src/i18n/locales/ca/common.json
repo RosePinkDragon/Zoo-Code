@@ -134,6 +134,13 @@
 			"retry": "Esperant per reintentar",
 			"summary": "S’està resumint"
 		},
+		"changes": {
+			"title": "Fitxers modificats",
+			"ownCopy": "Edita fitxers en una còpia pròpia del projecte",
+			"added": "Afegit",
+			"modified": "Modificat",
+			"deleted": "Suprimit"
+		},
 		"steps": {
 			"title": "Passos",
 			"task": "Tasca",

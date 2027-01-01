@@ -118,6 +118,13 @@
 			"retry": "Menunggu percobaan ulang",
 			"summary": "Meringkas"
 		},
+		"changes": {
+			"title": "File yang diubah",
+			"ownCopy": "Mengedit file di salinan proyeknya sendiri",
+			"added": "Ditambahkan",
+			"modified": "Diubah",
+			"deleted": "Dihapus"
+		},
 		"steps": {
 			"title": "Langkah",
 			"task": "Tugas",

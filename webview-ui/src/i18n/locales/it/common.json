@@ -134,6 +134,13 @@
 			"retry": "In attesa di riprovare",
 			"summary": "Riepilogo in corso"
 		},
+		"changes": {
+			"title": "File modificati",
+			"ownCopy": "Modifica i file nella propria copia del progetto",
+			"added": "Aggiunto",
+			"modified": "Modificato",
+			"deleted": "Eliminato"
+		},
 		"steps": {
 			"title": "Passaggi",
 			"task": "Attività",

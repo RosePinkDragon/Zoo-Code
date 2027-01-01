@@ -1066,8 +1066,13 @@ async function presentAssistantMessageBlock(cline: Task, policySnapshot: Request
 						try {
 							let approval: ClineMessage | undefined
 							if (block.name === "spawn_agent") {
-								const { message } = startInput.parse(block.nativeArgs)
-								const text = JSON.stringify({ tool: "spawnAgent", content: message, toolCallId })
+								const { message, edit } = startInput.parse(block.nativeArgs)
+								const text = JSON.stringify({
+									tool: "spawnAgent",
+									...(edit && { agentEdits: true }),
+									content: message,
+									toolCallId,
+								})
 								if (!(await askApproval("tool", text))) break
 								approval = findLast(
 									cline.clineMessages,

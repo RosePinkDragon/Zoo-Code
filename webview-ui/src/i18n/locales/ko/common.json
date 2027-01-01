@@ -118,6 +118,13 @@
 			"retry": "재시도 대기 중",
 			"summary": "결과 정리 중"
 		},
+		"changes": {
+			"title": "변경된 파일",
+			"ownCopy": "프로젝트의 자체 복사본에서 파일을 편집합니다",
+			"added": "추가됨",
+			"modified": "수정됨",
+			"deleted": "삭제됨"
+		},
 		"steps": {
 			"title": "단계",
 			"task": "작업",

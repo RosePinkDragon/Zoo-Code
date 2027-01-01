@@ -29,3 +29,10 @@ it("names the agent that gets a follow-up message", () => {
 	expect(screen.getByText(/: Login tests$/)).toBeInTheDocument()
 	expect(screen.getByText("Fix the tests")).toBeInTheDocument()
 })
+
+it("says before approval that an agent edits files in its own copy", () => {
+	const { rerender } = render(<SubagentCard content="Fix it" agentEdits />)
+	expect(screen.getByText(/ownCopy|own copy of the project/)).toBeInTheDocument()
+	rerender(<SubagentCard content="Fix it" />)
+	expect(screen.queryByText(/ownCopy|own copy of the project/)).toBeNull()
+})

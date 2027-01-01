@@ -126,6 +126,13 @@
 			"retry": "Waiting to retry",
 			"summary": "Summarizing"
 		},
+		"changes": {
+			"title": "Changed files",
+			"ownCopy": "Edits files in its own copy of the project",
+			"added": "Added",
+			"modified": "Modified",
+			"deleted": "Deleted"
+		},
 		"steps": {
 			"title": "Steps",
 			"task": "Task",

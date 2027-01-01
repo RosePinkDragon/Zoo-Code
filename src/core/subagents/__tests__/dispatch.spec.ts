@@ -1,3 +1,8 @@
+import { execFileSync } from "node:child_process"
+import fs from "node:fs/promises"
+import os from "node:os"
+import path from "node:path"
+import { RooProtectedController } from "../../protect/RooProtectedController"
 import { randomUUID } from "node:crypto"
 import { ZodError } from "zod"
 import { onTestFinished } from "vitest"
@@ -92,6 +97,86 @@ describe("subagent tool dispatch", () => {
 			])
 		},
 	)
+
+	describe("editing agents", () => {
+		let directory: string
+		let repo: string
+		beforeEach(async () => {
+			directory = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "zoo-edit-")))
+			repo = path.join(directory, "repo")
+			await fs.mkdir(repo)
+			await fs.writeFile(path.join(repo, "a.ts"), "const a = 1\n")
+			const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_")))
+			execFileSync("git", ["init", "-q"], { cwd: repo, env })
+		})
+		afterEach(() => fs.rm(directory, { recursive: true, force: true }))
+
+		const run = async (calls: [string, object][], mode = "code") => {
+			const { task, createMessage, policy, settings, provider } = setup()
+			settings.set("subagentRequestLimit", 20)
+			Object.assign(provider.contextProxy, { globalStorageUri: { fsPath: path.join(directory, "storage") } })
+			Object.assign(task, {
+				cwd: repo,
+				taskMode: mode,
+				rooIgnoreController: {
+					getInstructions: () => "",
+					validateAccess: (file: string) => file !== path.join(repo, "private.ts"),
+				},
+				rooProtectedController: new RooProtectedController(repo),
+			})
+			for (const [name, args] of calls)
+				createMessage.mockReturnValueOnce(
+					asyncStreamFrom([{ type: "tool_call", id: name, name, arguments: JSON.stringify(args) }]),
+				)
+			createMessage.mockReturnValueOnce(asyncStreamFrom([{ type: "text", text: "done" }]))
+			const input = { message: "Change it", edit: true }
+			const started = await dispatchSubagent(task, "spawn_agent", input, "edit", policy)
+			if (!("id" in started)) throw new Error("Missing run ID")
+			const waited = await dispatchSubagent(task, "wait_agent", { ids: [started.id] }, "wait", policy)
+			if (!("agents" in waited)) throw new Error("Missing result")
+			const messages = createMessage.mock.lastCall?.[1] ?? []
+			const results = messages.flatMap(({ content }) =>
+				Array.isArray(content)
+					? content.flatMap((block) =>
+							block.type === "tool_result" && typeof block.content === "string" ? [block.content] : [],
+						)
+					: [],
+			)
+			return { agent: waited.agents[0], results, createMessage }
+		}
+
+		it("changes files only in the copy and lists them", async () => {
+			const { agent, results, createMessage } = await run([
+				["edit_file", { path: "a.ts", old_string: "1", new_string: "2" }],
+				["write_file", { path: "lib/b.ts", content: "b\n" }],
+				["read_file", { path: "a.ts" }],
+			])
+			expect(results).toEqual(["Changed a.ts.", "Created lib/b.ts.", "const a = 2\n"])
+			expect(agent).toMatchObject({
+				state: "succeeded",
+				changes: [
+					{ path: "a.ts", status: "modified" },
+					{ path: "lib/b.ts", status: "added" },
+				],
+			})
+			expect(await fs.readFile(path.join(repo, "a.ts"), "utf8")).toBe("const a = 1\n")
+			expect(await fs.readdir(repo)).toEqual([".git", "a.ts"])
+			expect(createMessage.mock.calls[0][0]).toContain("your own copy of the project")
+		})
+
+		it("follows the ignore, protection and mode rules of the workspace", async () => {
+			const code = await run([
+				["write_file", { path: "private.ts", content: "x" }],
+				["write_file", { path: "AGENTS.md", content: "x" }],
+			])
+			expect(code.results).toEqual([expect.stringContaining(".rooignore"), expect.stringContaining("protected")])
+			expect(code.agent.changes).toEqual([])
+			const architect = await run([["write_file", { path: "b.ts", content: "x" }]], "architect")
+			expect(architect.results).toEqual([expect.stringContaining("b.ts")])
+			expect(architect.agent.changes).toEqual([])
+			await expect(run([], "ask")).rejects.toThrow("do not allow an agent to edit")
+		})
+	})
 
 	it("sends a follow-up to the same conversation", async () => {
 		const { task, createMessage, start, policy, settings } = setup()

@@ -126,6 +126,13 @@
 			"retry": "Yeniden deneme bekleniyor",
 			"summary": "Özetleniyor"
 		},
+		"changes": {
+			"title": "Değiştirilen dosyalar",
+			"ownCopy": "Dosyaları projenin kendi kopyasında düzenler",
+			"added": "Eklendi",
+			"modified": "Değiştirildi",
+			"deleted": "Silindi"
+		},
 		"steps": {
 			"title": "Adımlar",
 			"task": "Görev",

@@ -15,7 +15,9 @@ import { readFinishedSubagents } from "./history"
 type State = SubagentSnapshot["state"]
 type Owner = { readonly taskId: string; persistSubagentResult?: (approval: ClineMessage) => Promise<void> }
 export type SubagentChange = Partial<
-	Pick<SubagentSnapshot, "activity" | "output" | "tokens" | "phase" | "request"> & { step: Omit<SubagentStep, "id"> }
+	Pick<SubagentSnapshot, "activity" | "output" | "tokens" | "phase" | "request" | "changes"> & {
+		step: Omit<SubagentStep, "id">
+	}
 >
 const MAX_STEPS = 300
 const MAX_MESSAGES = 8

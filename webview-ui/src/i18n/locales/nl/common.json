@@ -126,6 +126,13 @@
 			"retry": "Wachten op nieuwe poging",
 			"summary": "Samenvatten"
 		},
+		"changes": {
+			"title": "Gewijzigde bestanden",
+			"ownCopy": "Bewerkt bestanden in een eigen kopie van het project",
+			"added": "Toegevoegd",
+			"modified": "Gewijzigd",
+			"deleted": "Verwijderd"
+		},
 		"steps": {
 			"title": "Stappen",
 			"task": "Taak",

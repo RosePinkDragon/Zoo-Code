@@ -126,6 +126,13 @@
 			"retry": "Wartet auf Wiederholung",
 			"summary": "Wird zusammengefasst"
 		},
+		"changes": {
+			"title": "Geänderte Dateien",
+			"ownCopy": "Bearbeitet Dateien in einer eigenen Kopie des Projekts",
+			"added": "Hinzugefügt",
+			"modified": "Geändert",
+			"deleted": "Gelöscht"
+		},
 		"steps": {
 			"title": "Schritte",
 			"task": "Aufgabe",
