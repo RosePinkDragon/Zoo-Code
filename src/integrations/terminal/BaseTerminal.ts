@@ -330,6 +330,8 @@ export abstract class BaseTerminal implements RooTerminal {
 	}
 
 	public static getExecaShellPath(): string | undefined {
-		return BaseTerminal.execaShellPath
+		// This fork never starts PowerShell on Windows. Without a path, commands run in cmd.
+		const isPowerShell = /(?:^|[\\/])(?:pwsh|powershell)(?:\.exe)?$/i.test(BaseTerminal.execaShellPath ?? "")
+		return process.platform === "win32" && isPowerShell ? undefined : BaseTerminal.execaShellPath
 	}
 }

@@ -161,10 +161,10 @@ describe("issue #634 — system prompt shell vs actual terminal shell divergence
 		expect(terminalSeesProfileName).toBeUndefined()
 
 		// After the fix, getShell() delegates to Terminal's inspect()-based methods,
-		// so it also sees no profile. It falls back to the Windows no-profile default
-		// (PS legacy, since existsSync returns false for PS7 in this test).
+		// so it also sees no profile. VS Code would select PowerShell here,
+		// so commands run in cmd.
 		const shellForSystemPrompt = getShell()
-		expect(shellForSystemPrompt).toBe("C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe")
+		expect(shellForSystemPrompt).toBe("C:\\Windows\\System32\\cmd.exe")
 
 		// Both paths agree: no profile resolved → no active shell identified as PowerShell.
 		expect(Terminal.isActiveShellPowerShell("win32")).toBe(false)

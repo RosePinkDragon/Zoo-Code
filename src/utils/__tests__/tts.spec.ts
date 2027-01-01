@@ -75,7 +75,7 @@ describe("Other speech platforms", () => {
 		vi.restoreAllMocks()
 	})
 
-	it.each(["darwin", "win32"])("keeps original text on %s", async (platform) => {
+	it.each(["darwin", "win32"])("keeps original text on darwin, is silent on win32: %s", async (platform) => {
 		const descriptor = Object.getOwnPropertyDescriptor(process, "platform")!
 		const say: {
 			speak(text: string, voice?: string, speed?: number, callback?: (error?: string) => void): void
@@ -88,7 +88,9 @@ describe("Other speech platforms", () => {
 			for (const text of generatedTexts) {
 				speak.mockClear()
 				await playTts(text)
-				expect(speak).toHaveBeenCalledWith(text, undefined, 1, expect.any(Function))
+				// On Windows, the speech package starts PowerShell.
+				if (platform === "win32") expect(speak).not.toHaveBeenCalled()
+				else expect(speak).toHaveBeenCalledWith(text, undefined, 1, expect.any(Function))
 			}
 		} finally {
 			Object.defineProperty(process, "platform", descriptor)

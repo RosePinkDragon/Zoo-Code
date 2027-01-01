@@ -6,23 +6,14 @@ export interface ProcessResult {
 	stderr: string
 }
 
-function quotePowerShellString(value: string): string {
-	return `'${value.replace(/'/g, "''")}'`
-}
-
-function encodePowerShellCommand(script: string): string {
-	return Buffer.from(script, "utf16le").toString("base64")
-}
-
-async function runPowerShell(script: string): Promise<ProcessResult> {
+/** Windows 10 and later include bsdtar as tar.exe, which also reads ZIP files. */
+function windowsTar(): string {
 	// Require a drive-qualified SystemRoot so executable lookup never depends on the workspace.
 	const systemRoot = process.env.SystemRoot
 	if (!systemRoot || !/^[a-z]:[\\/]/i.test(systemRoot)) {
 		throw new Error("Windows ZIP extraction requires an absolute SystemRoot")
 	}
-
-	const executable = path.win32.join(systemRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
-	return runProcess(executable, ["-NoProfile", "-NonInteractive", "-EncodedCommand", encodePowerShellCommand(script)])
+	return path.win32.join(systemRoot, "System32", "tar.exe")
 }
 
 export function runProcess(executable: string, args: string[], timeoutMs = 30_000): Promise<ProcessResult> {
@@ -69,46 +60,11 @@ export async function extractTarXzArchive(archivePath: string, destination: stri
 
 export async function extractZipArchive(archivePath: string, destination: string): Promise<void> {
 	if (process.platform === "win32") {
-		const script = [
-			"$ErrorActionPreference = 'Stop'",
-			`$archivePath = ${quotePowerShellString(archivePath)}`,
-			`$destination = ${quotePowerShellString(destination)}`,
-			"Expand-Archive -LiteralPath $archivePath -DestinationPath $destination -Force",
-		].join("; ")
-		await runPowerShell(script)
+		await runProcess(windowsTar(), ["-xf", archivePath, "-C", destination])
 		return
 	}
 
 	await runProcess("unzip", ["-o", archivePath, "-d", destination])
-}
-
-/** @internal Exported for focused implementation tests. */
-export async function extractSingleFileZipArchive(
-	archivePath: string,
-	destination: string,
-	expectedFile: string,
-	archiveName: string,
-): Promise<void> {
-	if (process.platform !== "win32") {
-		throw new Error("Single-file ZIP extraction is only supported on Windows")
-	}
-
-	const script = [
-		"$ErrorActionPreference = 'Stop'",
-		`$archivePath = ${quotePowerShellString(archivePath)}`,
-		`$outputPath = ${quotePowerShellString(path.join(destination, expectedFile))}`,
-		`$expectedFile = ${quotePowerShellString(expectedFile)}`,
-		`$archiveName = ${quotePowerShellString(archiveName)}`,
-		"Add-Type -AssemblyName System.IO.Compression.FileSystem",
-		"$archive = [System.IO.Compression.ZipFile]::OpenRead($archivePath)",
-		"try {",
-		"  $entries = @($archive.Entries | Where-Object { -not [string]::IsNullOrEmpty($_.Name) })",
-		'  if ($entries.Count -ne 1 -or $entries[0].FullName -ne $expectedFile) { throw "$archiveName archive has an unexpected layout" }',
-		"  [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entries[0], $outputPath, $false)",
-		"} finally { $archive.Dispose() }",
-	].join("; ")
-
-	await runPowerShell(script)
 }
 
 /** @internal Exported for focused implementation tests. */

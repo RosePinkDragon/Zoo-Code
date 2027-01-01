@@ -1,12 +1,10 @@
 import { EventEmitter } from "events"
-import * as path from "path"
 import { PassThrough } from "stream"
 
 import { spawn } from "child_process"
 
 import {
 	extractSingleFileTarXzArchive,
-	extractSingleFileZipArchive,
 	extractTarGzArchive,
 	extractTarXzArchive,
 	extractZipArchive,
@@ -17,13 +15,7 @@ vi.mock("child_process", () => ({ spawn: vi.fn() }))
 
 const mockSpawn = vi.mocked(spawn)
 const systemRoot = "D:\\Windows"
-const systemPowerShell = "D:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
-
-function decodePowerShellCommand(args: readonly string[]): string {
-	const encodedCommandIndex = args.indexOf("-EncodedCommand")
-	if (encodedCommandIndex === -1) throw new Error("Expected an encoded PowerShell command")
-	return Buffer.from(args[encodedCommandIndex + 1], "base64").toString("utf16le")
-}
+const systemTar = "D:\\Windows\\System32\\tar.exe"
 
 function createChild() {
 	return Object.assign(new EventEmitter(), {
@@ -108,8 +100,8 @@ describe("managed binary archive utilities", () => {
 
 		if (process.platform === "win32") {
 			expect(mockSpawn).toHaveBeenCalledWith(
-				systemPowerShell,
-				["-NoProfile", "-NonInteractive", "-EncodedCommand", expect.any(String)],
+				systemTar,
+				["-xf", "/tmp/archive.zip", "-C", "/tmp/output"],
 				expect.objectContaining({ shell: false }),
 			)
 		} else {
@@ -121,7 +113,7 @@ describe("managed binary archive utilities", () => {
 		}
 	})
 
-	it("passes Windows ZIP paths through an encoded PowerShell command", async () => {
+	it("extracts ZIP archives on Windows with the tar.exe of the system", async () => {
 		const child = createChild()
 		mockSpawn.mockReturnValue(child as unknown as ReturnType<typeof spawn>)
 		const originalPlatform = Object.getOwnPropertyDescriptor(process, "platform")
@@ -131,30 +123,24 @@ describe("managed binary archive utilities", () => {
 			child.emit("close", 0)
 			await extraction
 
-			const [executable, args] = mockSpawn.mock.calls[0]
-			expect(executable).toBe(systemPowerShell)
-			expect(args).toEqual(["-NoProfile", "-NonInteractive", "-EncodedCommand", expect.any(String)])
-			const script = decodePowerShellCommand(args)
-			expect(script).toContain("$archivePath = 'C:\\Roo''s files\\archive.zip'")
-			expect(script).toContain("$destination = 'C:\\Roo''s files\\output'")
-			expect(script).toContain("Expand-Archive -LiteralPath $archivePath")
-			expect(script).not.toContain("$args")
+			expect(mockSpawn).toHaveBeenCalledWith(
+				systemTar,
+				["-xf", "C:\\Roo's files\\archive.zip", "-C", "C:\\Roo's files\\output"],
+				expect.objectContaining({ shell: false }),
+			)
 		} finally {
 			if (originalPlatform) Object.defineProperty(process, "platform", originalPlatform)
 		}
 	})
 
 	it.each([undefined, "Windows", "C:Windows", "\\Windows"])(
-		"does not start PowerShell with SystemRoot %s",
+		"does not start tar with SystemRoot %s",
 		async (invalidRoot) => {
 			vi.stubEnv("SystemRoot", invalidRoot)
 			const originalPlatform = Object.getOwnPropertyDescriptor(process, "platform")
 			Object.defineProperty(process, "platform", { value: "win32", configurable: true })
 			try {
 				await expect(extractZipArchive("archive.zip", "output")).rejects.toThrow(/absolute SystemRoot/)
-				await expect(
-					extractSingleFileZipArchive("archive.zip", "output", "binary.exe", "Tool"),
-				).rejects.toThrow(/absolute SystemRoot/)
 				expect(mockSpawn).not.toHaveBeenCalled()
 			} finally {
 				if (originalPlatform) Object.defineProperty(process, "platform", originalPlatform)
@@ -205,27 +191,5 @@ describe("managed binary archive utilities", () => {
 		listing.emit("close", 0)
 
 		await expect(result).rejects.toThrow("Tool archive has an unexpected layout")
-	})
-
-	it("builds a single-entry-validated PowerShell ZIP extraction", async () => {
-		const child = createChild()
-		mockSpawn.mockReturnValue(child as unknown as ReturnType<typeof spawn>)
-		const originalPlatform = Object.getOwnPropertyDescriptor(process, "platform")
-		Object.defineProperty(process, "platform", { value: "win32", configurable: true })
-		try {
-			const extraction = extractSingleFileZipArchive("C:\\archive.zip", "C:\\output", "binary.exe", "Tool")
-			child.emit("close", 0)
-			await extraction
-
-			const [executable, args] = mockSpawn.mock.calls[0]
-			expect(executable).toBe(systemPowerShell)
-			const script = decodePowerShellCommand(args)
-			expect(script).toContain("$entries.Count -ne 1")
-			expect(script).toContain("$archivePath = 'C:\\archive.zip'")
-			expect(script).toContain(`$outputPath = '${path.join("C:\\output", "binary.exe")}'`)
-			expect(args).toEqual(["-NoProfile", "-NonInteractive", "-EncodedCommand", expect.any(String)])
-		} finally {
-			if (originalPlatform) Object.defineProperty(process, "platform", originalPlatform)
-		}
 	})
 })

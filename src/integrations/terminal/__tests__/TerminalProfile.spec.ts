@@ -142,15 +142,16 @@ describe("Terminal VS Code terminal profile (#277)", () => {
 			expect(Terminal.getAvailableProfileNames("linux")).toEqual(["bash", "zsh"])
 		})
 
-		it("excludes cmd.exe profiles on Windows (shell integration unsupported)", () => {
+		it("excludes cmd.exe and PowerShell profiles on Windows", () => {
 			stubProfiles({
 				windows: {
 					"Command Prompt": { path: "C:\\Windows\\System32\\cmd.exe" },
+					"Git Bash": { path: "C:\\Program Files\\Git\\bin\\bash.exe" },
 					PowerShell: { path: "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" },
 				},
 			})
 
-			expect(Terminal.getAvailableProfileNames("win32")).toEqual(["PowerShell"])
+			expect(Terminal.getAvailableProfileNames("win32")).toEqual(["Git Bash"])
 		})
 
 		describe("isCmdExe", () => {
@@ -191,8 +192,8 @@ describe("Terminal VS Code terminal profile (#277)", () => {
 			})
 
 			it("returns false when profile override resolves to a non-cmd shell", () => {
-				stubProfiles({ windows: { PowerShell: { path: "C:\\Program Files\\PowerShell\\pwsh.exe" } } })
-				Terminal.setTerminalProfile("PowerShell")
+				stubProfiles({ windows: { "Git Bash": { path: "C:\\Program Files\\Git\\bin\\bash.exe" } } })
+				Terminal.setTerminalProfile("Git Bash")
 				expect(Terminal.isActiveShellCmdExe("win32")).toBe(false)
 			})
 
@@ -219,7 +220,7 @@ describe("Terminal VS Code terminal profile (#277)", () => {
 				expect(Terminal.isActiveShellCmdExe("win32")).toBe(true)
 			})
 
-			it("returns false when no override and default profile is PowerShell", () => {
+			it("returns true when no override and default profile is PowerShell", () => {
 				Terminal.setTerminalProfile(undefined)
 				vi.spyOn(vscode.workspace, "getConfiguration").mockImplementation((section?: string) => {
 					if (section === "terminal.integrated.profiles") {
@@ -238,13 +239,13 @@ describe("Terminal VS Code terminal profile (#277)", () => {
 					}
 					return makeWorkspaceConfig({ get: (_key: string, defaultValue?: unknown) => defaultValue })
 				})
-				expect(Terminal.isActiveShellCmdExe("win32")).toBe(false)
+				expect(Terminal.isActiveShellCmdExe("win32")).toBe(true)
 			})
 
-			it("returns false when no override and no default profile configured", () => {
+			it("returns true when no override and no default profile configured", () => {
 				Terminal.setTerminalProfile(undefined)
 				stubProfiles({})
-				expect(Terminal.isActiveShellCmdExe("win32")).toBe(false)
+				expect(Terminal.isActiveShellCmdExe("win32")).toBe(true)
 			})
 
 			it("ignores a workspace default-profile override", () => {
@@ -254,7 +255,7 @@ describe("Terminal VS Code terminal profile (#277)", () => {
 						return makeWorkspaceConfig({
 							inspect: () => ({
 								defaultValue: {
-									PowerShell: { path: "C:\\Program Files\\PowerShell\\pwsh.exe" },
+									"Git Bash": { path: "C:\\Program Files\\Git\\bin\\bash.exe" },
 									"Command Prompt": { path: "C:\\Windows\\System32\\cmd.exe" },
 								},
 							}),
@@ -263,7 +264,7 @@ describe("Terminal VS Code terminal profile (#277)", () => {
 					if (section === "terminal.integrated") {
 						return makeWorkspaceConfig({
 							inspect: () => ({
-								defaultValue: "PowerShell",
+								defaultValue: "Git Bash",
 								workspaceValue: "Command Prompt",
 							}),
 						})
@@ -274,7 +275,7 @@ describe("Terminal VS Code terminal profile (#277)", () => {
 				expect(Terminal.isActiveShellCmdExe("win32")).toBe(false)
 			})
 
-			it("returns false when the configured default profile entry is missing", () => {
+			it("returns true when the configured default profile entry is missing", () => {
 				Terminal.setTerminalProfile(undefined)
 				vi.spyOn(vscode.workspace, "getConfiguration").mockImplementation((section?: string) => {
 					if (section === "terminal.integrated.profiles") {
@@ -286,8 +287,37 @@ describe("Terminal VS Code terminal profile (#277)", () => {
 					return makeWorkspaceConfig({ get: (_key: string, defaultValue?: unknown) => defaultValue })
 				})
 
-				expect(Terminal.isActiveShellCmdExe("win32")).toBe(false)
+				expect(Terminal.isActiveShellCmdExe("win32")).toBe(true)
 			})
+
+			it.each([
+				["PowerShell", { source: "PowerShell" }, true],
+				["Git Bash", { source: "Git Bash" }, false],
+				["Custom", { path: "C:\\Program Files\\PowerShell\\7\\pwsh.exe" }, true],
+			])("default profile %s (%o) uses cmd: %s", (name, profile, expected) => {
+				Terminal.setTerminalProfile(undefined)
+				vi.spyOn(Terminal, "getConfiguredDefaultProfileName").mockReturnValue(name)
+				vi.spyOn(Terminal, "getConfiguredProfiles").mockReturnValue({ [name]: profile })
+				expect(Terminal.isActiveShellCmdExe("win32")).toBe(expected)
+				expect(Terminal.isActiveShellCmdExe("linux")).toBe(false)
+			})
+		})
+
+		it.each([
+			["win32", "C:\\Program Files\\PowerShell\\7\\pwsh.exe", undefined],
+			["win32", "powershell", undefined],
+			["win32", "C:\\Program Files\\Git\\bin\\bash.exe", "C:\\Program Files\\Git\\bin\\bash.exe"],
+			["linux", "/usr/bin/pwsh", "/usr/bin/pwsh"],
+		])("getExecaShellPath on %s for %s", (platform, configured, expected) => {
+			const descriptor = Object.getOwnPropertyDescriptor(process, "platform")!
+			try {
+				Object.defineProperty(process, "platform", { value: platform })
+				Terminal.setExecaShellPath(configured)
+				expect(Terminal.getExecaShellPath()).toBe(expected)
+			} finally {
+				Object.defineProperty(process, "platform", descriptor)
+				Terminal.setExecaShellPath(undefined)
+			}
 		})
 
 		describe("isActiveShellPowerShell", () => {

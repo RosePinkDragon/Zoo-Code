@@ -120,20 +120,20 @@ describe("Shell Detection Tests", () => {
 			Object.defineProperty(process, "platform", { value: "win32" })
 		})
 
-		it("uses explicit PowerShell 7 path from VS Code config (profile path)", () => {
+		it("uses cmd for an explicit PowerShell 7 profile path", () => {
 			vi.mocked(existsSync).mockImplementation((p) => p === "C:\\Program Files\\PowerShell\\7\\pwsh.exe")
 			mockVsCodeConfig("windows", "PowerShell", {
 				PowerShell: { path: "C:\\Program Files\\PowerShell\\7\\pwsh.exe" },
 			})
-			expect(getShell()).toBe("C:\\Program Files\\PowerShell\\7\\pwsh.exe")
+			expect(getShell()).toBe("C:\\Windows\\System32\\cmd.exe")
 		})
 
-		it("should handle array path from VSCode terminal profile", () => {
+		it("uses cmd for a PowerShell array path", () => {
 			vi.mocked(existsSync).mockImplementation((p) => p === "C:\\Program Files\\PowerShell\\7\\pwsh.exe")
 			mockVsCodeConfig("windows", "PowerShell", {
 				PowerShell: { path: ["C:\\Program Files\\PowerShell\\7\\pwsh.exe", "pwsh.exe"] },
 			})
-			expect(getShell()).toBe("C:\\Program Files\\PowerShell\\7\\pwsh.exe")
+			expect(getShell()).toBe("C:\\Windows\\System32\\cmd.exe")
 		})
 
 		it("falls through to COMSPEC when profile has an empty array path", () => {
@@ -144,20 +144,20 @@ describe("Shell Detection Tests", () => {
 			expect(getShell()).toBe("C:\\Windows\\System32\\cmd.exe")
 		})
 
-		it("uses PowerShell 7 path if source is 'PowerShell' but no explicit path", () => {
+		it("uses cmd if source is 'PowerShell' without a path", () => {
 			vi.mocked(existsSync).mockImplementation((p) => p === "C:\\Program Files\\PowerShell\\7\\pwsh.exe")
 			mockVsCodeConfig("windows", "PowerShell", {
 				PowerShell: { source: "PowerShell" },
 			})
-			expect(getShell()).toBe("C:\\Program Files\\PowerShell\\7\\pwsh.exe")
+			expect(getShell()).toBe("C:\\Windows\\System32\\cmd.exe")
 		})
 
-		it("falls back to legacy PowerShell if source is 'PowerShell' but PS7 is absent", () => {
+		it("uses cmd if source is 'PowerShell' and PowerShell 7 is absent", () => {
 			vi.mocked(existsSync).mockReturnValue(false)
 			mockVsCodeConfig("windows", "PowerShell", {
 				PowerShell: { source: "PowerShell" },
 			})
-			expect(getShell()).toBe("C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe")
+			expect(getShell()).toBe("C:\\Windows\\System32\\cmd.exe")
 		})
 
 		it("uses WSL bash when profile indicates WSL source", () => {
@@ -183,17 +183,16 @@ describe("Shell Detection Tests", () => {
 			expect(getShell()).toBe("C:\\Windows\\System32\\cmd.exe")
 		})
 
-		it("defaults to PowerShell 7 when no profile is configured and pwsh.exe is installed", () => {
-			// Modern VS Code prefers PS7 on Windows when no profile is explicitly set.
+		it("uses cmd when no profile is configured, also if PowerShell 7 is installed", () => {
 			mockVsCodeConfig("windows", null, {})
 			vi.mocked(existsSync).mockReturnValue(true)
-			expect(getShell()).toBe("C:\\Program Files\\PowerShell\\7\\pwsh.exe")
+			expect(getShell()).toBe("C:\\Windows\\System32\\cmd.exe")
 		})
 
-		it("falls back to Windows PowerShell 5.1 when no profile is configured and PS7 is absent", () => {
+		it("uses cmd when no profile is configured and PowerShell 7 is absent", () => {
 			mockVsCodeConfig("windows", null, {})
 			vi.mocked(existsSync).mockReturnValue(false)
-			expect(getShell()).toBe("C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe")
+			expect(getShell()).toBe("C:\\Windows\\System32\\cmd.exe")
 		})
 
 		it("falls back to safe shell when the configured profile path is non-allowlisted", () => {
@@ -379,8 +378,8 @@ describe("Shell Detection Tests", () => {
 				}
 				return { get: () => undefined, inspect: () => undefined }
 			})
-			// No global profile → falls back to PS legacy (existsSync returns false for PS7)
-			expect(getShell()).toBe("C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe")
+			// No global profile → falls back to cmd
+			expect(getShell()).toBe("C:\\Windows\\System32\\cmd.exe")
 		})
 
 		it("Linux: ignores a workspace-scoped default profile", () => {
@@ -425,7 +424,7 @@ describe("Shell Detection Tests", () => {
 			Object.defineProperty(process, "platform", { value: "win32" })
 			mockVsCodeConfig("windows", null, {})
 			vi.mocked(existsSync).mockReturnValue(false)
-			expect(getShell()).toBe("C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe")
+			expect(getShell()).toBe("C:\\Windows\\System32\\cmd.exe")
 		})
 
 		it("macOS: returns fallback when no profile is configured", () => {
@@ -445,13 +444,13 @@ describe("Shell Detection Tests", () => {
 	// Shell Validation Tests
 	// --------------------------------------------------------------------------
 	describe("Shell Validation", () => {
-		it("should allow common Windows shells", () => {
+		it("should never report PowerShell", () => {
 			Object.defineProperty(process, "platform", { value: "win32" })
 			vi.mocked(existsSync).mockImplementation((p) => p === "C:\\Program Files\\PowerShell\\7\\pwsh.exe")
 			mockVsCodeConfig("windows", "PowerShell", {
 				PowerShell: { path: "C:\\Program Files\\PowerShell\\7\\pwsh.exe" },
 			})
-			expect(getShell()).toBe("C:\\Program Files\\PowerShell\\7\\pwsh.exe")
+			expect(getShell()).toBe("C:\\Windows\\System32\\cmd.exe")
 		})
 
 		it("should allow common Unix shells", () => {
@@ -465,11 +464,11 @@ describe("Shell Detection Tests", () => {
 
 		it("should handle case-insensitive matching on Windows", () => {
 			Object.defineProperty(process, "platform", { value: "win32" })
-			vi.mocked(existsSync).mockImplementation((p) => p === "c:\\windows\\system32\\cmd.exe")
-			mockVsCodeConfig("windows", "PowerShell", {
-				PowerShell: { path: "c:\\windows\\system32\\cmd.exe" },
+			vi.mocked(existsSync).mockImplementation((p) => p === "c:\\program files\\git\\bin\\bash.exe")
+			mockVsCodeConfig("windows", "Git Bash", {
+				"Git Bash": { path: "c:\\program files\\git\\bin\\bash.exe" },
 			})
-			expect(getShell()).toBe("c:\\windows\\system32\\cmd.exe")
+			expect(getShell()).toBe("c:\\program files\\git\\bin\\bash.exe")
 		})
 
 		it("should reject unknown shells and use fallback", () => {
@@ -483,11 +482,11 @@ describe("Shell Detection Tests", () => {
 
 		it("should resolve array shell paths and use first path", () => {
 			Object.defineProperty(process, "platform", { value: "win32" })
-			vi.mocked(existsSync).mockImplementation((p) => p === "C:\\Program Files\\PowerShell\\7\\pwsh.exe")
-			mockVsCodeConfig("windows", "PowerShell", {
-				PowerShell: { path: ["C:\\Program Files\\PowerShell\\7\\pwsh.exe", "pwsh"] },
+			vi.mocked(existsSync).mockImplementation((p) => p === "C:\\Program Files\\Git\\bin\\bash.exe")
+			mockVsCodeConfig("windows", "Git Bash", {
+				"Git Bash": { path: ["C:\\Program Files\\Git\\bin\\bash.exe", "bash"] },
 			})
-			expect(getShell()).toBe("C:\\Program Files\\PowerShell\\7\\pwsh.exe")
+			expect(getShell()).toBe("C:\\Program Files\\Git\\bin\\bash.exe")
 		})
 
 		it("should reject non-allowed shell paths and fall back to safe defaults", () => {
@@ -562,13 +561,13 @@ describe("Shell Detection Tests", () => {
 
 		it("falls through to VS Code default when Zoo profile has no resolvable shell", () => {
 			Object.defineProperty(process, "platform", { value: "win32" })
-			vi.mocked(existsSync).mockImplementation((p) => String(p) === "C:\\Program Files\\PowerShell\\7\\pwsh.exe")
-			mockVsCodeConfig("windows", "PowerShell", {
-				PowerShell: { path: "C:\\Program Files\\PowerShell\\7\\pwsh.exe" },
+			vi.mocked(existsSync).mockImplementation((p) => String(p) === "C:\\Program Files\\Git\\bin\\bash.exe")
+			mockVsCodeConfig("windows", "Git Bash", {
+				"Git Bash": { path: "C:\\Program Files\\Git\\bin\\bash.exe" },
 			})
 			Terminal.setTerminalProfile("Unresolvable")
 			vi.spyOn(Terminal, "getProfileShell").mockReturnValue(undefined)
-			expect(getShell()).toBe("C:\\Program Files\\PowerShell\\7\\pwsh.exe")
+			expect(getShell()).toBe("C:\\Program Files\\Git\\bin\\bash.exe")
 		})
 	})
 
@@ -712,7 +711,7 @@ describe("Shell Detection Tests", () => {
 			expect(getShell()).toBe("/bin/sh")
 		})
 
-		it("win32: inline off still reports the VS Code PowerShell profile", () => {
+		it("win32: inline off reports cmd for a PowerShell profile", () => {
 			Object.defineProperty(process, "platform", { value: "win32" })
 			vi.mocked(existsSync).mockImplementation(
 				(p) => String(p) === "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
@@ -721,7 +720,7 @@ describe("Shell Detection Tests", () => {
 				PowerShell: { path: "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe" },
 			})
 			BaseTerminal.setShellIntegrationDisabled(false)
-			expect(getShell()).toBe("C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe")
+			expect(getShell()).toBe("C:\\Windows\\System32\\cmd.exe")
 		})
 	})
 
@@ -798,6 +797,7 @@ describe("getKnownShell", () => {
 	})
 
 	it("does not report the replacement for a shell that is not allowed", () => {
+		vi.mocked(existsSync).mockReturnValue(true)
 		configure({ path: "D:\\Tools\\Git\\bin\\bash.exe" })
 		expect(getKnownShell()).toBeUndefined()
 	})

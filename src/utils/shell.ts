@@ -1,4 +1,3 @@
-import { existsSync } from "fs"
 import { userInfo } from "os"
 import * as path from "path"
 
@@ -7,11 +6,7 @@ import { Terminal } from "../integrations/terminal/Terminal"
 
 // Security: Allowlist of approved shell executables to prevent arbitrary command execution
 const SHELL_ALLOWLIST = new Set<string>([
-	// Windows PowerShell variants
-	"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
-	"C:\\Program Files\\PowerShell\\7\\pwsh.exe",
-	"C:\\Program Files\\PowerShell\\6\\pwsh.exe",
-	"C:\\Program Files\\PowerShell\\5\\pwsh.exe",
+	// PowerShell is not in this list on purpose. This fork never starts it.
 
 	// Windows Command Prompt
 	"C:\\Windows\\System32\\cmd.exe",
@@ -98,8 +93,6 @@ const SHELL_ALLOWLIST = new Set<string>([
 
 const SHELL_PATHS = {
 	// Windows paths
-	POWERSHELL_7: "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
-	POWERSHELL_LEGACY: "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
 	CMD: "C:\\Windows\\System32\\cmd.exe",
 	WSL_BASH: "/bin/bash",
 	// Unix paths
@@ -119,10 +112,6 @@ const SHELL_PATHS = {
 // 1) VS Code Terminal Configuration Helper
 // -----------------------------------------------------
 
-function preferredWindowsPowerShell(): string {
-	return existsSync(SHELL_PATHS.POWERSHELL_7) ? SHELL_PATHS.POWERSHELL_7 : SHELL_PATHS.POWERSHELL_LEGACY
-}
-
 /**
  * Resolves the shell that VS Code's integrated terminal will use, matching the
  * priority order from Terminal constructor: Zoo profile override first, then
@@ -130,9 +119,12 @@ function preferredWindowsPowerShell(): string {
  * excluded per APPLICATION scope restriction).
  *
  * Returns null when no profile is configured or the profile has no resolvable path.
+ * On Windows, PowerShell is replaced by cmd, as in getTerminalProviderForExecution().
  */
 function getShellFromVSCode(): string | null {
 	try {
+		if (Terminal.isActiveShellCmdExe()) return SHELL_PATHS.CMD
+
 		// Zoo profile override takes precedence — this is the same path
 		// Terminal constructor uses to set shellPath on createTerminal().
 		const profileShell = Terminal.getProfileShell()
@@ -143,12 +135,6 @@ function getShellFromVSCode(): string | null {
 		const profileName = Terminal.getConfiguredDefaultProfileName()
 
 		if (!profileName) {
-			// No profile configured at user/default scope. On Windows, VS Code
-			// auto-detects and prefers PowerShell 7 when installed. Mirror that so
-			// the system prompt matches what VS Code will actually open. (issue #82)
-			if (process.platform === "win32") {
-				return preferredWindowsPowerShell()
-			}
 			return null
 		}
 
@@ -162,12 +148,6 @@ function getShellFromVSCode(): string | null {
 		const resolved = Terminal.resolveProfilePath(profile.path)
 		if (resolved) {
 			return resolved
-		}
-
-		// source-only PowerShell profiles (e.g. { source: "PowerShell" }) have no
-		// path but we can still identify the shell type from the source field.
-		if (typeof profile.source === "string" && profile.source.toLowerCase().includes("powershell")) {
-			return preferredWindowsPowerShell()
 		}
 
 		// source-only WSL profiles

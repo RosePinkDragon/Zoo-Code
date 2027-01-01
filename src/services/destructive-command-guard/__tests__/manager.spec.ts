@@ -179,12 +179,10 @@ describe("Destructive Command Guard manager", () => {
 		await extraction
 
 		const expectedExecutable =
-			process.platform === "win32"
-				? path.win32.join(process.env.SystemRoot!, "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
-				: "unzip"
+			process.platform === "win32" ? path.win32.join(process.env.SystemRoot!, "System32", "tar.exe") : "unzip"
 		const expectedArgs =
 			process.platform === "win32"
-				? ["-NoProfile", "-NonInteractive", "-EncodedCommand", expect.any(String)]
+				? ["-xf", "C:\\dcg.zip", "-C", "C:\\staging"]
 				: ["-o", "C:\\dcg.zip", "-d", "C:\\staging"]
 
 		expect(mockSpawn).toHaveBeenCalledWith(expectedExecutable, expectedArgs, {
@@ -364,11 +362,7 @@ describe("Destructive Command Guard manager", () => {
 					kill: vi.fn(),
 				})
 				setImmediate(async () => {
-					const encodedCommandIndex = args.indexOf("-EncodedCommand")
-					const script = Buffer.from(args[encodedCommandIndex + 1], "base64").toString("utf16le")
-					const destinationMatch = script.match(/\$destination = '((?:[^']|'')*)'/)
-					if (!destinationMatch) throw new Error("Expected a PowerShell destination")
-					const stagingDir = destinationMatch[1].replace(/''/g, "'")
+					const stagingDir = args[args.indexOf("-C") + 1]
 					await writeFile(path.join(stagingDir, info.binary), "ZIP executable")
 					child.emit("close", 0)
 				})

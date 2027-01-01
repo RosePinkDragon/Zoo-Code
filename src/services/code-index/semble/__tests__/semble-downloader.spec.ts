@@ -538,7 +538,7 @@ describe("semble-downloader", () => {
 	})
 
 	describe("downloadSemble - zip extraction on Windows", () => {
-		it("should use PowerShell Expand-Archive on Windows", async () => {
+		it("should use the tar.exe of the system on Windows", async () => {
 			const originalPlatform = Object.getOwnPropertyDescriptor(process, "platform")
 			const originalArch = Object.getOwnPropertyDescriptor(process, "arch")
 
@@ -557,10 +557,10 @@ describe("semble-downloader", () => {
 				const result = await downloadSemble("/storage")
 
 				expect(result).toBe(path.join("/storage", "semble", "semble.exe"))
-				// Should call PowerShell for zip extraction
+				// tar.exe also reads ZIP files
 				expect(spawn).toHaveBeenCalledWith(
-					"D:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
-					["-NoProfile", "-NonInteractive", "-EncodedCommand", expect.any(String)],
+					"D:\\Windows\\System32\\tar.exe",
+					["-xf", expect.stringMatching(/\.zip$/), "-C", expect.any(String)],
 					expect.any(Object),
 				)
 				// Should NOT call chmod on windows

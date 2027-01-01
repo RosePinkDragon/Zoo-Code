@@ -405,37 +405,42 @@ export class Terminal extends BaseTerminal {
 	}
 
 	/**
-	 * Returns true when the active shell (profile override or VS Code default) is
-	 * cmd.exe. Used to skip the shell integration timeout entirely for cmd.exe.
+	 * Returns true when commands must run in cmd.exe and not in the integrated terminal.
+	 * That is so for cmd.exe itself, which has no shell integration, and for PowerShell,
+	 * which this fork never starts. Without a usable default profile, VS Code selects
+	 * PowerShell, so that case also counts.
 	 */
 	public static isActiveShellCmdExe(platform: NodeJS.Platform = process.platform): boolean {
 		if (platform !== "win32") {
 			return false
 		}
 
+		const usesCmd = (shellPath: string) => Terminal.isCmdExe(shellPath) || Terminal.isPowerShell(shellPath)
+
 		// Check explicit profile override first.
 		const profileShell = Terminal.getProfileShell(platform)
 
 		if (profileShell?.shellPath) {
-			return Terminal.isCmdExe(profileShell.shellPath)
+			return usesCmd(profileShell.shellPath)
 		}
 
 		// Fall back to VS Code's configured default profile for Windows.
 		const defaultProfileName = Terminal.getConfiguredDefaultProfileName(platform)
+		const profile = defaultProfileName && Terminal.getConfiguredProfiles(platform)[defaultProfileName]
 
-		if (!defaultProfileName) {
-			return false
+		if (!profile || typeof profile !== "object") {
+			return true
 		}
 
-		const profiles = Terminal.getConfiguredProfiles(platform)
-		const profile = profiles[defaultProfileName] as { path?: unknown } | null | undefined
+		const { path: profilePath, source } = profile as { path?: unknown; source?: unknown }
+		const resolved = Terminal.resolveProfilePath(profilePath, platform)
 
-		if (!profile) {
-			return false
+		if (resolved) {
+			return usesCmd(resolved)
 		}
 
-		const resolved = Terminal.resolveProfilePath(profile.path, platform)
-		return resolved ? Terminal.isCmdExe(resolved) : false
+		// VS Code finds the program of a source-only profile, for example "Git Bash", by itself.
+		return typeof source !== "string" || source.toLowerCase().includes("powershell")
 	}
 
 	public static isActiveShellPowerShell(platform: NodeJS.Platform = process.platform): boolean {
@@ -508,7 +513,11 @@ export class Terminal extends BaseTerminal {
 			const { path: profilePath } = entry as { path?: unknown }
 			const resolved = Terminal.resolveProfilePath(profilePath, platform)
 
-			if (resolved && !Terminal.isCmdExe(resolved)) {
+			if (
+				resolved &&
+				!Terminal.isCmdExe(resolved) &&
+				!(platform === "win32" && Terminal.isPowerShell(resolved))
+			) {
 				names.push(name)
 			}
 		}

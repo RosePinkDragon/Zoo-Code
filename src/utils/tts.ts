@@ -25,7 +25,8 @@ let sayInstance: Say | undefined = undefined
 let queue: QueueItem[] = []
 
 export const playTts = async (message: string, options: PlayTtsOptions = {}) => {
-	if (!isTtsEnabled) {
+	// On Windows, the speech package starts PowerShell, which this fork never does.
+	if (!isTtsEnabled || process.platform === "win32") {
 		return
 	}
 
