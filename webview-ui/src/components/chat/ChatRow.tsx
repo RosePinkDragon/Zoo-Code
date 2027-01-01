@@ -1023,6 +1023,32 @@ export const ChatRowContent = ({
 					</>
 				)
 			}
+			case "createDocument":
+				return (
+					<>
+						<div style={headerStyle}>
+							{toolIcon(tool.isProtected ? "lock" : "file")}
+							<span style={{ fontWeight: "bold" }}>{t("chat:createDocument.wants")}</span>
+						</div>
+						<div className="flex flex-col gap-1 pl-6">
+							{message.type === "ask" &&
+								(tool.isProtected || tool.isOutsideWorkspace || tool.replacesFile) && (
+									<div className="text-vscode-editorWarning-foreground">
+										{tool.isProtected && <div>{t("chat:createDocument.protected")}</div>}
+										{tool.isOutsideWorkspace && <div>{t("chat:createDocument.outside")}</div>}
+										{tool.replacesFile && <div>{t("chat:createDocument.replaces")}</div>}
+									</div>
+								)}
+							<CodeAccordion
+								path={tool.path}
+								code={tool.content ?? ""}
+								language="markdown"
+								isExpanded={isExpanded}
+								onToggleExpand={handleToggleExpand}
+							/>
+						</div>
+					</>
+				)
 			case "generateImage":
 				return (
 					<>

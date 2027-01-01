@@ -189,6 +189,12 @@
 	"instructions": {
 		"wantsToFetch": "Zoo 想要获取详细指示以协助当前任务"
 	},
+	"createDocument": {
+		"wants": "Zoo 想创建文档:",
+		"protected": "此文件受保护。",
+		"outside": "此文件位于工作区之外。",
+		"replaces": "这将替换现有文件。"
+	},
 	"fileOperations": {
 		"wantsToRead": "需要读取文件",
 		"wantsToReadOutsideWorkspace": "请求访问外部文件",

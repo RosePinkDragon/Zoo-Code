@@ -1024,9 +1024,12 @@ export interface ClineSayTool {
 		| "finishTask"
 		| "generateImage"
 		| "imageGenerated"
+		| "createDocument"
 		| "runSlashCommand"
 		| "updateTodoList"
 		| "skill"
+	/** The new document replaces a file. */
+	replacesFile?: boolean
 	/** The title of the subagent that gets a follow-up message. */
 	agentTitle?: string
 	/** The new subagent can edit files in its own copy of the project. */

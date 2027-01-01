@@ -586,6 +586,12 @@ export class NativeToolCallParser {
 				}
 				break
 
+			case "create_document":
+				if (partialArgs.path !== undefined || partialArgs.content !== undefined) {
+					nativeArgs = { path: partialArgs.path, content: partialArgs.content }
+				}
+				break
+
 			case "generate_image":
 				if (partialArgs.prompt !== undefined || partialArgs.path !== undefined) {
 					nativeArgs = {
@@ -931,6 +937,12 @@ export class NativeToolCallParser {
 							query: args.query,
 							path: args.path,
 						} as NativeArgsFor<TName>
+					}
+					break
+
+				case "create_document":
+					if (args.path !== undefined && args.content !== undefined) {
+						nativeArgs = { path: args.path, content: args.content } as NativeArgsFor<TName>
 					}
 					break
 

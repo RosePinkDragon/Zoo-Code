@@ -191,6 +191,12 @@
 		},
 		"current": "Corrente"
 	},
+	"createDocument": {
+		"wants": "Zoo vuole creare un documento:",
+		"protected": "Questo file è protetto.",
+		"outside": "Questo file è fuori dall'area di lavoro.",
+		"replaces": "Sostituisce il file esistente."
+	},
 	"fileOperations": {
 		"wantsToRead": "Zoo vuole leggere questo file",
 		"wantsToReadOutsideWorkspace": "Zoo vuole leggere questo file al di fuori dell'area di lavoro",

@@ -392,6 +392,7 @@ const ChatViewComponent: React.ForwardRefRenderFunction<ChatViewRef, ChatViewPro
 										setSecondaryButtonKey("chat:reject.title")
 									}
 									break
+								case "createDocument":
 								case "generateImage":
 									setPrimaryButtonKey("chat:save.title")
 									setSecondaryButtonKey("chat:reject.title")

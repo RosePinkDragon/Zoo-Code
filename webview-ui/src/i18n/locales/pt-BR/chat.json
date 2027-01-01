@@ -191,6 +191,12 @@
 	"instructions": {
 		"wantsToFetch": "Zoo quer buscar instruções detalhadas para ajudar com a tarefa atual"
 	},
+	"createDocument": {
+		"wants": "Zoo quer criar um documento:",
+		"protected": "Este arquivo está protegido.",
+		"outside": "Este arquivo está fora do espaço de trabalho.",
+		"replaces": "Isso substitui o arquivo existente."
+	},
 	"fileOperations": {
 		"wantsToRead": "Zoo quer ler este arquivo",
 		"wantsToReadOutsideWorkspace": "Zoo quer ler este arquivo fora do espaço de trabalho",

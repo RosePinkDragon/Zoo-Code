@@ -233,6 +233,12 @@
 	"instructions": {
 		"wantsToFetch": "Zoo 想要取得詳細指示以協助目前工作"
 	},
+	"createDocument": {
+		"wants": "Zoo 想建立文件:",
+		"protected": "此檔案受保護。",
+		"outside": "此檔案位於工作區之外。",
+		"replaces": "這會取代現有檔案。"
+	},
 	"fileOperations": {
 		"wantsToRead": "Zoo 想要讀取此檔案",
 		"wantsToReadMultiple": "Zoo 想要讀取多個檔案",

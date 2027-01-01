@@ -190,6 +190,12 @@
 	"instructions": {
 		"wantsToFetch": "Zoo को वर्तमान कार्य में सहायता के लिए विस्तृत निर्देश प्राप्त करना है"
 	},
+	"createDocument": {
+		"wants": "Zoo एक दस्तावेज़ बनाना चाहता है:",
+		"protected": "यह फ़ाइल सुरक्षित है।",
+		"outside": "यह फ़ाइल कार्यक्षेत्र के बाहर है।",
+		"replaces": "यह मौजूदा फ़ाइल को बदल देगा।"
+	},
 	"fileOperations": {
 		"wantsToRead": "Zoo इस फ़ाइल को पढ़ना चाहता है",
 		"wantsToReadOutsideWorkspace": "Zoo कार्यक्षेत्र के बाहर इस फ़ाइल को पढ़ना चाहता है",

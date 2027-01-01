@@ -189,6 +189,12 @@
 	"instructions": {
 		"wantsToFetch": "Zoo muốn lấy hướng dẫn chi tiết để hỗ trợ nhiệm vụ hiện tại"
 	},
+	"createDocument": {
+		"wants": "Zoo muốn tạo một tài liệu:",
+		"protected": "Tệp này được bảo vệ.",
+		"outside": "Tệp này nằm ngoài không gian làm việc.",
+		"replaces": "Thao tác này thay thế tệp hiện có."
+	},
 	"fileOperations": {
 		"wantsToRead": "Zoo muốn đọc tệp này",
 		"wantsToReadOutsideWorkspace": "Zoo muốn đọc tệp này bên ngoài không gian làm việc",

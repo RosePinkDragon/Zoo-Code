@@ -185,6 +185,12 @@
 	"instructions": {
 		"wantsToFetch": "Zoo wil gedetailleerde instructies ophalen om te helpen met de huidige taak"
 	},
+	"createDocument": {
+		"wants": "Zoo wil een document maken:",
+		"protected": "Dit bestand is beveiligd.",
+		"outside": "Dit bestand staat buiten de werkruimte.",
+		"replaces": "Dit vervangt het bestaande bestand."
+	},
 	"fileOperations": {
 		"wantsToRead": "Zoo wil dit bestand lezen",
 		"wantsToReadOutsideWorkspace": "Zoo wil dit bestand buiten de werkruimte lezen",

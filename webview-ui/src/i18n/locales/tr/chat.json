@@ -190,6 +190,12 @@
 	"instructions": {
 		"wantsToFetch": "Zoo mevcut göreve yardımcı olmak için ayrıntılı talimatlar almak istiyor"
 	},
+	"createDocument": {
+		"wants": "Zoo bir belge oluşturmak istiyor:",
+		"protected": "Bu dosya korumalı.",
+		"outside": "Bu dosya çalışma alanının dışında.",
+		"replaces": "Mevcut dosyanın yerini alır."
+	},
 	"fileOperations": {
 		"wantsToRead": "Zoo bu dosyayı okumak istiyor",
 		"wantsToReadOutsideWorkspace": "Zoo çalışma alanı dışındaki bu dosyayı okumak istiyor",

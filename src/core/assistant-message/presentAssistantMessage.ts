@@ -39,6 +39,7 @@ import { updateTodoListTool } from "../tools/UpdateTodoListTool"
 import { runSlashCommandTool } from "../tools/RunSlashCommandTool"
 import { skillTool } from "../tools/SkillTool"
 import { mcpLoadTool } from "../tools/McpLoadTool"
+import { createDocumentTool } from "../tools/CreateDocumentTool"
 import { generateImageTool } from "../tools/GenerateImageTool"
 import { applyDiffTool as applyDiffToolClass } from "../tools/ApplyDiffTool"
 import { isValidToolName, validateToolUse } from "../tools/validateToolUse"
@@ -552,6 +553,7 @@ async function presentAssistantMessageBlock(cline: Task, policySnapshot: Request
 						return `[${block.name} for '${block.params.command}'${block.params.args ? ` with args: ${block.params.args}` : ""}]`
 					case "skill":
 						return `[${block.name} for '${block.params.skill}'${block.params.args ? ` with args: ${block.params.args}` : ""}]`
+					case "create_document":
 					case "generate_image":
 						return `[${block.name} for '${block.params.path}']`
 					default:
@@ -1188,6 +1190,15 @@ async function presentAssistantMessageBlock(cline: Task, policySnapshot: Request
 					break
 				case "skill":
 					await skillTool.handle(cline, block as ToolUse<"skill">, {
+						askApproval,
+						handleError,
+						pushToolResult,
+						toolCallId,
+					})
+					break
+				case "create_document":
+					await checkpointSaveAndMark(cline)
+					await createDocumentTool.handle(cline, block as ToolUse<"create_document">, {
 						askApproval,
 						handleError,
 						pushToolResult,

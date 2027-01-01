@@ -232,6 +232,12 @@
 		"wantsToLoad": "Zoo wants to load a skill",
 		"didLoad": "Zoo loaded a skill"
 	},
+	"createDocument": {
+		"wants": "Zoo wants to create a document:",
+		"protected": "This file is protected.",
+		"outside": "This file is outside the workspace.",
+		"replaces": "This replaces the existing file."
+	},
 	"fileOperations": {
 		"wantsToRead": "Zoo wants to read this file",
 		"wantsToReadMultiple": "Zoo wants to read multiple files",

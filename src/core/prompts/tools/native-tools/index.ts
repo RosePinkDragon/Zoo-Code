@@ -7,6 +7,7 @@ import attemptCompletion from "./attempt_completion"
 import codebaseSearch from "./codebase_search"
 import editTool from "./edit"
 import executeCommand from "./execute_command"
+import createDocument from "./create_document"
 import generateImage from "./generate_image"
 import listFiles from "./list_files"
 import mcpLoadTool from "./mcp_load"
@@ -57,6 +58,7 @@ export function getNativeTools(options: NativeToolsOptions = {}): OpenAI.Chat.Ch
 		attemptCompletion,
 		codebaseSearch,
 		executeCommand,
+		createDocument,
 		generateImage,
 		listFiles,
 		newTask,
