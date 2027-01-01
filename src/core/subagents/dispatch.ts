@@ -23,6 +23,7 @@ import type { subagentTools } from "../../shared/tools"
 import { isPathOutsideWorkspace } from "../../utils/pathUtils"
 import { addCustomInstructions } from "../prompts/sections/custom-instructions"
 import { buildToolRequirements, type RequestPolicySnapshot } from "../prompts/tools/effective-tool-policy"
+import { isMemoryEnabled, memoriesForTask, memorySection } from "../memory/prompt"
 import type { Task } from "../task/Task"
 import { isToolAllowedForMode } from "../tools/validateToolUse"
 import { subagents, UnfinishedError, type SubagentWorker } from "./manager"
@@ -328,6 +329,7 @@ export async function dispatchSubagent(
 				.parse(context.getGlobalState("subagentRequestLimit"))
 			const conversation: Conversation = { messages: [], tokens: 0 }
 			let rules: string | undefined
+			let notes: string | undefined
 			const worker: SubagentWorker = async (signal, report, id, takeMessages) => {
 				const state = await detachOnAbort(provider.getState({ includeTaskHistory: false }), signal)
 				signal.throwIfAborted()
@@ -355,6 +357,11 @@ export async function dispatchSubagent(
 					),
 					signal,
 				)
+				signal.throwIfAborted()
+				// An agent can use the memories, but only the main model saves them.
+				notes ??= isMemoryEnabled(policy.experiments)
+					? memorySection(await memoriesForTask(task, task.globalStoragePath), false)
+					: ""
 				signal.throwIfAborted()
 				const followUp = conversation.messages.length > 0
 				let folder = task.cwd
@@ -405,7 +412,7 @@ export async function dispatchSubagent(
 								apiConversationHistory: [],
 							}),
 						cumulativeOutput: anthropic,
-						rules: [limit, rules].filter(Boolean).join("\n"),
+						rules: [limit, rules, notes].filter(Boolean).join("\n"),
 						allowed,
 						canRetry: () => context.getGlobalState("autoApprovalEnabled") === true,
 						retryDelayMs: Math.max(state.requestDelaySeconds ?? 5, config.rateLimitSeconds ?? 0, 1) * 1000,
@@ -524,12 +531,12 @@ export async function dispatchSubagent(
 				cleanUp,
 				selected?.slug,
 			)
-			const notes = [
+			const messages = [
 				note,
 				limit &&
 					`${limit} If the task needs other files, stop it and start an agent with a mode that can edit them, for example code.`,
 			].filter(Boolean)
-			return { ...subagents.status(task, [id])[0], ...(notes.length && { note: notes.join(" ") }) }
+			return { ...subagents.status(task, [id])[0], ...(messages.length && { note: messages.join(" ") }) }
 		}
 	}
 }

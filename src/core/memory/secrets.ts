@@ -27,7 +27,7 @@ const NOT_A_VALUE = [
 	// Code, for example jwtService.createToken(user) or Map<String, String>
 	/^[A-Za-z]\w*(?:\.\w+)*[(<[]/,
 	// A file or a web page
-	/^https?:|^(?:[\w.-]*\/)+[\w.-]+\.\w{1,5}[.,;)]*$/i,
+	/^https?:|^(?:~|[A-Za-z]:)?(?:[\w.-]*[\\/])+[\w.-]+\.\w{1,10}[.,;)]*$/i,
 	// A count, for example 120/120
 	/^\d+\/\d+[.,;)]*$/,
 	// Words with hyphens, for example base64-encoded

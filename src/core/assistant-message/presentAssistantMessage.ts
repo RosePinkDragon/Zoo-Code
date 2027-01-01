@@ -40,6 +40,7 @@ import { runSlashCommandTool } from "../tools/RunSlashCommandTool"
 import { skillTool } from "../tools/SkillTool"
 import { mcpLoadTool } from "../tools/McpLoadTool"
 import { createDocumentTool } from "../tools/CreateDocumentTool"
+import { updateMemoryTool } from "../tools/UpdateMemoryTool"
 import { generateImageTool } from "../tools/GenerateImageTool"
 import { applyDiffTool as applyDiffToolClass } from "../tools/ApplyDiffTool"
 import { isValidToolName, validateToolUse } from "../tools/validateToolUse"
@@ -1195,6 +1196,14 @@ async function presentAssistantMessageBlock(cline: Task, policySnapshot: Request
 					break
 				case "skill":
 					await skillTool.handle(cline, block as ToolUse<"skill">, {
+						askApproval,
+						handleError,
+						pushToolResult,
+						toolCallId,
+					})
+					break
+				case "update_memory":
+					await updateMemoryTool.handle(cline, block as ToolUse<"update_memory">, {
 						askApproval,
 						handleError,
 						pushToolResult,

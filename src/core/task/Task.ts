@@ -104,6 +104,7 @@ import { getTaskDirectoryPath } from "../../utils/storage"
 
 // prompts
 import { formatResponse } from "../prompts/responses"
+import { isMemoryEnabled, memoriesForTask } from "../memory/prompt"
 import { SYSTEM_PROMPT } from "../prompts/system"
 import type { InstructionFailureCollector } from "../prompts/sections/custom-instructions"
 import { partitionDisabledToolsForProtocol } from "../prompts/tools/effective-tool-policy"
@@ -436,7 +437,7 @@ export class Task extends EventEmitter<TaskEvents> implements TaskLike {
 	private taskApiConfigReady: Promise<void>
 
 	providerRef: WeakRef<ClineProvider>
-	private readonly globalStoragePath: string
+	readonly globalStoragePath: string
 	// Monotonic cancellation counter. `requestAbort()` and `requestDispose()` advance
 	// this fence, and the guarded-write path compares the value it captured when the
 	// write was queued with the value at publish time, so a queued write cannot publish
@@ -5747,6 +5748,9 @@ export class Task extends EventEmitter<TaskEvents> implements TaskLike {
 						.getConfiguration(Package.name)
 						.get<boolean>("newTaskRequireTodos", false),
 					isStealthModel: modelInfo?.isStealthModel,
+					memories: isMemoryEnabled(experiments)
+						? await memoriesForTask(this, this.globalStoragePath)
+						: undefined,
 				},
 				undefined, // todoList
 				this.api.getModel().id,

@@ -13,6 +13,7 @@ export const experimentIds = [
 	"parallelToolExecution",
 	"dynamicThinkingEffort",
 	"subagents",
+	"memory",
 ] as const
 
 export const experimentIdsSchema = z.enum(experimentIds)
@@ -30,6 +31,7 @@ export const experimentsSchema = z.object({
 	parallelToolExecution: z.boolean().optional(),
 	dynamicThinkingEffort: z.boolean().optional(),
 	subagents: z.boolean().optional(),
+	memory: z.boolean().optional(),
 })
 
 export type Experiments = z.infer<typeof experimentsSchema>

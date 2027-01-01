@@ -1,5 +1,6 @@
 import type { ModeConfig, ToolGroup, ModelInfo, GroupEntry } from "@roo-code/types"
 import { getModeBySlug, defaultModeSlug, getGroupName, getToolsForMode } from "../../../shared/modes"
+import { isMemoryEnabled } from "../../memory/prompt"
 import { subagentTools, TOOL_ALIASES, TOOL_GROUPS } from "../../../shared/tools"
 import type { CodeIndexManager } from "../../../services/code-index/manager"
 import { isToolAllowedForMode } from "../../../core/tools/validateToolUse"
@@ -328,6 +329,11 @@ export function resolveEffectiveToolPolicy(input: EffectiveToolPolicyInput): Eff
 	// 8. Drop run_slash_command unless the run-slash-command experiment is enabled.
 	if (experiments?.runSlashCommand !== true) {
 		allowedToolNames.delete("run_slash_command")
+	}
+
+	// The update_memory tool needs the memory setting.
+	if (!isMemoryEnabled(experiments)) {
+		allowedToolNames.delete("update_memory")
 	}
 
 	// 9. Drop effective disabledTools entries (alias-resolved).

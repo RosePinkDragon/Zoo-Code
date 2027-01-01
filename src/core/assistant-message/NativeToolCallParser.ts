@@ -1092,6 +1092,7 @@ export class NativeToolCallParser {
 					}
 					break
 
+				case "update_memory":
 				case "spawn_agent":
 				case "message_agent":
 				case "apply_agent_changes":

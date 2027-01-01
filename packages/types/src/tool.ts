@@ -53,6 +53,7 @@ export const toolNames = [
 	"skill",
 	"generate_image",
 	"create_document",
+	"update_memory",
 	// Kept so saved disabledTools and usage stats that name it still parse.
 	"custom_tool",
 	"invalid_tool_call",

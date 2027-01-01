@@ -15,6 +15,7 @@ import { providerIdentifiers } from "@roo-code/types/provider-identifiers"
 import type { ApiHandler } from "../../../api"
 import { asyncStreamFrom } from "../../../test-utils/stream"
 import type { Task } from "../../task/Task"
+import { changeMemory } from "../../memory/store"
 import { dispatchSubagent, readChanges, readStart } from "../dispatch"
 import { subagents } from "../manager"
 
@@ -434,6 +435,23 @@ describe("subagent tool dispatch", () => {
 			expect(JSON.stringify(failed.results)).not.toContain(directory)
 			await expect(run([], "ask")).rejects.toThrow("do not allow an agent to edit")
 		})
+	})
+
+	it("gives the memories to an agent, without the instruction to save", async () => {
+		const storage = await realpath(await mkdtemp(join(tmpdir(), "agent-memory-")))
+		try {
+			const { task, createMessage, start, policy } = setup()
+			await changeMemory(storage, task.cwd, "project", { add: "Run the tests with mvn -q test" })
+			Object.assign(task, { globalStoragePath: storage })
+			Object.assign(policy.experiments, { memory: true })
+			createMessage.mockReturnValueOnce(asyncStreamFrom([{ type: "text", text: "done" }]))
+			await dispatchSubagent(task, "wait_agent", { ids: [await start()] }, "wait", policy)
+			const sent = JSON.stringify(createMessage.mock.lastCall)
+			expect(sent).toContain("Run the tests with mvn -q test")
+			expect(sent).not.toContain("update_memory")
+		} finally {
+			await rm(storage, { recursive: true, force: true })
+		}
 	})
 
 	it("sends a follow-up to the same conversation", async () => {

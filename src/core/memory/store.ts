@@ -32,7 +32,7 @@ const HELP = 'Each line that starts with "- " is one memory. You can change or d
 /** Tells the model what to correct. */
 export class MemoryError extends Error {}
 
-const memoryId = (text: string) => createHash("sha256").update(text).digest("hex").slice(0, 6)
+export const memoryId = (text: string) => createHash("sha256").update(text).digest("hex").slice(0, 6)
 const oneLine = (text: string) =>
 	text
 		.replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, " ")
@@ -181,8 +181,14 @@ async function changeFile(
 		}
 		const line = added !== undefined && !exists ? [`- ${added}`] : []
 		if (index >= 0) lines.splice(index, 1, ...line)
-		else if (place !== undefined) lines.splice(Math.min(place, lines.length), 0, ...line)
-		else {
+		else if (place !== undefined) {
+			const position = Math.min(place, lines.length)
+			const restored = [...lines]
+			restored.splice(position, 0, ...line)
+			// Other changes can have moved a comment or a code block to this place. Then the line goes to the end.
+			const isVisible = readLines(restored.join("\n"))[position] === added
+			lines.splice(isVisible ? position : lines.length, 0, ...line)
+		} else {
 			while (lines.length && !lines[lines.length - 1].trim()) lines.pop()
 			// Keep an empty line between the help text and the first memory.
 			if (lines.length && readLine(lines[lines.length - 1]) === undefined) lines.push("")

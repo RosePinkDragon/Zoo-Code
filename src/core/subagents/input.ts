@@ -2,7 +2,7 @@ import { z } from "zod"
 
 // Self-hosted models often send the text "null", an empty text or an ID of zeros for an optional argument.
 const EMPTY = /^\s*(?:null|none|nil|undefined|n\/a|[0-]{36})?\s*$/i
-const optional = <T extends z.ZodType>(schema: T) =>
+export const optional = <T extends z.ZodType>(schema: T) =>
 	z.preprocess((value) => (typeof value === "string" && EMPTY.test(value) ? undefined : value), schema.nullish())
 
 // They also send true and false as text.

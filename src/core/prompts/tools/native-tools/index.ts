@@ -14,6 +14,7 @@ import mcpLoadTool from "./mcp_load"
 import newTask from "./new_task"
 import readCommandOutput from "./read_command_output"
 import { createReadFileTool, type ReadFileToolOptions } from "./read_file"
+import updateMemory from "./update_memory"
 import runSlashCommand from "./run_slash_command"
 import skill from "./skill"
 import searchReplace from "./search_replace"
@@ -65,6 +66,7 @@ export function getNativeTools(options: NativeToolsOptions = {}): OpenAI.Chat.Ch
 		readCommandOutput,
 		createReadFileTool(readFileOptions),
 		runSlashCommand,
+		updateMemory,
 		skill,
 		searchReplace,
 		edit_file,

@@ -93,6 +93,15 @@ describe("memory store", () => {
 		expect(await fs.readFile(file, "utf8")).toBe(source)
 	})
 
+	it("keeps a restored line visible when a comment moved to its place", async () => {
+		const file = await ensureMemoryFile(storage, cwd, "project")
+		await fs.writeFile(file, "- a\n- b\n<!--\nnote\n-->\n")
+		const deleted = await change({ remove: "b" })
+		await change({ remove: "a" })
+		await undoMemory(storage, cwd, deleted!)
+		expect(await texts()).toEqual(["b"])
+	})
+
 	it("ignores lists in comments and code, and horizontal lines", async () => {
 		const file = await ensureMemoryFile(storage, cwd, "project")
 		await fs.writeFile(
@@ -176,6 +185,8 @@ describe("looksLikeSecret", () => {
 		"jdbc:postgresql://localhost:5432/app uses the user app",
 		"The access key: docs/access-keys.md explains it",
 		"All tests pass: 120/120 in CI",
+		"The credentials: ~/.m2/settings.xml has them",
+		"The token: C:\\config\\app.properties has it",
 		"private Map<String, String> token = new HashMap<>()",
 	])("accepts %s", (text) => expect(looksLikeSecret(text)).toBe(false))
 })
