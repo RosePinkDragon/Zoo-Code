@@ -119,7 +119,7 @@
 		},
 		"rooHistoryImport": "Importeren van Roo Code-geschiedenis mislukt: {{error}}",
 		"invalid_requesty_url": "De instelling voor de Requesty-basis-URL is ongeldig",
-		"memory_undo": "De herinnering is na dit bericht opnieuw gewijzigd en kan hier niet ongedaan worden gemaakt. Open het bestand om haar te bewerken.",
+		"memory_undo": "Ongedaan maken is mislukt. De herinnering is mogelijk na dit bericht gewijzigd. Open het bestand om haar te bewerken.",
 		"memory_open": "Kan het geheugenbestand niet openen."
 	},
 	"checkpoints": {

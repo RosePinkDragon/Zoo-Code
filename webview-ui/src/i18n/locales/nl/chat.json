@@ -523,6 +523,8 @@
 		"undo": "Ongedaan maken",
 		"open": "Bestand openen",
 		"project": "Dit project",
-		"general": "Alle projecten"
+		"general": "Alle projecten",
+		"old": "Oude tekst:",
+		"new": "Nieuwe tekst:"
 	}
 }

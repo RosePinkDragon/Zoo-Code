@@ -119,7 +119,7 @@
 		},
 		"rooHistoryImport": "Không thể nhập lịch sử Roo Code: {{error}}",
 		"invalid_requesty_url": "Cài đặt URL cơ sở Requesty không hợp lệ",
-		"memory_undo": "Ghi nhớ đã thay đổi lần nữa sau tin nhắn này nên không thể hoàn tác tại đây. Hãy mở tệp để chỉnh sửa.",
+		"memory_undo": "Không thể hoàn tác. Ghi nhớ có thể đã thay đổi sau tin nhắn này. Hãy mở tệp để chỉnh sửa.",
 		"memory_open": "Không thể mở tệp ghi nhớ."
 	},
 	"checkpoints": {

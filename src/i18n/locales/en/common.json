@@ -119,7 +119,7 @@
 		"manual_url_missing_params": "Invalid callback URL: missing required parameters (code and state)",
 		"manual_url_auth_failed": "Manual URL authentication failed",
 		"manual_url_auth_error": "Authentication failed",
-		"memory_undo": "The memory changed again after this message, so it cannot be undone here. Open the file to edit it.",
+		"memory_undo": "Could not undo. The memory may have changed after this message. Open the file to edit it.",
 		"memory_open": "Could not open the memory file."
 	},
 	"checkpoints": {

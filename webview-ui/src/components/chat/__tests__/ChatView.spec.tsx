@@ -2011,3 +2011,22 @@ describe("ChatView - Context Condensing Indicator Tests", () => {
 		await waitFor(() => expect(input().getAttribute("data-sending-disabled")).toBe("false"))
 	})
 })
+
+describe("ChatView - memory lines", () => {
+	beforeEach(() => vi.clearAllMocks())
+
+	it("takes the buttons from the message before a memory line", async () => {
+		const { getByRole } = renderChatView()
+		const line = JSON.stringify({ tool: "updateMemory", memory: { scope: "project", added: "one" } })
+
+		mockPostMessage({
+			clineMessages: [
+				{ type: "say", say: "task", ts: 1, text: "Task" },
+				{ type: "ask", ask: "completion_result", ts: 2, text: "" },
+				{ type: "say", say: "tool", ts: 3, text: line },
+			],
+		})
+
+		await waitFor(() => expect(getByRole("button", { name: "chat:startNewTask.title" })).toBeInTheDocument())
+	})
+})

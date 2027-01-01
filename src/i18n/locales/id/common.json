@@ -119,7 +119,7 @@
 		},
 		"rooHistoryImport": "Gagal mengimpor riwayat Roo Code: {{error}}",
 		"invalid_requesty_url": "Pengaturan URL dasar Requesty tidak valid",
-		"memory_undo": "Memori berubah lagi setelah pesan ini, jadi tidak bisa diurungkan di sini. Buka file untuk mengeditnya.",
+		"memory_undo": "Tidak bisa diurungkan. Memori mungkin sudah berubah setelah pesan ini. Buka file untuk mengeditnya.",
 		"memory_open": "Tidak dapat membuka file memori."
 	},
 	"checkpoints": {

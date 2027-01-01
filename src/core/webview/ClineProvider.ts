@@ -92,6 +92,7 @@ import { aggregateTaskCostsRecursive, type AggregatedCosts } from "./aggregateTa
 import { TelemetryService, hashDistinctId } from "@roo-code/telemetry"
 import { CloudService, getRooCodeApiUrl } from "@roo-code/cloud"
 
+import { rewindMessages } from "../../shared/memoryLines"
 import { Package } from "../../shared/package"
 import { findLast } from "../../shared/array"
 import { supportPrompt } from "../../shared/support-prompt"
@@ -1731,7 +1732,7 @@ export class ClineProvider
 
 					if (messageIndex !== -1) {
 						// Remove the target message and all subsequent messages
-						await task.overwriteClineMessages(task.clineMessages.slice(0, messageIndex))
+						await task.overwriteClineMessages(rewindMessages(task.clineMessages, messageIndex))
 
 						if (apiConversationHistoryIndex !== -1) {
 							await task.overwriteApiConversationHistory(

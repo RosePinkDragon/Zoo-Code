@@ -535,6 +535,8 @@
 		"undo": "Cofnij",
 		"open": "Otwórz plik",
 		"project": "Ten projekt",
-		"general": "Wszystkie projekty"
+		"general": "Wszystkie projekty",
+		"old": "Poprzedni tekst:",
+		"new": "Nowy tekst:"
 	}
 }

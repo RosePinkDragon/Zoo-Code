@@ -119,7 +119,7 @@
 		},
 		"rooHistoryImport": "Nie udało się zaimportować historii Roo Code: {{error}}",
 		"invalid_requesty_url": "Nieprawidłowe ustawienie bazowego adresu URL Requesty",
-		"memory_undo": "Wpis zmienił się ponownie po tej wiadomości i nie można go tu cofnąć. Otwórz plik, aby go edytować.",
+		"memory_undo": "Nie udało się cofnąć. Wpis mógł się zmienić po tej wiadomości. Otwórz plik, aby go edytować.",
 		"memory_open": "Nie można otworzyć pliku pamięci."
 	},
 	"checkpoints": {

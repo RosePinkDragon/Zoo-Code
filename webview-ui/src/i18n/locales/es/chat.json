@@ -529,6 +529,8 @@
 		"undo": "Deshacer",
 		"open": "Abrir archivo",
 		"project": "Este proyecto",
-		"general": "Todos los proyectos"
+		"general": "Todos los proyectos",
+		"old": "Texto anterior:",
+		"new": "Texto nuevo:"
 	}
 }

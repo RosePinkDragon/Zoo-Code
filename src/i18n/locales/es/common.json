@@ -119,7 +119,7 @@
 		},
 		"rooHistoryImport": "Error al importar el historial de Roo Code: {{error}}",
 		"invalid_requesty_url": "La URL base de Requesty no es válida",
-		"memory_undo": "La memoria volvió a cambiar después de este mensaje y no se puede deshacer aquí. Abre el archivo para editarla.",
+		"memory_undo": "No se pudo deshacer. Puede que la memoria haya cambiado después de este mensaje. Abre el archivo para editarla.",
 		"memory_open": "No se pudo abrir el archivo de memoria."
 	},
 	"checkpoints": {

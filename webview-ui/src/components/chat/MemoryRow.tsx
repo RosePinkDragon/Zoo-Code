@@ -9,13 +9,20 @@ interface MemoryRowProps {
 	memory: NonNullable<ClineSayTool["memory"]>
 }
 
-const Text = ({ old, children }: { old?: boolean; children: string }) =>
-	old ? <del className="block text-vscode-descriptionForeground">{children}</del> : <div>{children}</div>
+const Text = ({ old, label, children }: { old?: boolean; label?: string; children: string }) => (
+	<div>
+		{label && <span className="sr-only">{label} </span>}
+		{old ? <del className="text-vscode-descriptionForeground">{children}</del> : <span>{children}</span>}
+	</div>
+)
 
 /** Shows one change of the saved memories, with a button to reverse it. */
 export const MemoryRow = ({ ts, memory: { scope, added, removed, undone } }: MemoryRowProps) => {
 	const { t } = useAppTranslation()
 	const change = added === undefined ? "forgotten" : removed === undefined ? "saved" : "changed"
+
+	// A screen reader does not say which text is the old one.
+	const label = (key: "old" | "new") => (change === "changed" ? t(`chat:memory.${key}`) : undefined)
 
 	return (
 		<div className="flex flex-col gap-1">
@@ -41,8 +48,16 @@ export const MemoryRow = ({ ts, memory: { scope, added, removed, undone } }: Mem
 				</span>
 			</div>
 			<div className="pl-6 break-words">
-				{removed !== undefined && <Text old={!undone}>{removed}</Text>}
-				{added !== undefined && <Text old={undone}>{added}</Text>}
+				{removed !== undefined && (
+					<Text old={!undone} label={label("old")}>
+						{removed}
+					</Text>
+				)}
+				{added !== undefined && (
+					<Text old={undone} label={label("new")}>
+						{added}
+					</Text>
+				)}
 			</div>
 		</div>
 	)

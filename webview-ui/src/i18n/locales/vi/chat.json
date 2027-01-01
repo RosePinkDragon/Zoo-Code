@@ -518,6 +518,8 @@
 		"undo": "Hoàn tác",
 		"open": "Mở tệp",
 		"project": "Dự án này",
-		"general": "Tất cả dự án"
+		"general": "Tất cả dự án",
+		"old": "Nội dung cũ:",
+		"new": "Nội dung mới:"
 	}
 }

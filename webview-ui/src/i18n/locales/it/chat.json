@@ -529,6 +529,8 @@
 		"undo": "Annulla",
 		"open": "Apri file",
 		"project": "Questo progetto",
-		"general": "Tutti i progetti"
+		"general": "Tutti i progetti",
+		"old": "Testo precedente:",
+		"new": "Testo nuovo:"
 	}
 }

@@ -34,10 +34,11 @@ describe("Task.undoMemoryChange", () => {
 
 	it("restores the file and marks the message, one time only", async () => {
 		const { task, message, undo, texts } = await setup()
-		await undo()
+		const replace = vi.spyOn(fs, "rename")
+		await Promise.all([undo(), undo()])
+		expect(replace).toHaveBeenCalledOnce()
 		expect(await texts()).toEqual([])
 		expect(JSON.parse(message.text!).memory.undone).toBe(true)
-		await undo()
 		expect(task.saveClineMessages).toHaveBeenCalledOnce()
 		expect(task.updateClineMessage).toHaveBeenCalledExactlyOnceWith(message)
 	})

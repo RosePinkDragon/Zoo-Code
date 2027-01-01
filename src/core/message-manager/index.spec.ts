@@ -26,6 +26,34 @@ describe("MessageManager", () => {
 		cleanupAfterTruncationSpy.mockRestore()
 	})
 
+	describe("memory lines", () => {
+		const line = (ts: number, undone?: boolean) => ({
+			ts,
+			type: "say",
+			say: "tool",
+			text: JSON.stringify({ tool: "updateMemory", memory: { scope: "project", added: "one", undone } }),
+		})
+		const text = (ts: number) => ({ ts, type: "say", say: "text", text: "Text" })
+		const rewind = async (messages: object[]) => {
+			mockTask.clineMessages = messages
+			await manager.rewindToTimestamp(200)
+			return mockTask.overwriteClineMessages.mock.lastCall[0]
+		}
+
+		it("keeps the lines that can be undone, in their order, after the cut", async () => {
+			const messages = [text(100), text(200), line(300), text(400), line(500)]
+			expect(await rewind(messages)).toEqual([text(100), line(300), line(500)])
+		})
+
+		it("removes a line that is undone", async () => {
+			expect(await rewind([text(100), text(200), line(300, true)])).toEqual([text(100)])
+		})
+
+		it("cuts a chat without memory lines as before", async () => {
+			expect(await rewind([text(100), text(200), text(300)])).toEqual([text(100)])
+		})
+	})
+
 	describe("Basic rewind operations", () => {
 		it("should remove messages at and after the target timestamp", async () => {
 			mockTask.clineMessages = [

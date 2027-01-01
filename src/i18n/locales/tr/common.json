@@ -119,7 +119,7 @@
 		},
 		"rooHistoryImport": "Roo Code geçmişi içe aktarılamadı: {{error}}",
 		"invalid_requesty_url": "Requesty temel URL ayarı geçersiz",
-		"memory_undo": "Bellek bu mesajdan sonra yeniden değişti, bu yüzden burada geri alınamaz. Düzenlemek için dosyayı aç.",
+		"memory_undo": "Geri alınamadı. Bellek bu mesajdan sonra değişmiş olabilir. Düzenlemek için dosyayı aç.",
 		"memory_open": "Bellek dosyası açılamadı."
 	},
 	"checkpoints": {

@@ -3232,6 +3232,35 @@ describe("Task persistence", () => {
 			expect(mockSaveTaskMessages).not.toHaveBeenCalled()
 		})
 
+		it("resumes a finished chat as completed when a memory line is after the result", async () => {
+			const line = JSON.stringify({ tool: "updateMemory", memory: { scope: "project", added: "one" } })
+			mockReadTaskMessages.mockResolvedValue([
+				{ ts: 1, type: "say" as const, say: "text" as const, text: "Original task" },
+				{ ts: 2, type: "ask" as const, ask: "completion_result" as const },
+				{ ts: 3, type: "say" as const, say: "tool" as const, text: line },
+			])
+			mockReadApiMessages.mockResolvedValue([{ role: "user", content: [{ type: "text", text: "Original" }] }])
+			const task = new Task({
+				provider: mockProvider,
+				apiConfiguration: mockApiConfig,
+				historyItem: {
+					id: "memory",
+					number: 1,
+					ts: 3,
+					task: "Original task",
+					tokensIn: 0,
+					tokensOut: 0,
+					totalCost: 0,
+				},
+				startTask: false,
+			})
+			const ask = vi.spyOn(task, "ask").mockRejectedValue(new Error("stop after hydration"))
+
+			await expect(getTaskPersistenceAccess(task).resumeTaskFromHistory()).rejects.toThrow("stop after hydration")
+			expect(ask).toHaveBeenCalledWith("resume_completed_task")
+			expect(task.clineMessages).toHaveLength(3)
+		})
+
 		it("removes incomplete trailing reasoning before prompting to resume", async () => {
 			mockReadTaskMessages.mockResolvedValue([
 				{ ts: 1, type: "say", say: "text", text: "Original task" },

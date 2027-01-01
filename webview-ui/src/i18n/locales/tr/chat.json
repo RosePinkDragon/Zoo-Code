@@ -524,6 +524,8 @@
 		"undo": "Geri al",
 		"open": "Dosyayı aç",
 		"project": "Bu proje",
-		"general": "Tüm projeler"
+		"general": "Tüm projeler",
+		"old": "Eski metin:",
+		"new": "Yeni metin:"
 	}
 }

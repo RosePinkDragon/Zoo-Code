@@ -511,6 +511,8 @@
 		"undo": "Undo",
 		"open": "Open file",
 		"project": "This project",
-		"general": "All projects"
+		"general": "All projects",
+		"old": "Old text:",
+		"new": "New text:"
 	}
 }

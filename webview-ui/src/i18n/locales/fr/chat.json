@@ -529,6 +529,8 @@
 		"undo": "Annuler",
 		"open": "Ouvrir le fichier",
 		"project": "Ce projet",
-		"general": "Tous les projets"
+		"general": "Tous les projets",
+		"old": "Ancien texte :",
+		"new": "Nouveau texte :"
 	}
 }

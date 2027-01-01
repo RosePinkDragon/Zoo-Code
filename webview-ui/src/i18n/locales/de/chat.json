@@ -523,6 +523,8 @@
 		"undo": "Rückgängig",
 		"open": "Datei öffnen",
 		"project": "Dieses Projekt",
-		"general": "Alle Projekte"
+		"general": "Alle Projekte",
+		"old": "Alter Text:",
+		"new": "Neuer Text:"
 	}
 }

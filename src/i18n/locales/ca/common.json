@@ -123,7 +123,7 @@
 		"mode_import_failed": "Ha fallat la importació del mode: {{error}}",
 		"rooHistoryImport": "No s'ha pogut importar l'historial de Roo Code: {{error}}",
 		"invalid_requesty_url": "La configuració de l'URL base de Requesty no és vàlida",
-		"memory_undo": "La memòria ha tornat a canviar després d'aquest missatge i no es pot desfer aquí. Obre el fitxer per editar-la.",
+		"memory_undo": "No s'ha pogut desfer. És possible que la memòria hagi canviat després d'aquest missatge. Obre el fitxer per editar-la.",
 		"memory_open": "No s'ha pogut obrir el fitxer de memòria."
 	},
 	"checkpoints": {

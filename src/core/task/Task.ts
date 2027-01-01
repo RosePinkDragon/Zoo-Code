@@ -76,6 +76,7 @@ import { OutputTokenLimitError } from "../../api/providers/utils/output-token-li
 import { StreamStopError } from "../../api/providers/utils/stream-stop-error"
 
 // shared
+import { isMemoryLine } from "../../shared/memoryLines"
 import { safeJsonParse } from "../../shared/core"
 import { findLast, findLastIndex } from "../../shared/array"
 import { combineApiRequests } from "../../shared/combineApiRequests"
@@ -3530,7 +3531,7 @@ export class Task extends EventEmitter<TaskEvents> implements TaskLike {
 			const lastClineMessage = this.clineMessages
 				.slice()
 				.reverse()
-				.find((m) => !(m.ask === "resume_task" || m.ask === "resume_completed_task")) // Could be multiple resume tasks.
+				.find((m) => !(m.ask === "resume_task" || m.ask === "resume_completed_task" || isMemoryLine(m))) // Could be multiple resume tasks.
 
 			let askType: ClineAsk
 			if (this.initialStatus === "completed" || lastClineMessage?.ask === "completion_result") {

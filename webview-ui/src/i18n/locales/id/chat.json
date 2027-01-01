@@ -523,6 +523,8 @@
 		"undo": "Urungkan",
 		"open": "Buka file",
 		"project": "Proyek ini",
-		"general": "Semua proyek"
+		"general": "Semua proyek",
+		"old": "Teks lama:",
+		"new": "Teks baru:"
 	}
 }

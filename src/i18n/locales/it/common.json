@@ -119,7 +119,7 @@
 		},
 		"rooHistoryImport": "Impossibile importare la cronologia di Roo Code: {{error}}",
 		"invalid_requesty_url": "L'URL di base di Requesty non è valido",
-		"memory_undo": "La memoria è cambiata di nuovo dopo questo messaggio e non può essere annullata qui. Apri il file per modificarla.",
+		"memory_undo": "Impossibile annullare. La memoria potrebbe essere cambiata dopo questo messaggio. Apri il file per modificarla.",
 		"memory_open": "Impossibile aprire il file della memoria."
 	},
 	"checkpoints": {

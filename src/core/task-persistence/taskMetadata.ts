@@ -6,6 +6,7 @@ import type { ClineMessage, HistoryItem } from "@roo-code/types"
 import { combineApiRequests } from "../../shared/combineApiRequests"
 import { getApiMetrics } from "../../shared/getApiMetrics"
 import { findLastIndex } from "../../shared/array"
+import { isMemoryLine } from "../../shared/memoryLines"
 import { getTaskDirectoryPath } from "../../utils/storage"
 import { t } from "../../i18n"
 
@@ -74,8 +75,12 @@ export async function taskMetadata({
 		taskMessage = messages[0] // First message is always the task say.
 
 		const lastRelevantMessage =
-			messages[findLastIndex(messages, (m) => !(m.ask === "resume_task" || m.ask === "resume_completed_task"))] ||
-			taskMessage
+			messages[
+				findLastIndex(
+					messages,
+					(m) => !(m.ask === "resume_task" || m.ask === "resume_completed_task" || isMemoryLine(m)),
+				)
+			] || taskMessage
 
 		timestamp = lastRelevantMessage.ts
 

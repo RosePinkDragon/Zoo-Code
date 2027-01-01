@@ -37,6 +37,17 @@ describe("MemoryRow", () => {
 		expect(vscode.postMessage).toHaveBeenLastCalledWith({ type: "openMemoryFile", text: "project" })
 	})
 
+	it("labels the old and the new text for screen readers, only when both show", () => {
+		const { rerender } = render(<MemoryRow ts={7} memory={{ scope: "project", added: "new", removed: "old" }} />)
+
+		for (const key of ["old", "new"]) {
+			expect(screen.getByText(`chat:memory.${key}`)).toHaveClass("sr-only")
+		}
+
+		rerender(<MemoryRow ts={7} memory={{ scope: "project", added: "new" }} />)
+		expect(screen.queryByText("chat:memory.new")).not.toBeInTheDocument()
+	})
+
 	it("offers no undo for an undone change", () => {
 		render(<MemoryRow ts={7} memory={{ scope: "general", added: "new", undone: true }} />)
 

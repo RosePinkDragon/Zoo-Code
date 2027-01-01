@@ -119,7 +119,7 @@
 		},
 		"rooHistoryImport": "Roo Codeの履歴のインポートに失敗しました: {{error}}",
 		"invalid_requesty_url": "Requesty のベース URL 設定が無効です",
-		"memory_undo": "このメッセージの後にメモリが再び変更されたため、ここでは元に戻せません。ファイルを開いて編集してください。",
+		"memory_undo": "元に戻せませんでした。このメッセージの後にメモリが変更された可能性があります。ファイルを開いて編集してください。",
 		"memory_open": "メモリファイルを開けませんでした。"
 	},
 	"checkpoints": {

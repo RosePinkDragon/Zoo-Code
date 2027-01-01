@@ -3,6 +3,7 @@ import { Task } from "../task/Task"
 import { cleanupAfterTruncation } from "../condense"
 import { OutputInterceptor } from "../../integrations/terminal/OutputInterceptor"
 import { getTaskDirectoryPath } from "../../utils/storage"
+import { rewindMessages } from "../../shared/memoryLines"
 
 export interface RewindOptions {
 	/** Whether to include the target message in deletion (edit=true, delete=false) */
@@ -123,7 +124,7 @@ export class MessageManager {
 	 * Truncate clineMessages to the specified index.
 	 */
 	private async truncateClineMessages(toIndex: number): Promise<void> {
-		await this.task.overwriteClineMessages(this.task.clineMessages.slice(0, toIndex))
+		await this.task.overwriteClineMessages(rewindMessages(this.task.clineMessages, toIndex))
 	}
 
 	/**

@@ -529,6 +529,8 @@
 		"undo": "Desfés",
 		"open": "Obre el fitxer",
 		"project": "Aquest projecte",
-		"general": "Tots els projectes"
+		"general": "Tots els projectes",
+		"old": "Text anterior:",
+		"new": "Text nou:"
 	}
 }
