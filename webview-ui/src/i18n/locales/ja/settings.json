@@ -755,6 +755,7 @@
 		"tts": {
 			"label": "音声合成を有効化",
 			"description": "有効にすると、Zooは音声合成を使用して応答を音声で読み上げます。",
+			"unavailable": "音声読み上げは PowerShell が必要なため、Windows では利用できません。",
 			"speedLabel": "速度"
 		}
 	},

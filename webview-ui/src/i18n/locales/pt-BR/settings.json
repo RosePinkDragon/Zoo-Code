@@ -757,6 +757,7 @@
 		"tts": {
 			"label": "Ativar texto para fala",
 			"description": "Quando ativado, o Zoo lerá em voz alta suas respostas usando texto para fala.",
+			"unavailable": "A conversão de texto em fala não está disponível no Windows, porque precisa do PowerShell.",
 			"speedLabel": "Velocidade"
 		}
 	},

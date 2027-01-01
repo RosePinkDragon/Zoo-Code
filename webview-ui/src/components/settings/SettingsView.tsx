@@ -1399,6 +1399,7 @@ const SettingsView = forwardRef<SettingsViewRef, SettingsViewProps>(({ onDone, t
 						{renderTab === "notifications" && (
 							<NotificationSettings
 								ttsEnabled={ttsEnabled}
+								isTtsAvailable={extensionState.platform !== "win32"}
 								ttsSpeed={ttsSpeed}
 								soundEnabled={soundEnabled}
 								soundVolume={soundVolume}

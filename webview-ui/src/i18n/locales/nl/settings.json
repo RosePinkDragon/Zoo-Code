@@ -756,6 +756,7 @@
 		"tts": {
 			"label": "Tekst-naar-spraak inschakelen",
 			"description": "Indien ingeschakeld, leest Zoo zijn antwoorden hardop voor via tekst-naar-spraak.",
+			"unavailable": "Tekst-naar-spraak is niet beschikbaar op Windows, omdat PowerShell nodig is.",
 			"speedLabel": "Snelheid"
 		}
 	},

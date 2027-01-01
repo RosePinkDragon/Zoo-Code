@@ -829,6 +829,7 @@
 		"tts": {
 			"label": "Enable text-to-speech",
 			"description": "When enabled, Zoo will read aloud its responses using text-to-speech.",
+			"unavailable": "Text-to-speech is not available on Windows, because it needs PowerShell.",
 			"speedLabel": "Speed"
 		}
 	},

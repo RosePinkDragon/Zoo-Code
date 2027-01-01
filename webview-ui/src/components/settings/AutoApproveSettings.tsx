@@ -463,7 +463,9 @@ export const AutoApproveSettings = ({
 												value === DEFAULT_REVIEW_INSTRUCTIONS ? "" : value,
 											)
 										}}
-										onBlur={() => {
+										onBlur={({ currentTarget }) => {
+											// The box keeps the focus when the user only goes to another window.
+											if (document.activeElement === currentTarget) return
 											setIsReviewerTextCleared(false)
 											if (commandReviewerInstructions && !commandReviewerInstructions.trim())
 												setCachedStateField("commandReviewerInstructions", "")

@@ -9,6 +9,12 @@ import { TerminalProcess } from "./TerminalProcess"
 import { ShellIntegrationManager } from "./ShellIntegrationManager"
 import { mergePromise } from "./mergePromise"
 
+interface ProfileShell {
+	shellPath: string
+	shellArgs?: string[]
+	env?: Record<string, string | null>
+}
+
 export class Terminal extends BaseTerminal {
 	public terminal: vscode.Terminal
 
@@ -30,7 +36,8 @@ export class Terminal extends BaseTerminal {
 			// When the user has chosen a VS Code terminal profile, resolve it to a
 			// shell path/args/env so the integrated terminal uses that shell. When
 			// unset, shellPath/shellArgs are left undefined so VS Code's default
-			// terminal behavior is preserved.
+			// terminal behavior is preserved. On Windows, getProfileShell() also
+			// resolves the default profile, because VS Code could select PowerShell.
 			const profileShell = Terminal.getProfileShell()
 
 			if (profileShell?.shellPath) {
@@ -41,7 +48,7 @@ export class Terminal extends BaseTerminal {
 				}
 
 				console.info(
-					`[Terminal] Creating terminal with profile "${Terminal.getTerminalProfile()}" -> ${profileShell.shellPath}`,
+					`[Terminal] Creating terminal with profile "${Terminal.getTerminalProfile() ?? "default"}" -> ${profileShell.shellPath}`,
 				)
 
 				// Preserve profile-specific variables (e.g. locale/PATH), but keep
@@ -311,7 +318,14 @@ export class Terminal extends BaseTerminal {
 				continue
 			}
 
-			const candidate = value.trim()
+			// VS Code's own Windows profiles use variables, for example ${env:windir}.
+			const candidate =
+				platform === "win32"
+					? value.trim().replace(/\$\{env:([^}]+)\}/gi, (_match, name: string) => {
+							const key = Object.keys(env).find((key) => key.toLowerCase() === name.toLowerCase())
+							return (key && env[key]) || ""
+						})
+					: value.trim()
 
 			if (!candidate) {
 				continue
@@ -396,51 +410,31 @@ export class Terminal extends BaseTerminal {
 		return /[/\\]cmd\.exe$/i.test(shellPath)
 	}
 
-	public static isPowerShell(shellPath: string): boolean {
-		return /[/\\](?:pwsh|powershell)(?:\.exe)?$/i.test(shellPath)
-	}
-
 	public static isFish(shellPath: string): boolean {
 		return /[/\\]fish(?:\.exe)?$/i.test(shellPath)
 	}
 
 	/**
 	 * Returns true when commands must run in cmd.exe and not in the integrated terminal.
-	 * That is so for cmd.exe itself, which has no shell integration, and for PowerShell,
-	 * which this fork never starts. Without a usable default profile, VS Code selects
-	 * PowerShell, so that case also counts.
+	 * That is so for cmd.exe itself, which has no shell integration, for PowerShell, which
+	 * this fork never starts, and for a profile without a known program, because VS Code
+	 * would then select PowerShell.
 	 */
 	public static isActiveShellCmdExe(platform: NodeJS.Platform = process.platform): boolean {
 		if (platform !== "win32") {
 			return false
 		}
 
-		const usesCmd = (shellPath: string) => Terminal.isCmdExe(shellPath) || Terminal.isPowerShell(shellPath)
+		const shellPath = Terminal.getProfileShell(platform)?.shellPath
+		return !shellPath || Terminal.isCmdExe(shellPath) || Terminal.isPowerShell(shellPath)
+	}
 
-		// Check explicit profile override first.
-		const profileShell = Terminal.getProfileShell(platform)
-
-		if (profileShell?.shellPath) {
-			return usesCmd(profileShell.shellPath)
-		}
-
-		// Fall back to VS Code's configured default profile for Windows.
-		const defaultProfileName = Terminal.getConfiguredDefaultProfileName(platform)
-		const profile = defaultProfileName && Terminal.getConfiguredProfiles(platform)[defaultProfileName]
-
-		if (!profile || typeof profile !== "object") {
-			return true
-		}
-
-		const { path: profilePath, source } = profile as { path?: unknown; source?: unknown }
-		const resolved = Terminal.resolveProfilePath(profilePath, platform)
-
-		if (resolved) {
-			return usesCmd(resolved)
-		}
-
-		// VS Code finds the program of a source-only profile, for example "Git Bash", by itself.
-		return typeof source !== "string" || source.toLowerCase().includes("powershell")
+	/** The usual places of Git Bash, for VS Code's built-in `{ source: "Git Bash" }` profile. */
+	public static getGitBashPaths(env: NodeJS.ProcessEnv = process.env): string[] {
+		const userPrograms = env.LOCALAPPDATA && path.win32.join(env.LOCALAPPDATA, "Programs")
+		return [env.ProgramW6432, env.ProgramFiles, env["ProgramFiles(x86)"], userPrograms]
+			.filter((folder): folder is string => !!folder)
+			.map((folder) => path.win32.join(folder, "Git", "bin", "bash.exe"))
 	}
 
 	public static isActiveShellPowerShell(platform: NodeJS.Platform = process.platform): boolean {
@@ -530,7 +524,9 @@ export class Terminal extends BaseTerminal {
 	 * profile overrides from being reused interchangeably.
 	 */
 	public static getReuseKey(): string {
-		return `vscode:${Terminal.getTerminalProfile() ?? "default"}`
+		const key = `vscode:${Terminal.getTerminalProfile() ?? "default"}`
+		// On Windows, the default profile can change while a terminal is open.
+		return process.platform === "win32" ? `${key}:${Terminal.getProfileShell()?.shellPath ?? ""}` : key
 	}
 
 	/**
@@ -544,18 +540,25 @@ export class Terminal extends BaseTerminal {
 	 * `{ source: "PowerShell" }`) cannot be mapped to a shell binary by an
 	 * extension and return undefined.
 	 *
+	 * On Windows, this falls back to VS Code's default profile. VS Code must not
+	 * select the shell there, because it can select PowerShell.
+	 *
 	 * @returns The resolved shell path/args, or undefined when no profile is
 	 *   configured or the profile cannot be resolved (default behavior).
 	 */
-	public static getProfileShell(
-		platform: NodeJS.Platform = process.platform,
-	): { shellPath: string; shellArgs?: string[]; env?: Record<string, string | null> } | undefined {
+	public static getProfileShell(platform: NodeJS.Platform = process.platform): ProfileShell | undefined {
 		const profileName = Terminal.getTerminalProfile()
+		const shell = profileName ? Terminal.resolveProfile(profileName, platform) : undefined
 
-		if (!profileName) {
-			return undefined
+		if (shell || platform !== "win32") {
+			return shell
 		}
 
+		const defaultProfileName = Terminal.getConfiguredDefaultProfileName(platform)
+		return defaultProfileName ? Terminal.resolveProfile(defaultProfileName, platform) : undefined
+	}
+
+	private static resolveProfile(profileName: string, platform: NodeJS.Platform): ProfileShell | undefined {
 		const platformKey = Terminal.getPlatformProfileKey(platform)
 
 		const profiles = Terminal.getConfiguredProfiles(platform)
@@ -575,7 +578,8 @@ export class Terminal extends BaseTerminal {
 			return undefined
 		}
 
-		const pathValue = Terminal.resolveProfilePath(profile.path, platform)
+		const isGitBash = platform === "win32" && !profile.path && profile.source === "Git Bash"
+		const pathValue = Terminal.resolveProfilePath(isGitBash ? Terminal.getGitBashPaths() : profile.path, platform)
 
 		if (!pathValue) {
 			// Profiles defined only by `source` (e.g. "PowerShell") can't be mapped to
@@ -590,7 +594,9 @@ export class Terminal extends BaseTerminal {
 			? profile.args.filter((arg): arg is string => typeof arg === "string")
 			: typeof profile.args === "string"
 				? [profile.args]
-				: undefined
+				: isGitBash
+					? ["--login", "-i"]
+					: undefined
 
 		// VS Code profiles may declare their own `env` (e.g. to set a UTF-8 locale or
 		// a custom PATH). Preserve it so the inline terminal doesn't lose environment

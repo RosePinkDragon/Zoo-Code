@@ -16,9 +16,14 @@ function windowsTar(): string {
 	return path.win32.join(systemRoot, "System32", "tar.exe")
 }
 
-export function runProcess(executable: string, args: string[], timeoutMs = 30_000): Promise<ProcessResult> {
+export function runProcess(
+	executable: string,
+	args: string[],
+	timeoutMs = 30_000,
+	cwd?: string,
+): Promise<ProcessResult> {
 	return new Promise((resolve, reject) => {
-		const child = spawn(executable, args, { shell: false, stdio: ["ignore", "pipe", "pipe"] })
+		const child = spawn(executable, args, { cwd, shell: false, stdio: ["ignore", "pipe", "pipe"] })
 		let stdout = ""
 		let stderr = ""
 		const timer = setTimeout(() => {
@@ -60,7 +65,12 @@ export async function extractTarXzArchive(archivePath: string, destination: stri
 
 export async function extractZipArchive(archivePath: string, destination: string): Promise<void> {
 	if (process.platform === "win32") {
-		await runProcess(windowsTar(), ["-xf", archivePath, "-C", destination])
+		// tar.exe can damage letters outside the Windows code page, for example in the user name.
+		// Relative paths keep those folders out of its arguments.
+		const { basename, dirname, relative } = path.win32
+		const folder = dirname(archivePath)
+		const args = ["-xf", basename(archivePath), "-C", relative(folder, destination) || "."]
+		await runProcess(windowsTar(), args, undefined, folder)
 		return
 	}
 

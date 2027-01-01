@@ -94,7 +94,6 @@ const SHELL_ALLOWLIST = new Set<string>([
 const SHELL_PATHS = {
 	// Windows paths
 	CMD: "C:\\Windows\\System32\\cmd.exe",
-	WSL_BASH: "/bin/bash",
 	// Unix paths
 	MAC_DEFAULT: "/bin/zsh",
 	LINUX_DEFAULT: "/bin/bash",
@@ -119,12 +118,9 @@ const SHELL_PATHS = {
  * excluded per APPLICATION scope restriction).
  *
  * Returns null when no profile is configured or the profile has no resolvable path.
- * On Windows, PowerShell is replaced by cmd, as in getTerminalProviderForExecution().
  */
 function getShellFromVSCode(): string | null {
 	try {
-		if (Terminal.isActiveShellCmdExe()) return SHELL_PATHS.CMD
-
 		// Zoo profile override takes precedence — this is the same path
 		// Terminal constructor uses to set shellPath on createTerminal().
 		const profileShell = Terminal.getProfileShell()
@@ -148,11 +144,6 @@ function getShellFromVSCode(): string | null {
 		const resolved = Terminal.resolveProfilePath(profile.path)
 		if (resolved) {
 			return resolved
-		}
-
-		// source-only WSL profiles
-		if (typeof profile.source === "string" && profile.source.toLowerCase().includes("wsl")) {
-			return SHELL_PATHS.WSL_BASH
 		}
 
 		return null
@@ -204,7 +195,7 @@ function getShellFromEnv(): string | null {
  * Node's spawn-shell default (COMSPEC/cmd.exe on Windows, /bin/sh on POSIX),
  * independent of the VS Code terminal profile (issue #1568).
  * Note: a COMSPEC outside the SHELL_ALLOWLIST is reported as the platform-safe
- * fallback by getShell()'s step-6 gate, so on such machines the reported string
+ * fallback by getShell()'s step-7 gate, so on such machines the reported string
  * and the spawned executable can differ (allowlist security tradeoff).
  */
 function execaDefaultShellForPlatform(): string {
@@ -234,7 +225,7 @@ function isShellAllowed(shellPath: string): boolean {
 	// On Windows, try case-insensitive comparison
 	if (process.platform === "win32") {
 		const lowerPath = normalizedPath.toLowerCase()
-		for (const allowedPath of SHELL_ALLOWLIST) {
+		for (const allowedPath of [...SHELL_ALLOWLIST, ...Terminal.getGitBashPaths()]) {
 			if (allowedPath.toLowerCase() === lowerPath) {
 				return true
 			}
@@ -261,42 +252,54 @@ function getSafeFallbackShell(): string {
 // 5) Publicly Exposed Shell Getter
 // -----------------------------------------------------
 
+/** True when VS Code's integrated terminal runs the commands, and not execa. */
+function usesIntegratedTerminal(): boolean {
+	return !BaseTerminal.getShellIntegrationDisabled() && !Terminal.isActiveShellCmdExe()
+}
+
 function getConfiguredShell(): string | null {
-	// 1. Explicit execa shell path — when set, execa uses this exact executable
+	// 1. The integrated terminal uses the profile, also when an execa shell path is set.
+	if (usesIntegratedTerminal()) {
+		return getShellFromVSCode()
+	}
+
+	// 2. Explicit execa shell path — when set, execa uses this exact executable
 	//    regardless of VS Code profile settings.
-	// 2. Inline Terminal active: execa spawns commands in its own default
+	// 3. Inline Terminal active: execa spawns commands in its own default
 	//    shell, so the VS Code terminal profile does not run them (issue #1568).
 	return (
 		BaseTerminal.getExecaShellPath() ||
-		(BaseTerminal.getShellIntegrationDisabled() ? execaDefaultShellForPlatform() : getShellFromVSCode())
+		(BaseTerminal.getShellIntegrationDisabled() ? execaDefaultShellForPlatform() : SHELL_PATHS.CMD)
 	)
 }
 
 /** Like getShell(), but undefined when getShell() has to guess or to replace the shell. */
 export function getKnownShell(): string | undefined {
 	const shell = getConfiguredShell()
-	return shell && isShellAllowed(shell) ? shell : undefined
+	// When the integrated terminal does not start, the command runs again in the execa shell.
+	const retryShell = usesIntegratedTerminal() ? BaseTerminal.getExecaShellPath() : undefined
+	return shell && isShellAllowed(shell) && (!retryShell || retryShell === shell) ? shell : undefined
 }
 
 export function getShell(): string {
 	let shell = getConfiguredShell()
 
-	// 3. If no shell from VS Code, try userInfo()
+	// 4. If no shell from VS Code, try userInfo()
 	if (!shell) {
 		shell = getShellFromUserInfo()
 	}
 
-	// 4. If still nothing, try environment variable
+	// 5. If still nothing, try environment variable
 	if (!shell) {
 		shell = getShellFromEnv()
 	}
 
-	// 5. Finally, fall back to a default
+	// 6. Finally, fall back to a default
 	if (!shell) {
 		shell = getSafeFallbackShell()
 	}
 
-	// 6. Validate the shell against allowlist
+	// 7. Validate the shell against allowlist
 	if (!isShellAllowed(shell)) {
 		shell = getSafeFallbackShell()
 	}

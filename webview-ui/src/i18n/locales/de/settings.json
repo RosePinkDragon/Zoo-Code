@@ -756,6 +756,7 @@
 		"tts": {
 			"label": "Text-zu-Sprache aktivieren",
 			"description": "Wenn aktiviert, liest Zoo seine Antworten mit Text-zu-Sprache laut vor.",
+			"unavailable": "Die Sprachausgabe ist unter Windows nicht verfügbar, weil sie PowerShell benötigt.",
 			"speedLabel": "Geschwindigkeit"
 		}
 	},

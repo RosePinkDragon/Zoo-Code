@@ -757,6 +757,7 @@
 		"tts": {
 			"label": "Abilita sintesi vocale",
 			"description": "Quando abilitato, Zoo leggerà ad alta voce le sue risposte utilizzando la sintesi vocale.",
+			"unavailable": "La sintesi vocale non è disponibile su Windows perché richiede PowerShell.",
 			"speedLabel": "Velocità"
 		}
 	},

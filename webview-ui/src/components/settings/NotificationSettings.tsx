@@ -10,6 +10,8 @@ import { Slider } from "../ui"
 
 type NotificationSettingsProps = HTMLAttributes<HTMLDivElement> & {
 	ttsEnabled?: boolean
+	/** False on Windows, where the speech package needs PowerShell. */
+	isTtsAvailable?: boolean
 	ttsSpeed?: number
 	soundEnabled?: boolean
 	soundVolume?: number
@@ -18,6 +20,7 @@ type NotificationSettingsProps = HTMLAttributes<HTMLDivElement> & {
 
 export const NotificationSettings = ({
 	ttsEnabled,
+	isTtsAvailable = true,
 	ttsSpeed,
 	soundEnabled,
 	soundVolume,
@@ -35,17 +38,18 @@ export const NotificationSettings = ({
 					section="notifications"
 					label={t("settings:notifications.tts.label")}>
 					<VSCodeCheckbox
-						checked={ttsEnabled}
+						checked={isTtsAvailable && ttsEnabled}
+						disabled={!isTtsAvailable}
 						onChange={(e: any) => setCachedStateField("ttsEnabled", e.target.checked)}
 						data-testid="tts-enabled-checkbox">
 						<span className="font-medium">{t("settings:notifications.tts.label")}</span>
 					</VSCodeCheckbox>
 					<div className="text-vscode-descriptionForeground text-sm mt-1">
-						{t("settings:notifications.tts.description")}
+						{t(`settings:notifications.tts.${isTtsAvailable ? "description" : "unavailable"}`)}
 					</div>
 				</SearchableSetting>
 
-				{ttsEnabled && (
+				{isTtsAvailable && ttsEnabled && (
 					<div className="flex flex-col gap-3 pl-3 border-l-2 border-vscode-button-background">
 						<SearchableSetting
 							settingId="notifications-tts-speed"

@@ -756,6 +756,7 @@
 		"tts": {
 			"label": "Metinden sese özelliğini etkinleştir",
 			"description": "Etkinleştirildiğinde, Zoo yanıtlarını metinden sese teknolojisi kullanarak sesli okuyacaktır.",
+			"unavailable": "Metin okuma Windows'ta kullanılamaz, çünkü PowerShell gerektirir.",
 			"speedLabel": "Hız"
 		}
 	},

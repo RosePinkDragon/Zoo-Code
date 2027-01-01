@@ -755,6 +755,7 @@
 		"tts": {
 			"label": "Aktifkan text-to-speech",
 			"description": "Ketika diaktifkan, Zoo akan membacakan responnya menggunakan text-to-speech.",
+			"unavailable": "Text-to-speech tidak tersedia di Windows karena memerlukan PowerShell.",
 			"speedLabel": "Kecepatan"
 		}
 	},

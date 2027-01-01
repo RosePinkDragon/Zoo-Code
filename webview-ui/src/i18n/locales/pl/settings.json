@@ -758,6 +758,7 @@
 		"tts": {
 			"label": "Włącz syntezę mowy",
 			"description": "Gdy włączone, Zoo będzie czytać na głos swoje odpowiedzi za pomocą syntezy mowy.",
+			"unavailable": "Zamiana tekstu na mowę nie jest dostępna w systemie Windows, ponieważ wymaga PowerShell.",
 			"speedLabel": "Szybkość"
 		}
 	},

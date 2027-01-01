@@ -757,6 +757,7 @@
 		"tts": {
 			"label": "Habilitar text a veu",
 			"description": "Quan està habilitat, Zoo llegirà en veu alta les seves respostes utilitzant text a veu.",
+			"unavailable": "La conversió de text a veu no està disponible a Windows, perquè necessita PowerShell.",
 			"speedLabel": "Velocitat"
 		}
 	},

@@ -782,6 +782,7 @@
 		"tts": {
 			"label": "啟用文字轉語音",
 			"description": "啟用後，Zoo 將使用文字轉語音功能朗讀其回應。",
+			"unavailable": "文字轉語音需要 PowerShell，因此無法在 Windows 上使用。",
 			"speedLabel": "速度"
 		}
 	},

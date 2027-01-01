@@ -755,6 +755,7 @@
 		"tts": {
 			"label": "음성 합성 활성화",
 			"description": "활성화되면 Zoo는 음성 합성을 사용하여 응답을 소리내어 읽습니다.",
+			"unavailable": "텍스트 음성 변환은 PowerShell이 필요하므로 Windows에서 사용할 수 없습니다.",
 			"speedLabel": "속도"
 		}
 	},
