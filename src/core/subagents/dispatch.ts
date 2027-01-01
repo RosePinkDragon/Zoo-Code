@@ -3,7 +3,6 @@ import { prepareApiConversationMessage } from "../task/apiConversationHistory"
 import { realpathSync } from "node:fs"
 import path from "node:path"
 import * as vscode from "vscode"
-import { z } from "zod"
 import {
 	type ClineMessage,
 	type Experiments,
@@ -31,6 +30,7 @@ import { subagents, type SubagentWorker } from "./manager"
 import { runAgent, type Conversation } from "./runner"
 import { t } from "../../i18n"
 import { editWorkspace } from "./edit"
+import { applyInput, messageInput, readInput, startInput, statusInput, stopInput, waitInput } from "./input"
 import {
 	type EditOperation,
 	editOperationSchema,
@@ -53,21 +53,10 @@ import {
 } from "./worktree"
 import { arePathsEqual } from "../../utils/path"
 
-const ids = z.array(z.string().uuid()).max(8)
-export const startInput = z
-	.object({
-		message: z.string().trim().min(1).max(16000),
-		title: z.string().trim().max(120).nullish(),
-		edit: z.boolean().nullish(),
-		review_id: z.string().uuid().nullish(),
-	})
-	.strict()
-
 /** The folder for the copies of editing agents. The name is short because Windows limits the length of a path. */
 export const agentStorage = (context: { globalStorageUri: vscode.Uri }) =>
 	path.join(context.globalStorageUri.fsPath, "wt")
 
-export const applyInput = z.object({ id: z.string().uuid(), discard: z.boolean().nullish() }).strict()
 const EDIT_DENIED = "The current mode or settings do not allow an agent to edit files."
 const COPY_GONE = "The copy of this agent no longer exists. Start a new agent."
 // Zoo deletes an unused copy after this time, also if its changes are not in the project.
@@ -175,8 +164,6 @@ async function clearChanges(task: Task, id: string) {
 	await task.persistSubagentResult(approval)
 }
 
-export const messageInput = z.object({ id: z.string().uuid(), message: z.string().trim().min(1).max(16000) }).strict()
-
 export async function dispatchSubagent(
 	task: Task,
 	name: (typeof subagentTools)[number],
@@ -192,14 +179,14 @@ export async function dispatchSubagent(
 		throw new Error("Subagents are unavailable.")
 	switch (name) {
 		case "stop_agent":
-			return subagents.stop(z.object({ id: z.string().uuid() }).parse(input).id, task)
+			return subagents.stop(readInput(stopInput, input).id, task)
 		case "message_agent": {
-			const { id, message } = messageInput.parse(input)
+			const { id, message } = readInput(messageInput, input)
 			subagents.configure(true, context.getGlobalState("subagentMaxConcurrency"))
 			return subagents.message(task, id, message, approval)
 		}
 		case "apply_agent_changes": {
-			const { id, discard } = applyInput.parse(input)
+			const { id, discard } = readInput(applyInput, input)
 			const { workspace, changes } = await readChanges(task, id, policy, discard)
 			if (discard) {
 				await removeAgentWorkspace(agentStorage(context), workspace)
@@ -227,21 +214,15 @@ export async function dispatchSubagent(
 			return { id, applied: changes, note: "The changes are in the project. Run the tests or checks that apply." }
 		}
 		case "get_agent_status": {
-			const selected = z.object({ ids: ids.nullish() }).parse(input).ids
+			const selected = readInput(statusInput, input).ids
 			return subagents.status(task, selected?.length ? selected : undefined)
 		}
 		case "wait_agent": {
-			const request = z
-				.object({
-					ids: ids.min(1),
-					mode: z.enum(["all", "any"]).nullish(),
-					timeout_ms: z.number().int().min(1).max(120000).nullish(),
-				})
-				.parse(input)
+			const request = readInput(waitInput, input)
 			return subagents.wait(task, request.ids, request.mode ?? "all", request.timeout_ms ?? 30000)
 		}
 		case "spawn_agent": {
-			const { message, title, edit, review_id } = startInput.parse(input)
+			const { message, title, edit, review_id } = readInput(startInput, input)
 			const mode = task.taskMode
 			const config = { ...task.apiConfiguration }
 			const requirements = buildToolRequirements(policy.disabledTools, policy.modelInfo)

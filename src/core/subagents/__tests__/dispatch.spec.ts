@@ -5,7 +5,6 @@ import os from "node:os"
 import path from "node:path"
 import { RooProtectedController } from "../../protect/RooProtectedController"
 import { randomUUID } from "node:crypto"
-import { ZodError } from "zod"
 import { onTestFinished } from "vitest"
 import { mkdtemp, realpath, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
@@ -495,7 +494,9 @@ describe("subagent tool dispatch", () => {
 		{ field: "title", input: { message: "Review", title: "b".repeat(121) } },
 	])("rejects an oversized $field before starting a worker", async ({ input }) => {
 		const { task, policy } = setup()
-		await expect(dispatchSubagent(task, "spawn_agent", input, "call", policy)).rejects.toBeInstanceOf(ZodError)
+		await expect(dispatchSubagent(task, "spawn_agent", input, "call", policy)).rejects.toThrow(
+			"The arguments are not valid.",
+		)
 		expect(build).not.toHaveBeenCalled()
 		expect(subagents.status(task)).toEqual([])
 	})
@@ -518,14 +519,16 @@ describe("subagent tool dispatch", () => {
 		const ids = Array.from({ length: 9 }, (_, i) => subagents.spawn(task, String(i), "review", async () => "done"))
 		const accepted = await dispatchSubagent(task, name, { ids: ids.slice(0, 8) }, "ok", policy)
 		expect("agents" in accepted ? accepted.agents : accepted).toHaveLength(8)
-		await expect(dispatchSubagent(task, name, { ids }, "too-many", policy)).rejects.toBeInstanceOf(ZodError)
+		await expect(dispatchSubagent(task, name, { ids }, "too-many", policy)).rejects.toThrow(
+			"The arguments are not valid.",
+		)
 	})
 
 	it.each([0, 120001])("rejects a wait timeout of %i ms before ID lookup", async (timeout_ms) => {
 		const { task, policy } = setup()
 		await expect(
 			dispatchSubagent(task, "wait_agent", { ids: [randomUUID()], timeout_ms }, "wait", policy),
-		).rejects.toBeInstanceOf(ZodError)
+		).rejects.toThrow("The arguments are not valid.")
 	})
 
 	it.each([1, 120000])("accepts the wait boundary of %i ms", async (timeout_ms) => {

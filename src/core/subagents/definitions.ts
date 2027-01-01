@@ -54,7 +54,7 @@ export const agentDefinitions = [
 				type: ["string", "null"],
 				description:
 					"To review the changes of a finished agent before you apply them, give its ID. " +
-					"The new agent reads that copy and gets the diff. Otherwise use null.",
+					"The new agent reads that copy and gets the diff. Use null for every other agent.",
 			},
 		},
 	),

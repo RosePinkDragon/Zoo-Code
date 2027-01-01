@@ -42,7 +42,8 @@ import { mcpLoadTool } from "../tools/McpLoadTool"
 import { generateImageTool } from "../tools/GenerateImageTool"
 import { applyDiffTool as applyDiffToolClass } from "../tools/ApplyDiffTool"
 import { isValidToolName, validateToolUse } from "../tools/validateToolUse"
-import { dispatchSubagent, messageInput, startInput, applyInput, readChanges } from "../subagents/dispatch"
+import { dispatchSubagent, readChanges } from "../subagents/dispatch"
+import { applyInput, messageInput, readInput, startInput } from "../subagents/input"
 import { subagents } from "../subagents/manager"
 import { buildToolRequirements, type RequestPolicySnapshot } from "../prompts/tools/effective-tool-policy"
 import { codebaseSearchTool } from "../tools/CodebaseSearchTool"
@@ -1067,7 +1068,7 @@ async function presentAssistantMessageBlock(cline: Task, policySnapshot: Request
 						try {
 							let approval: ClineMessage | undefined
 							if (block.name === "spawn_agent") {
-								const { message, edit } = startInput.parse(block.nativeArgs)
+								const { message, edit } = readInput(startInput, block.nativeArgs)
 								const text = JSON.stringify({
 									tool: "spawnAgent",
 									...(edit && { agentEdits: true }),
@@ -1081,7 +1082,7 @@ async function presentAssistantMessageBlock(cline: Task, policySnapshot: Request
 								)
 							}
 							if (block.name === "message_agent") {
-								const { id, message } = messageInput.parse(block.nativeArgs)
+								const { id, message } = readInput(messageInput, block.nativeArgs)
 								const agentTitle = subagents.messageTitle(cline, id)
 								const text = JSON.stringify({
 									tool: "spawnAgent",
@@ -1096,7 +1097,7 @@ async function presentAssistantMessageBlock(cline: Task, policySnapshot: Request
 								)
 							}
 							if (block.name === "apply_agent_changes") {
-								const { id, discard } = applyInput.parse(block.nativeArgs)
+								const { id, discard } = readInput(applyInput, block.nativeArgs)
 								const { title, changes, diff, diffFile } = await readChanges(
 									cline,
 									id,
