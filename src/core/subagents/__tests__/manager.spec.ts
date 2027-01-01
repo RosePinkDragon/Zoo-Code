@@ -43,7 +43,8 @@ describe("SubagentManager", () => {
 		const { agents } = await manager.wait(owner, [id], "all", 1000)
 		const steps = manager.steps(id, owner)!
 		expect(steps).toHaveLength(300)
-		expect(steps[0]).toEqual({ kind: "task", text: "the task" })
+		expect(steps[0]).toEqual({ id: 0, kind: "task", text: "the task" })
+		expect(steps.at(-1)!.id).toBe(401)
 		expect(steps.at(-1)!.text).toHaveLength(2000)
 		expect(agents[0]).not.toHaveProperty("steps")
 		expect(agents[0]).not.toHaveProperty("step")

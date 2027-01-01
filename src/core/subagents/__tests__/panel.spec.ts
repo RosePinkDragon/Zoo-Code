@@ -114,7 +114,7 @@ it("sends steps only for the selected run", async () => {
 		const { agents } = surface.post.mock.lastCall![0]
 		expect(agents.map(({ steps }: { steps?: unknown }) => steps)).toEqual([
 			undefined,
-			[{ kind: "task", text: "look" }],
+			[{ id: 0, kind: "task", text: "look" }],
 		])
 	} finally {
 		surface.close()

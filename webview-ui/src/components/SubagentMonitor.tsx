@@ -137,15 +137,13 @@ const Steps = memo(
 	function Steps({ steps }: { steps: Step[] }) {
 		return (
 			<ol className="m-0 list-none p-0">
-				{steps.map((step, index) => (
-					<StepRow key={index} step={step} />
+				{steps.map((step) => (
+					<StepRow key={step.id} step={step} />
 				))}
 			</ol>
 		)
 	},
-	// The log only grows, or drops its second step at the limit, so these two values show each change.
-	(before, after) =>
-		before.steps.length === after.steps.length && before.steps.at(-1)?.text === after.steps.at(-1)?.text,
+	(before, after) => before.steps.at(-1)?.id === after.steps.at(-1)?.id,
 )
 
 function Detail({ agent, now }: { agent: Agent; now: number }) {
@@ -157,12 +155,13 @@ function Detail({ agent, now }: { agent: Agent; now: number }) {
 	const steps = agent.steps ?? []
 	const note = steps.findLast((step) => step.kind === "note")
 	// The model wrote this text before its last tool call, so the steps already show it.
-	const repeated = live && showSteps && !!note && agent.output.trim().startsWith(note.text)
+	const repeated = live && showSteps && !!note && agent.output.trim().slice(0, 2000) === note.text
 	const stoppable = agent.state === "running" || agent.state === "queued"
+	const lastStep = agent.steps?.at(-1)?.id
 	useLayoutEffect(() => {
 		const node = container.current
 		if (follow && node) node.scrollTop = node.scrollHeight
-	}, [agent.output, agent.steps?.length, follow, agent.error])
+	}, [agent.output, lastStep, follow, agent.error])
 	const phase = phaseLabel(t, agent.phase)
 	const reason =
 		agent.stopReason === "timeout"
@@ -268,7 +267,7 @@ function Detail({ agent, now }: { agent: Agent; now: number }) {
 						<p className="text-vscode-descriptionForeground">{t("common:subagents.waiting")}</p>
 					) : null}
 				</div>
-				{!follow && agent.state === "running" && agent.output && (
+				{!follow && agent.state === "running" && (agent.output || steps.length > 0) && (
 					<button
 						className="absolute bottom-3 right-4 flex items-center gap-1 rounded-full bg-vscode-button-background px-3 py-1.5 text-vscode-button-foreground shadow-lg"
 						onClick={() => setFollow(true)}>

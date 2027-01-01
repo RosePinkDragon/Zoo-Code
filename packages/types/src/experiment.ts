@@ -70,6 +70,8 @@ export type FinishedSubagent = z.infer<typeof finishedSubagentSchema>
 
 /** One entry in the activity log of a run. Only the monitor shows it. It is not saved or sent to the parent model. */
 export interface SubagentStep {
+	/** Increases by one for each step, also after old steps are dropped. */
+	id: number
 	kind: "task" | "note" | "tool" | "correction" | "retry"
 	text: string
 	failed?: boolean

@@ -277,7 +277,7 @@ it("shows the steps of a live run and hides the live text that they repeat", () 
 		{ kind: "note", text: "I will look." },
 		{ kind: "tool", text: "read_file src/a.ts" },
 		{ kind: "tool", text: "read_file src/b.ts", failed: true },
-	]
+	].map((step, id) => ({ ...step, id }))
 	const update = (change: object) =>
 		act(() => {
 			const agent = { id: "one", parent: "p", title: "Login", state: "running", activity: "", tokens: 0 }

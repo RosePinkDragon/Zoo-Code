@@ -15,7 +15,7 @@ import { readFinishedSubagents } from "./history"
 type State = SubagentSnapshot["state"]
 type Owner = { readonly taskId: string; persistSubagentResult?: (approval: ClineMessage) => Promise<void> }
 export type SubagentChange = Partial<
-	Pick<SubagentSnapshot, "activity" | "output" | "tokens" | "phase" | "request"> & { step: SubagentStep }
+	Pick<SubagentSnapshot, "activity" | "output" | "tokens" | "phase" | "request"> & { step: Omit<SubagentStep, "id"> }
 >
 const MAX_STEPS = 300
 const MAX_STEP_TEXT = 2000
@@ -88,6 +88,7 @@ export class SubagentManager {
 			}
 			this.cancel(run)
 			this.runs.delete(id)
+			this.stepLog.get(owner)?.delete(id)
 		}
 		this.history.set(owner, readFinishedSubagents(owner.taskId, messages, apiHistory))
 		this.notify()
@@ -112,12 +113,12 @@ export class SubagentManager {
 		return parent && this.stepLog.get(parent)?.get(id)?.slice()
 	}
 
-	private addStep({ owner, snapshot }: Run, step: SubagentStep) {
+	private addStep({ owner, snapshot }: Run, step: Omit<SubagentStep, "id">) {
 		const log = this.stepLog.get(owner) ?? new Map<string, SubagentStep[]>()
 		this.stepLog.set(owner, log)
 		const steps = log.get(snapshot.id) ?? []
 		log.set(snapshot.id, steps)
-		steps.push({ ...step, text: step.text.trim().slice(0, MAX_STEP_TEXT) })
+		steps.push({ ...step, id: (steps.at(-1)?.id ?? -1) + 1, text: step.text.trim().slice(0, MAX_STEP_TEXT) })
 		// Keep the first step because it holds the task.
 		if (steps.length > MAX_STEPS) steps.splice(1, 1)
 	}
