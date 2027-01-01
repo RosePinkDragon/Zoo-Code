@@ -198,6 +198,8 @@ describe("subagent research", () => {
 		for (const bare of [
 			'<tool_call>{"name":"read_file"}',
 			"<|start|>assistant<|channel|>commentary to=functions.read_file",
+			"assistantcommentary to=functions.read_file",
+			'```\nread_file{"path": "x"}\n```',
 		])
 			await expect(last(bare)).rejects.toThrow("tool call parser")
 	})
