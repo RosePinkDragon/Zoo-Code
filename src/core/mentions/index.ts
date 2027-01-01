@@ -37,7 +37,10 @@ export async function openMention(cwd: string, mention?: string): Promise<void> 
 	} else if (mention === "problems") {
 		vscode.commands.executeCommand("workbench.actions.view.problems")
 	} else if (mention === "terminal") {
-		vscode.commands.executeCommand("workbench.action.terminal.focus")
+		// With no open terminal, this command starts the default one. On Windows that can be PowerShell.
+		if (process.platform !== "win32" || vscode.window.terminals.length > 0) {
+			vscode.commands.executeCommand("workbench.action.terminal.focus")
+		}
 	} else if (mention.startsWith("http")) {
 		vscode.env.openExternal(vscode.Uri.parse(mention))
 	}

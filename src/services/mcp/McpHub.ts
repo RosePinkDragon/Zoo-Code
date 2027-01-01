@@ -50,6 +50,7 @@ import { McpOAuthFlow, type McpOAuthFlowOutcome } from "./McpOAuthFlow"
 import { McpOAuthClientProvider, UnsafeOAuthEndpointError } from "./McpOAuthClientProvider"
 import { arePathsEqual, getWorkspacePath } from "../../utils/path"
 import { injectVariables } from "../../utils/config"
+import { BaseTerminal } from "../../integrations/terminal/BaseTerminal"
 import { safeWriteJson, SKIP_JSON_WRITE } from "../../utils/safeWriteJson"
 import { sanitizeMcpName, toolNamesMatch } from "../../utils/mcp-name"
 import { ToolRouter } from "../tools/ToolRouter"
@@ -782,6 +783,18 @@ export class McpHub {
 
 			// Inject variables to the config (environment, magic variables,...)
 			const configInjected = await this.expandServerConfig(config)
+
+			if (configInjected.type === "stdio" && process.platform === "win32") {
+				// This fork never starts PowerShell on Windows, also not for an MCP server.
+				const { command, args = [] } = configInjected
+				const program = /^cmd(\.exe)?$/i.test(command) ? (args[1] ?? "") : command
+
+				if (BaseTerminal.isPowerShell(program)) {
+					this.addStoppedConnection(name, config, source, "PowerShell is not available on Windows.")
+					await this.notifyWebviewOfServerChanges()
+					return
+				}
+			}
 
 			if (configInjected.type === "stdio") {
 				// On Windows, wrap commands with cmd.exe to handle non-exe executables like npx.ps1

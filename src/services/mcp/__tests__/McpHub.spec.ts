@@ -2656,6 +2656,23 @@ describe("McpHub", () => {
 			)
 		})
 
+		it.each([
+			["powershell.exe", []],
+			["pwsh", []],
+			["cmd", ["/c", "powershell"]],
+		])("does not start PowerShell on Windows: %s %j", async (command, args) => {
+			vi.mocked(fs.readFile).mockResolvedValue(
+				JSON.stringify({ mcpServers: { "test-powershell-server": { command, args } } }),
+			)
+
+			const mcpHub = new McpHub(mockProvider as ClineProvider)
+			await mcpHub.waitUntilReady()
+
+			expect(StdioClientTransport).not.toHaveBeenCalled()
+			expect(mcpHub.getServers()[0]).toMatchObject({ status: "disconnected" })
+			expect(mcpHub.getServers()[0].error).toContain("PowerShell is not available")
+		})
+
 		it("should not wrap commands on non-Windows platforms", async () => {
 			// Mock non-Windows platform
 			Object.defineProperty(process, "platform", {
