@@ -51,6 +51,7 @@ const sharedAllowedModules = [
 	"@roo-code/types(/|$)",
 	"@roo-code/core/browser$",
 	"shell-quote$",
+	"zod$",
 ]
 const sharedDisallowedModuleRegex = `^(?!(${sharedAllowedModules.join("|")}))`
 // An esquery regex literal ends at the first "/", so write each "/" as \x2F in the selector.

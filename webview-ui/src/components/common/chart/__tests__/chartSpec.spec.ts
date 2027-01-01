@@ -1,4 +1,4 @@
-import { type CategoryChart, formatValue, niceTicks, parseChart, stackSegments, valueDomain } from "../chartSpec"
+import { type CategoryChart, formatValue, niceTicks, parseChart, stackSegments, valueDomain } from "@roo/chartSpec"
 
 const parse = (spec: unknown) => parseChart(JSON.stringify(spec))
 const category = (spec: unknown) => {
