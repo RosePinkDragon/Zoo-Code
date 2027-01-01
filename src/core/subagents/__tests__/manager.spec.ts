@@ -22,6 +22,16 @@ describe("SubagentManager", () => {
 		manager.dispose()
 	})
 
+	it("ends a wait on shutdown while the result of a queued run is still being saved", async () => {
+		const manager = setup(1)
+		const task = { ...owner, persistSubagentResult: () => new Promise<void>(() => {}) }
+		manager.spawn(task, "a", "busy", () => new Promise(() => {}))
+		const queued = manager.spawn(task, "b", "queued", async () => "", { type: "ask", ask: "tool", ts: 1 })
+		const waiting = manager.wait(task, [queued], "all", 60_000)
+		manager.dispose()
+		expect((await waiting).agents[0].state).toBe("cancelled")
+	})
+
 	it("still answers for a finished run that another task pushed out", async () => {
 		const manager = setup(8)
 		const first = manager.spawn(owner, "a", "first", async () => "done")

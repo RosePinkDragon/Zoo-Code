@@ -160,6 +160,7 @@ describe("subagent research", () => {
 	it.each([
 		"The parser looks for <tool_call> in line 4.",
 		"<tool_call> is matched in runner.ts:4.",
+		"gpt-oss writes to=functions.NAME before a call.",
 		"The block ends with </tool_call>",
 		'Use read_file to open it. The JSON has a "name" field.',
 	])("accepts the answer %s", async (text) => {
@@ -194,7 +195,27 @@ describe("subagent research", () => {
 			return runAgent({ ...request, requestLimit: 2 })
 		}
 		expect(await last('Found in a.ts:3.\n<tool_call>{"name":"read_file"}')).toBe("Found in a.ts:3.")
-		await expect(last('<tool_call>{"name":"read_file"}')).rejects.toThrow("tool call parser")
+		for (const bare of [
+			'<tool_call>{"name":"read_file"}',
+			"<|start|>assistant<|channel|>commentary to=functions.read_file",
+		])
+			await expect(last(bare)).rejects.toThrow("tool call parser")
+	})
+
+	it("keeps the whole text when the last request also sends a broken call", async () => {
+		const request = options([])
+		const read = { type: "tool_call" as const, id: "a", name: "read_file", arguments: '{"path":"x"}' }
+		request.api.createMessage
+			.mockReset()
+			.mockReturnValueOnce(asyncStreamFrom([read]))
+			.mockReturnValueOnce(
+				asyncStreamFrom([
+					{ type: "text", text: "Found in a.ts:3." },
+					{ ...read, arguments: "{" },
+				]),
+			)
+		expect(await runAgent({ ...request, requestLimit: 2 })).toBe("Found in a.ts:3.")
+		expect(request.api.createMessage.mock.calls[0][0]).toContain("at most 2 requests")
 	})
 
 	it("corrects a mistake after a tool result with alternating roles", async () => {

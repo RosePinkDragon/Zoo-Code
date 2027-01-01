@@ -33,8 +33,11 @@ export const agentDefinitions = [
 			message: {
 				type: "string",
 				description:
-					"Give one self-contained question, relevant paths or context, and the evidence to return. " +
-					"Each agent needs a distinct scope. Ask for file references.",
+					"The agent sees only this text, not the chat. Write three parts: one specific question, " +
+					"the files or folders to start with, and the exact answer to return, with file references. " +
+					"Good: 'How does login refresh an expired token? Start in src/auth. Return the functions in call order " +
+					"with file and line.' Too broad: 'Analyze the auth code.' " +
+					"Split a broad topic into several agents with distinct scopes.",
 			},
 			title: {
 				type: ["string", "null"],

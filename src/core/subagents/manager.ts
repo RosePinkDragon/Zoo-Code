@@ -288,7 +288,11 @@ export class SubagentManager {
 				}
 				const timer = setTimeout(finish, timeout)
 				const unsubscribe = this.subscribe(() => {
-					if (settled() || runs.some(({ snapshot }) => !snapshot.ended && !this.runs.has(snapshot.id)))
+					if (
+						this.disposed ||
+						settled() ||
+						runs.some(({ snapshot }) => !snapshot.ended && !this.runs.has(snapshot.id))
+					)
 						finish()
 				})
 			})
