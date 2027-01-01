@@ -38,7 +38,7 @@ import { OutputInterceptor } from "../../integrations/terminal/OutputInterceptor
 import { Package } from "../../shared/package"
 import { t } from "../../i18n"
 import { getTaskDirectoryPath } from "../../utils/storage"
-import { getShell } from "../../utils/shell"
+import { getKnownShell } from "../../utils/shell"
 import { BaseTool, ToolCallbacks } from "./BaseTool"
 
 export { ShellIntegrationError } from "../../integrations/terminal/types"
@@ -453,6 +453,8 @@ export class ExecuteCommandTool extends BaseTool<"execute_command"> {
 		const aborted = new AbortController()
 		const abort = () => aborted.abort()
 		task.once(RooCodeEventName.TaskAborted, abort)
+		// The task can stop before the line above.
+		if (task.abort) abort()
 		const review = await reviewCommand({
 			abortSignal: aborted.signal,
 			command,
@@ -463,7 +465,7 @@ export class ExecuteCommandTool extends BaseTool<"execute_command"> {
 				latest,
 				fromAgent: !!task.parentTaskId,
 			},
-			shell: toCommandShell(getShell()),
+			shell: toCommandShell(getKnownShell()),
 			isDenied: async (simple) => {
 				const result = await checkAutoApproval({ state, cwd, ask: "command", text: simple })
 				return result.decision === "deny" && result.autoDeny?.kind === "denylist"

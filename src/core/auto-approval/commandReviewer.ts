@@ -9,10 +9,7 @@ const REVIEW_TIMEOUT_MS = 20_000
 const MAX_CONTEXT_CHARS = 2_000
 
 /** The reviewer knows the syntax of these shells. Undefined means that the user always decides. */
-export function toCommandShell(
-	shellPath: string,
-	platform: NodeJS.Platform = process.platform,
-): CommandShell | undefined {
+export function toCommandShell(shellPath = "", platform: NodeJS.Platform = process.platform): CommandShell | undefined {
 	const name = (shellPath.split(/[\\/]/).pop() ?? "").toLowerCase()
 	if (platform === "win32") {
 		// bash.exe in System32 is WSL, which has its own file system.
@@ -68,8 +65,8 @@ export function parseReview(answer: string): Pick<CommandReview, "decision" | "r
 		.replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/, "$1")
 	try {
 		const { decision, reason } = reviewSchema.parse(JSON.parse(text))
-		// JSON.parse keeps the last value when a key is repeated.
-		if ((text.match(/"decision"/g) ?? []).length === 1)
+		// JSON.parse keeps the last value when a key is repeated, and \u can hide a repeated key.
+		if ((text.match(/"decision"/g) ?? []).length === 1 && !text.includes("\\u"))
 			return { decision: decision === "safe" ? "allow" : "ask", reason: reason.slice(0, 300) }
 	} catch {
 		// Handled below.

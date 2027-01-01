@@ -281,18 +281,25 @@ function getSafeFallbackShell(): string {
 // 5) Publicly Exposed Shell Getter
 // -----------------------------------------------------
 
-export function getShell(): string {
-	let shell: string | null = null
-
+function getConfiguredShell(): string | null {
 	// 1. Explicit execa shell path — when set, execa uses this exact executable
 	//    regardless of VS Code profile settings.
-	shell = BaseTerminal.getExecaShellPath() ?? null
-
 	// 2. Inline Terminal active: execa spawns commands in its own default
 	//    shell, so the VS Code terminal profile does not run them (issue #1568).
-	if (!shell) {
-		shell = BaseTerminal.getShellIntegrationDisabled() ? execaDefaultShellForPlatform() : getShellFromVSCode()
-	}
+	return (
+		BaseTerminal.getExecaShellPath() ||
+		(BaseTerminal.getShellIntegrationDisabled() ? execaDefaultShellForPlatform() : getShellFromVSCode())
+	)
+}
+
+/** Like getShell(), but undefined when getShell() has to guess or to replace the shell. */
+export function getKnownShell(): string | undefined {
+	const shell = getConfiguredShell()
+	return shell && isShellAllowed(shell) ? shell : undefined
+}
+
+export function getShell(): string {
+	let shell = getConfiguredShell()
 
 	// 3. If no shell from VS Code, try userInfo()
 	if (!shell) {

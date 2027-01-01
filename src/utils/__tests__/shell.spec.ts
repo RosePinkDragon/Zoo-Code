@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import * as vscode from "vscode"
 import { existsSync } from "fs"
 import { userInfo } from "os"
-import { getShell } from "../shell"
+import { getKnownShell, getShell } from "../shell"
 import { BaseTerminal } from "../../integrations/terminal/BaseTerminal"
 import { Terminal } from "../../integrations/terminal/Terminal"
 
@@ -773,5 +773,40 @@ describe("Shell Detection Tests", () => {
 			const { getShell: freshGetShell } = await import("../shell")
 			expect(freshGetShell()).toBe("C:\\Windows\\System32\\cmd.exe")
 		})
+	})
+})
+
+describe("getKnownShell", () => {
+	const originalPlatform = process.platform
+	const configure = (profile: unknown) => {
+		Object.defineProperty(process, "platform", { value: "win32", configurable: true })
+		vi.spyOn(BaseTerminal, "getExecaShellPath").mockReturnValue(undefined)
+		vi.spyOn(BaseTerminal, "getShellIntegrationDisabled").mockReturnValue(false)
+		vi.spyOn(Terminal, "getProfileShell").mockReturnValue(undefined)
+		vi.spyOn(Terminal, "getConfiguredDefaultProfileName").mockReturnValue("Git Bash")
+		vi.spyOn(Terminal, "getConfiguredProfiles").mockReturnValue({ "Git Bash": profile } as never)
+	}
+	afterEach(() => {
+		vi.restoreAllMocks()
+		Object.defineProperty(process, "platform", { value: originalPlatform, configurable: true })
+	})
+
+	it("does not report cmd for a Git Bash profile that it cannot resolve", () => {
+		configure({ source: "Git Bash" })
+		expect(getShell()).toMatch(/cmd\.exe$/i)
+		expect(getKnownShell()).toBeUndefined()
+	})
+
+	it("does not report the replacement for a shell that is not allowed", () => {
+		configure({ path: "D:\\Tools\\Git\\bin\\bash.exe" })
+		expect(getKnownShell()).toBeUndefined()
+	})
+
+	it("reports cmd for the inline terminal", () => {
+		configure({ source: "Git Bash" })
+		vi.spyOn(BaseTerminal, "getShellIntegrationDisabled").mockReturnValue(true)
+		vi.stubEnv("COMSPEC", "C:\\Windows\\System32\\cmd.exe")
+		expect(getKnownShell()).toBe("C:\\Windows\\System32\\cmd.exe")
+		vi.unstubAllEnvs()
 	})
 })

@@ -21,13 +21,20 @@ interface Rule {
 	git?: boolean
 	/** Runs code of the project. Its arguments use a small character set. */
 	project?: boolean
+	/** Creates what its arguments name, so a pattern without a match becomes a name. */
+	creates?: boolean
 }
 
 const NONE = /^$/
-/** Project tools read their options from the project, so any plain option is accepted. Its value is still checked. */
-const PLAIN =
-	/^(?!--(?:ui|api|open|watch|watchAll|inspect|inspect-brk)\b)(?:-([a-zA-Z])\1*|--[a-zA-Z][\w-]*(?:\.[\w-]+)*(?:=.*)?)$/
+/** Options for a test, lint or build script, whatever tool is behind it. */
+const TOOL_OPTIONS =
+	"-t|--testNamePattern|--run|--coverage|--no-coverage|--watch=false|--watchAll=false|--ci|--silent|--verbose|--bail|--fix|--check|--noEmit|--reporter=(?:default|verbose|dot|basic)"
 const PROJECT_TEXT = /^(?:-t|-k|-g|--testNamePattern|--grep)$/
+const tool = (extra = ""): Rule => ({
+	options: new RegExp(`^(?:${TOOL_OPTIONS}${extra && "|" + extra})$`),
+	textOptions: PROJECT_TEXT,
+	project: true,
+})
 const DIFF_OPTIONS =
 	/^(?:-[pwbsn]|-\d+|-n\d+|--(?:stat|shortstat|summary|name-only|name-status|cached|staged|patch|no-patch|no-color|oneline|graph|all|decorate|follow|no-merges|merges|first-parent|abbrev-commit|reverse)|--(?:since|until|author|grep|format|pretty|max-count|unified)=.*)$/
 const GIT_TEXT = /^--(?:since|until|author|grep|format|pretty|message)$/
@@ -42,16 +49,16 @@ const READ: Record<string, Rule> = {
 	stat: { options: NONE },
 	file: { options: /^-b$/ },
 	du: { options: /^(?:-[shac]+|-d\d+)$/ },
-	diff: { options: /^(?:-[uqrwbBN]+|-U\d+|--brief|--no-dereference)$/ },
+	diff: { options: /^(?:-[uqwbB]+|-U\d+|--brief)$/ },
 	grep: {
 		options:
-			/^(?:-[nirclwvEFHhosqIxP]+|-[ABCm]\d*|--(?:include|exclude|exclude-dir|max-count|context)(?:=.*)?|--color=never)$/,
+			/^(?:-[nirclwvEFHhosqIxP]+|-[ABCm]\d*|--(?:include|exclude|exclude-dir)(?:=.*)?|--(?:max-count|context)=\d+|--color=never)$/,
 		textOptions: /^--(?:include|exclude|exclude-dir)$/,
 		pattern: true,
 	},
 	rg: {
 		options:
-			/^(?:-[nilcwvFSsUoN]+|-[ABCmgtT]\d*|--(?:files-with-matches|line-number|no-heading|ignore-case|fixed-strings|count|hidden)|--(?:glob|type|max-count|context|color)=.*)$/,
+			/^(?:-[nilcwvFSsUoN]+|-[ABCmgtT]\d*|--(?:files-with-matches|line-number|no-heading|ignore-case|fixed-strings|count|hidden)|--(?:glob|type)(?:=.*)?|--(?:max-count|context|color)=\w+)$/,
 		textOptions: /^(?:-[gtT]|--glob|--type)$/,
 		pattern: true,
 	},
@@ -65,8 +72,8 @@ const READ: Record<string, Rule> = {
 	},
 	echo: { options: /^-n$/ },
 	which: { options: NONE },
-	mkdir: { options: /^-p$/ },
-	touch: { options: NONE },
+	mkdir: { options: /^-p$/, creates: true },
+	touch: { options: NONE, creates: true },
 }
 const CMD: Record<string, Rule> = {
 	dir: { options: /^\/(?:[sbwqplnx]|a(?::?-?[dhsrail])*|o(?::?-?[nsedg])*|t:[caw])$/i },
@@ -95,6 +102,7 @@ const GIT: Record<string, Rule> = {
 		options: /^(?:-a|-r|-v|-vv|--list|--show-current|--all)$/,
 		operands: (operands) => !operands.length,
 	},
+	stash: { options: NONE, operands: (operands) => operands.join() === "list" },
 	add: { options: /^(?:-A|-u|--all|--update)$/ },
 	commit: { options: /^(?:-m|-am|-a|--message(?:=.*)?|--all)$/, textOptions: /^(?:-m|-am|--message)$/ },
 }
@@ -104,14 +112,27 @@ const SCRIPT =
 const SIDE_EFFECT_SCRIPT =
 	/deploy|publish|release|upload|push|prod|clean|reset|drop|delete|remove|migrat|seed|install|watch|serve|start/i
 const isProjectScript = (name: string | undefined) => !!name && SCRIPT.test(name) && !SIDE_EFFECT_SCRIPT.test(name)
-const TOOLS = new Set(["vitest", "jest", "mocha", "eslint", "stylelint", "prettier", "tsc"])
-const PROJECT: Rule = { options: PLAIN, textOptions: PROJECT_TEXT, project: true }
+const TOOLS: Record<string, Rule> = {
+	vitest: tool("--maxWorkers=\\d+|--no-file-parallelism"),
+	jest: tool("-i|--runInBand|--maxWorkers=\\d+"),
+	mocha: tool("-g|--grep|--exit"),
+	eslint: tool("--quiet|--max-warnings=\\d+|--no-warn-ignored"),
+	stylelint: tool("--quiet"),
+	prettier: tool("-w|--write|-c|-l|--list-different"),
+	tsc: tool("-p|--project|-b|--build|--pretty|--pretty=false|--skipLibCheck"),
+	pytest: tool("-x|-q|-s|-v|-vv|-k|--lf|--ff|--maxfail=\\d+|--tb=\\w+"),
+	mypy: tool("--strict"),
+	ruff: tool("--diff"),
+}
+const SCRIPT_RULE = tool()
 const GO: Rule = { options: /^(?:-v|-race|-short|-count=\d+|-run(?:=.*)?)$/, textOptions: /^-run$/, project: true }
 const CARGO: Rule = {
 	options: /^(?:-q|-p|--(?:release|workspace|all|all-targets|all-features|lib|bins|no-run|check|locked|offline))$/,
 	project: true,
 }
-const VERSION_PROGRAMS = new Set("node npm pnpm yarn python python3 py git go cargo rustc tsc".split(" "))
+const VERSION = /^(?:(?:node|npm|pnpm|yarn|python3?|py|git|cargo|rustc|tsc) --version|(?:node|npm) -v|go version)$/
+/** The first argument of some tools can be a task, for example "init". */
+const TASK_WORD = /^(?:init|install|add|publish|deploy|login|upload|create|update|upgrade|watch|serve|dev|bench|list)$/i
 
 /** Finds the rule for a command and the arguments that it applies to. */
 async function findRule(
@@ -121,9 +142,8 @@ async function findRule(
 ): Promise<{ rule: Rule; args: Word[] } | undefined> {
 	const texts = words.map(({ text }) => text)
 	const name = shell === "cmd" ? texts[0].toLowerCase() : texts[0]
-	const [, first, second, third] = texts
-	if (words.length === 2 && VERSION_PROGRAMS.has(name) && /^(?:--version|-v|version)$/.test(first))
-		return { rule: { options: /^(?:--version|-v)$/, operands: () => true }, args: words.slice(1) }
+	const [, first, second] = texts
+	if (VERSION.test([name, ...texts.slice(1)].join(" "))) return { rule: { options: NONE }, args: [] }
 
 	if (name === "git") {
 		const start = first === "--no-pager" ? 2 : 1
@@ -135,8 +155,8 @@ async function findRule(
 	if (name === "npm" || name === "pnpm" || name === "yarn") {
 		let start = 1
 		while (/^(?:-s|--silent)$/.test(texts[start] ?? "")) start++
-		if (name === "pnpm" && texts[start] === "exec" && TOOLS.has(texts[start + 1]))
-			return { rule: PROJECT, args: words.slice(start + 2) }
+		if (name === "pnpm" && texts[start] === "exec" && Object.hasOwn(TOOLS, texts[start + 1] ?? ""))
+			return { rule: TOOLS[texts[start + 1]], args: words.slice(start + 2) }
 		if (texts[start] === "run") start++
 		if (!isProjectScript(texts[start])) return undefined
 		// Without a built-in of that name, `npm lint` is not a script. npm also reads options that stand before "--".
@@ -144,22 +164,25 @@ async function findRule(
 			if (texts[start - 1] !== "run" && texts[start] !== "test") return undefined
 			if (texts[start + 1] !== undefined && texts[start + 1] !== "--") return undefined
 		}
-		return { rule: PROJECT, args: words.slice(start + 1) }
+		return { rule: SCRIPT_RULE, args: words.slice(start + (name === "npm" ? 2 : 1)) }
 	}
 	if (name === "npx") {
 		const start = /^--no(?:-install)?$/.test(first ?? "") ? 2 : 1
 		const tool = texts[start]
 		// npx downloads a tool that the project does not have.
-		return tool && TOOLS.has(tool) && (await isInstalled(tool))
-			? { rule: PROJECT, args: words.slice(start + 1) }
+		return tool && Object.hasOwn(TOOLS, tool) && (await isInstalled(tool))
+			? { rule: TOOLS[tool], args: words.slice(start + 1) }
 			: undefined
 	}
-	if (TOOLS.has(name) || name === "pytest" || name === "mypy") return { rule: PROJECT, args: words.slice(1) }
-	if (name === "ruff" && /^(?:check|format)$/.test(first ?? "")) return { rule: PROJECT, args: words.slice(2) }
-	if (/^(?:python3?|py)$/.test(name) && first === "-m" && /^(?:pytest|mypy)$/.test(second ?? ""))
-		return { rule: PROJECT, args: words.slice(3) }
-	if (/^(?:python3?|py)$/.test(name) && first === "-m" && second === "ruff" && /^(?:check|format)$/.test(third ?? ""))
-		return { rule: PROJECT, args: words.slice(4) }
+	const isPython = /^(?:python3?|py)$/.test(name) && first === "-m" && /^(?:pytest|mypy|ruff)$/.test(second ?? "")
+	const toolStart = isPython ? 2 : 0
+	const toolName = isPython ? second : name
+	if (Object.hasOwn(TOOLS, toolName)) {
+		if (toolName !== "ruff") return { rule: TOOLS[toolName], args: words.slice(toolStart + 1) }
+		return /^(?:check|format)$/.test(texts[toolStart + 1] ?? "")
+			? { rule: TOOLS.ruff, args: words.slice(toolStart + 2) }
+			: undefined
+	}
 	if (name === "go" && /^(?:test|build|vet)$/.test(first ?? "")) return { rule: GO, args: words.slice(2) }
 	if (name === "cargo" && /^(?:test|build|check|clippy|fmt)$/.test(first ?? ""))
 		return { rule: CARGO, args: words.slice(2) }
@@ -206,15 +229,20 @@ export function splitCommand(command: string, shell: CommandShell): Word[][] | u
 			const literal = plain ? null : quote.exec(part)
 			if (!plain && !literal) break
 			if (plain) quoted = false
-			// A backslash before a closing quote can escape the quote.
-			if (literal && shell === "cmd" && literal[1].endsWith("\\")) return undefined
+			// cmd passes quotes on, and each program reads \" and "" in its own way. Accept quotes only
+			// around a whole word or a whole value, with no backslash beside them.
+			if (literal && shell === "cmd") {
+				const after = part[literal[0].length]
+				if (!/^$|[=:]$/.test(text) || literal[1].endsWith("\\") || (after && !" |&".includes(after)))
+					return undefined
+			}
 			text += plain ? plain[0] : (literal?.[1] ?? literal?.[2] ?? "")
 			length += (plain ?? literal)?.[0].length ?? 0
 		}
 		const next = rest[length]
 		if (!length || (next !== undefined && !" ;|&".includes(next))) return undefined
-		// zsh expands a word that starts with "=". cmd splits some words at ",", ";" and "=".
-		if (!text || (!quoted && /^[=@]/.test(text) && !/^@[\w-]+\/[\w.-]+$/.test(text))) return undefined
+		// zsh expands a word that starts with "=". Programs can read more arguments from "@file".
+		if (!text || /^[=@]/.test(text)) return undefined
 		current.push({ text, quoted })
 		rest = rest.slice(length).replace(/^ +/, "")
 	}
@@ -291,6 +319,9 @@ async function pathProblem(
 	const normal = text.replace(/\\/g, "/")
 	const hasPattern = /[*?]/.test(normal)
 	const isParent = normal.split("/").includes("..")
+	// Windows ignores a dot or a space at the end of a name, so the name here is not the real one.
+	if ((shell === "cmd" || process.platform === "win32") && /(?:[^./]\.+| )(?:\/|$)/.test(normal))
+		return "a name ends with a dot or a space"
 	const isDrive = /^[a-z]:\//i.test(normal)
 	if (/^\/\//.test(normal) || (isDrive && process.platform !== "win32")) return "it uses another drive or computer"
 	// "C:name" uses the current folder of that drive.
@@ -299,8 +330,12 @@ async function pathProblem(
 	if (shell === "cmd" && /(?:^|\/)(?:con|prn|aux|com\d|lpt\d)(?:\.[^/]*)?$/i.test(normal)) return "it uses a device"
 	if (isRevision && SECRET_FILE.test(normal.split(/[:/]/).pop() ?? "")) return SECRET_REASON
 	if (hasPattern && isParent) return "it combines a file pattern with a parent folder"
-	const matches = await expand(path.resolve(cwd, normal).replace(/\\/g, "/"), shell)
+	if ((normal.match(/\*+/g) ?? []).length > 4) return "its file pattern is too complex"
+	const absolute = path.resolve(cwd, normal).replace(/\\/g, "/")
+	const matches = await expand(absolute, shell)
 	if (!matches) return "it matches too many files"
+	// The folder counts also when the pattern matches nothing.
+	if (hasPattern) matches.push(absolute.slice(0, absolute.search(/[^/]*[*?]/)) || "/")
 	if (isParent) {
 		// After a link, ".." leads to another place than the text suggests. Follow each step.
 		let current = path.isAbsolute(normal) ? path.parse(path.resolve(normal)).root : cwd
@@ -386,20 +421,27 @@ export async function checkCommand(
 		const { rule, args } = found
 		// cmd prefers a program in the current folder to the installed one.
 		if (shell === "cmd") {
-			const local = new RegExp(
-				`^${program.replace(/\./g, "\\.")}\\.(?:com|exe|bat|cmd|vbs|vbe|js|jse|wsf|wsh|msc)$`,
-				"i",
-			)
+			const extensions = [".com.exe.bat.cmd.vbs.vbe.js.jse.wsf.wsh.msc", process.env.PATHEXT ?? ""]
+				.join(".")
+				.split(/[.;\s]+/)
+				.filter((extension) => /^\w+$/.test(extension))
+				.join("|")
+			const local = new RegExp(`^${program.replace(/\./g, "\\.")}\\.(?:${extensions})$`, "i")
 			if ((await fs.readdir(folder)).some((name) => local.test(name)))
 				return { reason: `the folder has its own program named ${program}` }
 		}
-		if (rule.git && !(await findUpwards(".git", folder, root)))
-			return { reason: "its Git repository starts outside the workspace" }
+		if (rule.git) {
+			if (!(await exists(path.join(root, ".git"))))
+				return { reason: "the workspace is not the main folder of a Git repository" }
+			// A folder can pose as a repository, and its settings can run programs.
+			for (let current = folder; current !== root; current = path.dirname(current))
+				if ((await exists(path.join(current, ".git"))) || (await exists(path.join(current, "HEAD"))))
+					return { reason: "it runs in another Git repository" }
+		}
 
 		// A program that searches for text in quotes gets it as written. Without quotes, the shell can change it.
 		const isLiteral = ({ text, quoted }: Word) => quoted || !/[*?]/.test(text)
 		const operands: string[] = []
-		let optionsEnded = false
 		let patternSeen = !rule.pattern || args.some(({ text }) => shell === "cmd" && /^\/c:/i.test(text))
 		for (let i = 0; i < args.length; i++) {
 			const { text } = args[i]
@@ -413,40 +455,39 @@ export async function checkCommand(
 				!/^[a-z]:[\\/][^:]*$/i.test(text)
 			)
 				return { reason: "it passes an address to a project tool" }
-			if (text === "--" && !optionsEnded) {
-				// Project tools still read options after "--", because script runners remove it.
-				optionsEnded = !rule.project
-				continue
-			}
-			const isOption =
-				!optionsEnded && (text.startsWith("-") || (rule === CMD[program.toLowerCase()] && text.startsWith("/")))
-			if (isOption) {
+			// Programs disagree on what follows "--".
+			if (text === "--") return { reason: "it uses the option --" }
+			if (/\*\*/.test(text) && !(rule.project && args[i].quoted))
+				return { reason: "it uses a pattern for all subfolders" }
+			if (rule.creates && /[*?]/.test(text)) return { reason: "it creates files from a pattern" }
+			const isSwitch = rule === CMD[program.toLowerCase()] && text.startsWith("/")
+			if (text.startsWith("-") || isSwitch) {
 				if (!rule.options.test(text)) return { reason: `it uses the option ${text}` }
-				if (
-					rule.textOptions?.test(text) &&
-					args[i + 1] &&
-					isLiteral(args[i + 1]) &&
-					!args[i + 1].text.startsWith("-")
-				) {
-					i++
-					// Project tools differ in which options take text, so their values are also checked as paths.
-					if (rule.project) {
-						const problem = await pathProblem(args[i].text, folder, root, shell)
-						if (problem) return { reason: problem }
-					}
-					continue
+				if (rule.textOptions?.test(text)) {
+					const value = args[++i]
+					if (!value || value.text.startsWith("-") || !isLiteral(value))
+						return { reason: `the value of ${text} is not clear` }
+					// Scripts differ in which options take text, so the value is also checked as a path.
+					const problem =
+						rule.project &&
+						(!/^[\w ./=,*+-]*$/.test(value.text)
+							? "it passes special characters to a project tool"
+							: await pathProblem(value.text, folder, root, shell))
+					if (problem) return { reason: problem }
 				}
-				const split = text.indexOf("=")
-				const isText = split > 0 && rule.textOptions?.test(text.slice(0, split))
-				if (split > 0 && !isText) {
-					for (const value of text.slice(split + 1).split(/[=,]/)) {
-						const problem = value && (await pathProblem(value, folder, root, shell))
-						if (problem) return { reason: problem }
-					}
-				}
+				// The lists above accept only values that are text or numbers.
 				continue
 			}
 			operands.push(text)
+			if (rule.project && text === "./...") continue
+			if (
+				rule.project &&
+				!/[./\\*]/.test(text) &&
+				(TASK_WORD.test(text) || !(await exists(path.join(folder, text))))
+			) {
+				if (!(text === "run" && operands.length === 1 && rule === TOOLS.vitest) && rule !== CARGO)
+					return { reason: `it passes the task "${text}" to a project tool` }
+			}
 			const isPattern = !patternSeen
 			patternSeen = true
 			// Without quotes, the shell can turn a pattern into several file names.

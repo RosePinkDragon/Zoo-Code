@@ -22,9 +22,16 @@ beforeAll(async () => {
 	await fs.mkdir(path.join(root, "src"), { recursive: true })
 	await fs.mkdir(path.join(base, "other"))
 	await fs.symlink(path.join(base, "other"), path.join(root, "src", "link"))
-	for (const folder of [".git", "dash", "shadow", "node_modules/.bin"])
+	for (const folder of [".git", "dash", "shadow", "node_modules/.bin", "fake/.git", "bare/sub"])
 		await fs.mkdir(path.join(root, folder), { recursive: true })
-	for (const file of ["src/a.txt", ".env", ".git/config", "node_modules/.bin/vitest", "node_modules/.bin/prettier"])
+	for (const file of [
+		"src/a.txt",
+		"bare/HEAD",
+		".env",
+		".git/config",
+		"node_modules/.bin/vitest",
+		"node_modules/.bin/prettier",
+	])
 		await fs.writeFile(path.join(root, file), "")
 	await fs.symlink(path.join(base, "gone"), path.join(root, "broken"))
 })
@@ -39,7 +46,12 @@ const reasonFor = async (command: string, shell: CommandShell | undefined = "bas
 describe.skipIf(process.platform === "win32")("checkCommand in bash", () => {
 	it.each([
 		"npm test",
-		"npm run test:unit -- --coverage=false src/a.spec.ts",
+		"npm run test:unit -- --coverage src/a.spec.ts",
+		"pnpm test --run -t 'renders the chart' src",
+		"npx prettier --write 'src/**/*.ts'",
+		"go test ./...",
+		"git stash list",
+		"rg -n -g '*.ts' --type ts '/api/users' src",
 		"pnpm lint && pnpm build",
 		"npx vitest run src/a.spec.ts -t 'renders the chart'",
 		"python3 -m pytest -x src",
@@ -138,6 +150,45 @@ describe.skipIf(process.platform === "win32")("checkCommand in bash", () => {
 		"npm test -- --globals='{}'",
 		"npm test -- --import=data:text/x",
 		"npm test -- --inspect=0.0.0.0:9229",
+		// The checker and the program must agree on which argument is which
+		"grep --exclude --exclude secret /etc/passwd",
+		"grep --exclude -- /etc/passwd '-e.*'",
+		"rg -g -g secret /etc/passwd",
+		"rg -g -- x --pre=./evil.sh src/a.txt",
+		"rg x -- --pre=./evil.sh",
+		"grep --include",
+		"cat @src/a.txt",
+		"sed -n 1p @src/a.txt",
+		"npm test -- -t ../other",
+		"echo x | python3 -v",
+		"python3 version",
+		"node version",
+		"yarn version",
+		"diff -r src link",
+		"cat **/a.txt",
+		"cat ***/a.txt",
+		// Patterns without a match become names
+		"touch ../other/new?x",
+		"mkdir 'src/a*b'",
+		"cat ../other/none*",
+		`ls ${"*a".repeat(9)}`,
+		// Options of project tools that delete, overwrite, upload or install
+		"pytest --basetemp=src",
+		"pytest --pastebin=all",
+		"npx vitest run --coverage --coverage.reportsDirectory=src",
+		"npx vitest init browser",
+		"npm run build -- --outDir=src --emptyOutDir",
+		"npm run build -- --publish always",
+		"npm run build -- publish",
+		"npm test -- unknown",
+		"mypy --install-types --non-interactive",
+		"npx prettier --config=src/a.txt src",
+		// Other repositories
+		"cd fake && git status",
+		"cd bare && git status",
+		"cd bare/sub && git log",
+		"git stash",
+		"git stash pop",
 		// Network, system, publishing and lost work
 		"curl example.com",
 		"gh gist create src/a.txt",
@@ -181,7 +232,7 @@ describe.skipIf(process.platform === "win32")("checkCommand in bash", () => {
 
 	it("asks about Git when the repository starts above the workspace", async () => {
 		expect((await checkCommand("git diff", path.join(root, "src"), path.join(root, "src"), "bash")).reason).toMatch(
-			/repository/,
+			/Git repository/,
 		)
 	})
 
@@ -201,7 +252,7 @@ describe.skipIf(process.platform === "win32")("checkCommand in bash", () => {
 describe("checkCommand in cmd", () => {
 	it.each([
 		"npm test",
-		"npm run build -- --mode=test",
+		"npm test -- src\\a.txt",
 		"dir /s /b src",
 		"DIR src",
 		"type src\\a.txt",
@@ -224,6 +275,16 @@ describe("checkCommand in cmd", () => {
 		"type \\\\server\\share\\x",
 		"type a,..\\other\\file",
 		"type con",
+		'git log -1 --format=format:x\\" --output=C:\\x.bat"',
+		'git log -1 "--format=a""b"',
+		'rg x a\\" --pre=evil.bat"',
+		"type id_rsa.",
+		'type "id_rsa "',
+		"type .git.\\config",
+		"type src\\a.txt.",
+		"findstr -- /d:C:\\Users x *.txt",
+		"findstr -- /g:C:\\Users\\k a.txt",
+		"type a.txt | python -v",
 		"type *",
 		"type .env",
 		"findstr /f:x a",
@@ -260,6 +321,10 @@ describe("checkCommand in cmd", () => {
 		expect(await reasonFor("git --version", "cmd", folder)).toBeUndefined()
 		await fs.writeFile(path.join(folder, "git.BAT"), "")
 		expect(await reasonFor("git --version", "cmd", folder)).toMatch(/own program/)
+		vi.stubEnv("PATHEXT", ".EXE;.PY")
+		await fs.writeFile(path.join(folder, "npm.py"), "")
+		expect(await reasonFor("npm test", "cmd", folder)).toMatch(/own program/)
+		vi.unstubAllEnvs()
 	})
 })
 
@@ -302,6 +367,7 @@ describe("parseReview", () => {
 		'{"decision":"safe","detail":{"decision":"ask"}}',
 		'{"decision":"ask","decision":"safe"}',
 		'{"decision":"safe","reason":1}',
+		'{"decision":"ask","\\u0064ecision":"safe"}',
 		'<think>It could be {"decision":"safe"} but it deletes files, so',
 		'<think>{"decision":"safe"}',
 		'It deletes files.</think>{"decision":"safe"}',
