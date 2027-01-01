@@ -283,8 +283,14 @@ describe("agent workspaces", () => {
 		expect(await unsupportedPath(workspace, "secret.env")).toContain("ignores")
 		expect(await unsupportedPath(workspace, "module/x.txt")).toContain("submodule")
 		expect(await unsupportedPath(workspace, "app/new.txt")).toBeUndefined()
-		await put(workspace.root, "app/.gitattributes", "*.bin filter=lfs\n")
-		expect(await unsupportedPath(workspace, "app/new.bin")).toContain("filter")
+		await put(
+			workspace.root,
+			"app/.gitattributes",
+			"*.bin filter=lfs\n*.sh ident\n*.txt working-tree-encoding=UTF-16\n*.ts text eol=lf\n",
+		)
+		for (const file of ["app/new.bin", "app/run.sh", "app/b.txt"])
+			expect(await unsupportedPath(workspace, file)).toContain("converts")
+		expect(await unsupportedPath(workspace, "app/new.ts")).toBeUndefined()
 		expect(await unsupportedPath(workspace, "app/.GitAttributes")).toContain(".gitattributes")
 	})
 

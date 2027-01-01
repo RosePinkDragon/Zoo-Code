@@ -336,11 +336,13 @@ export async function unsupportedPath({ root }: AgentWorkspace, file: string) {
 		.split("\0")
 		.some((entry) => entry.startsWith("160000 ") && parents.includes(entry.slice(entry.indexOf("\t") + 1)))
 	if (inSubmodule) return "This file belongs to a Git submodule, so the change would be lost."
-	// A filter changes what the diff shows, so the user could approve text that they did not see.
+	// A conversion changes what the diff shows, so the user could approve text that they did not see.
 	if (/(^|\/)\.gitattributes$/i.test(file)) return "An agent cannot change .gitattributes."
-	const filter = (await git(root, ["check-attr", "-z", "filter", "--", file])).toString("utf8").split("\0")[2]
-	if (filter !== "unspecified" && filter !== "unset")
-		return "Git uses a filter for this file (for example Git LFS), so an agent cannot change it."
+	const names = ["filter", "ident", "working-tree-encoding"]
+	const attributes = (await git(root, ["check-attr", "-z", ...names, "--", file])).toString("utf8").split("\0")
+	// Git prints the path, the name and the value of each attribute.
+	if (attributes.some((value, i) => i % 3 === 2 && value !== "unspecified" && value !== "unset"))
+		return "Git converts this file (for example with Git LFS), so an agent cannot change it."
 	// Exit code 1 means that Git does not ignore the file.
 	const ignored = await git(root, ["check-ignore", "--quiet", "--", file]).then(
 		() => true,
