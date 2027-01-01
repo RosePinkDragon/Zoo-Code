@@ -466,6 +466,7 @@ export class ExecuteCommandTool extends BaseTool<"execute_command"> {
 				fromAgent: !!task.parentTaskId,
 			},
 			shell: toCommandShell(getKnownShell()),
+			instructions: state.commandReviewerInstructions,
 			isDenied: async (simple) => {
 				const result = await checkAutoApproval({ state, cwd, ask: "command", text: simple })
 				return result.decision === "deny" && result.autoDeny?.kind === "denylist"

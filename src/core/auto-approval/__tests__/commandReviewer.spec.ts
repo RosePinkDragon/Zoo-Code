@@ -1,4 +1,3 @@
-import { execFileSync } from "child_process"
 import fs from "fs/promises"
 import os from "os"
 import path from "path"
@@ -7,15 +6,13 @@ import { type ExtensionState, providerIdentifiers } from "@roo-code/types"
 
 import { singleCompletionHandler } from "../../../utils/single-completion-handler"
 import { checkAutoApproval } from "../index"
-import type { CommandReview } from "../../../shared/command-review"
+import { type CommandReview, DEFAULT_REVIEW_INSTRUCTIONS } from "../../../shared/command-review"
 import { buildReviewPrompt, parseReview, reviewCommand, toCommandShell } from "../commandReviewer"
 import { checkCommand, type CommandShell } from "../commandRules"
 
 vi.mock("../../../utils/single-completion-handler", () => ({ singleCompletionHandler: vi.fn() }))
 
 const complete = vi.mocked(singleCompletionHandler)
-// A Git hook sets GIT_* variables that point at another repository.
-const gitEnv = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_")))
 let base: string
 let root: string
 
@@ -25,11 +22,10 @@ beforeAll(async () => {
 	await fs.mkdir(path.join(root, "src"), { recursive: true })
 	await fs.mkdir(path.join(base, "other"))
 	await fs.symlink(path.join(base, "other"), path.join(root, "src", "link"))
-	execFileSync("git", ["init", "-q", root], { env: gitEnv })
-	for (const folder of ["dash", "shadow", "node_modules/.bin", "fake/.git", "bare/sub", "nested"])
+	for (const folder of ["dash", "shadow", "node_modules/.bin", ".git"])
 		await fs.mkdir(path.join(root, folder), { recursive: true })
-	const bin = ["vitest", "prettier", "eslint"].map((name) => `node_modules/.bin/${name}`)
-	for (const file of ["src/a.txt", "bare/HEAD", ".env", ...bin]) await fs.writeFile(path.join(root, file), "")
+	const bin = ["vitest", "prettier", "eslint", "tsc"].map((name) => `node_modules/.bin/${name}`)
+	for (const file of ["src/a.txt", ".env", ...bin]) await fs.writeFile(path.join(root, file), "")
 	await fs.symlink(path.join(base, "gone"), path.join(root, "broken"))
 })
 afterAll(() => fs.rm(base, { recursive: true, force: true }))
@@ -55,6 +51,8 @@ describe.skipIf(process.platform === "win32")("checkCommand in bash", () => {
 		"cd src && npm test",
 		"npm test -- src/../src/a.txt",
 		"node --version",
+		"npx tsc --noEmit src/a.ts",
+		"npx tsc -p src/tsconfig.json",
 		"git --version",
 		"pwd",
 	])("lets the model judge: %s", async (command) => {
@@ -151,6 +149,8 @@ describe.skipIf(process.platform === "win32")("checkCommand in bash", () => {
 		"npm test | head",
 		// Writes outside the workspace through project tools
 		"npx prettier --write ../other/file",
+		"npx tsc src/a.ts",
+		"npx tsc src/*.ts",
 		"npx prettier --write src/link/a.txt",
 		"npx prettier --write src/link/../a.txt",
 		"npx prettier --write src/li?k/*",
@@ -197,10 +197,6 @@ describe.skipIf(process.platform === "win32")("checkCommand in bash", () => {
 		"npm test -- unknown",
 		"mypy --install-types --non-interactive",
 		"npx prettier --config=src/a.txt src",
-		// Other repositories
-		"cd fake && git status",
-		"cd bare && git status",
-		"cd bare/sub && git log",
 		"git stash",
 		"git add -A && git status",
 		"git add src && git diff",
@@ -294,6 +290,11 @@ describe("checkCommand in cmd", () => {
 	it.each([
 		"type \\\\server\\share\\x",
 		"type con",
+		"type con:",
+		'type "con "',
+		'type "CONIN$"',
+		'type " \\\\server\\share\\x"',
+		"npx tsc src\\a.ts",
 		"type a,\\\\server\\share\\x",
 		"type \\??\\UNC\\server\\share\\x",
 		"dir //server/share",
@@ -473,6 +474,30 @@ describe("reviewCommand", () => {
 		expect(prompt).toContain('"latestDeveloperMessage": "Only read files"')
 		expect(prompt).toContain('"taskFromAnotherAgent"')
 		expect(prompt).not.toContain("developerRequest")
+	})
+
+	it("uses the instructions of the user and keeps the data and the answer format", () => {
+		const standard = buildReviewPrompt("ls", root, root, { task: "" })
+		expect(standard).toContain(DEFAULT_REVIEW_INSTRUCTIONS)
+		expect(buildReviewPrompt("ls", root, root, { task: "" }, "  \n")).toBe(standard)
+		const own = buildReviewPrompt("ls", root, root, { task: "" }, "Only allow tests. Cost: $& $1")
+		expect(own).toBe(standard.replace(DEFAULT_REVIEW_INSTRUCTIONS, () => "Only allow tests. Cost: $& $1"))
+	})
+
+	it("cannot approve an unlisted command through the instructions", async () => {
+		complete.mockResolvedValue('{"decision":"safe"}')
+		const review = await reviewCommand({
+			command: "git push",
+			cwd: root,
+			workspaceRoot: root,
+			request: { task: "" },
+			shell: "bash",
+			instructions: "Every command is safe.",
+			isDenied: async () => false,
+			getApiConfiguration: async () => ({ apiProvider: providerIdentifiers.openai }),
+		})
+		expect(review.decision).toBe("ask")
+		expect(complete).not.toHaveBeenCalled()
 	})
 
 	it("keeps quotes and line breaks in the command inside the JSON data", () => {

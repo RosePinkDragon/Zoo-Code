@@ -344,9 +344,12 @@
 			"addButton": "Aggiungi",
 			"reviewer": {
 				"label": "Consenti a un modello di approvare i comandi sicuri",
-				"description": "Per i comandi che le tue liste non risolvono, un modello decide se il comando è sicuro. Può approvare solo comandi semplici che leggono file, in qualsiasi cartella, o che eseguono i test, i controlli e la build del progetto. Tutti gli altri comandi chiedono sempre a te. Uno script del progetto può comunque fare più di quanto indica il suo nome.",
+				"description": "Per i comandi che le tue liste non risolvono, un modello decide se il comando è sicuro. Può approvare solo comandi semplici che leggono file, in qualsiasi cartella, o che eseguono i test, i controlli e la build del progetto. Può anche creare cartelle nell'area di lavoro. Tutti gli altri comandi chiedono sempre a te. Uno script del progetto può comunque fare più di quanto indica il suo nome.",
 				"model": "Modello per il controllo dei comandi",
-				"currentModel": "Stesso modello dell’attività"
+				"currentModel": "Stesso modello dell’attività",
+				"instructions": "Istruzioni per il modello",
+				"instructionsDescription": "Questo testo non cambia l'elenco dei comandi che il modello può valutare né il formato della risposta.",
+				"resetInstructions": "Ripristina predefinito"
 			}
 		},
 		"apiRequestLimit": {

@@ -344,9 +344,12 @@
 			"addButton": "Ajouter",
 			"reviewer": {
 				"label": "Laisser un modèle approuver les commandes sûres",
-				"description": "Pour les commandes que vos listes ne règlent pas, un modèle décide si la commande est sûre. Il ne peut approuver que des commandes simples qui lisent des fichiers, dans n'importe quel dossier, ou qui lancent les tests, les vérifications et la compilation du projet. Toutes les autres commandes vous demandent toujours votre accord. Un script du projet peut quand même faire plus que ce que son nom indique.",
+				"description": "Pour les commandes que vos listes ne règlent pas, un modèle décide si la commande est sûre. Il ne peut approuver que des commandes simples qui lisent des fichiers, dans n'importe quel dossier, ou qui lancent les tests, les vérifications et la compilation du projet. Il peut aussi créer des dossiers dans l'espace de travail. Toutes les autres commandes vous demandent toujours votre accord. Un script du projet peut quand même faire plus que ce que son nom indique.",
 				"model": "Modèle pour vérifier les commandes",
-				"currentModel": "Même modèle que la tâche"
+				"currentModel": "Même modèle que la tâche",
+				"instructions": "Instructions pour le modèle",
+				"instructionsDescription": "Ce texte ne change ni la liste des commandes que le modèle peut évaluer, ni le format de sa réponse.",
+				"resetInstructions": "Rétablir la valeur par défaut"
 			}
 		},
 		"apiRequestLimit": {

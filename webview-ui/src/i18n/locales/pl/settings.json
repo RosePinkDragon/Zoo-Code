@@ -345,9 +345,12 @@
 			"addButton": "Dodaj",
 			"reviewer": {
 				"label": "Pozwól modelowi zatwierdzać bezpieczne polecenia",
-				"description": "W przypadku poleceń, których nie rozstrzygają Twoje listy, model decyduje, czy polecenie jest bezpieczne. Może zatwierdzać tylko proste polecenia, które odczytują pliki w dowolnym folderze albo uruchamiają testy, kontrole i kompilację projektu. Wszystkie inne polecenia zawsze wymagają Twojej zgody. Skrypt projektu nadal może robić więcej, niż wskazuje jego nazwa.",
+				"description": "W przypadku poleceń, których nie rozstrzygają Twoje listy, model decyduje, czy polecenie jest bezpieczne. Może zatwierdzać tylko proste polecenia, które odczytują pliki w dowolnym folderze albo uruchamiają testy, kontrole i kompilację projektu. Może też tworzyć foldery w obszarze roboczym. Wszystkie inne polecenia zawsze wymagają Twojej zgody. Skrypt projektu nadal może robić więcej, niż wskazuje jego nazwa.",
 				"model": "Model do sprawdzania poleceń",
-				"currentModel": "Ten sam model co w zadaniu"
+				"currentModel": "Ten sam model co w zadaniu",
+				"instructions": "Instrukcje dla modelu",
+				"instructionsDescription": "Ten tekst nie zmienia listy poleceń, które model może oceniać, ani formatu jego odpowiedzi.",
+				"resetInstructions": "Przywróć domyślne"
 			}
 		},
 		"apiRequestLimit": {

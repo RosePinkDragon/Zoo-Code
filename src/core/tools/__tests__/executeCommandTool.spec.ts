@@ -350,12 +350,16 @@ describe("executeCommandTool", () => {
 		}
 
 		it("passes the review to the approval and uses the chosen profile", async () => {
-			const provider = await runWith({ commandReviewerApiConfigId: "p1" })
+			const provider = await runWith({
+				commandReviewerApiConfigId: "p1",
+				commandReviewerInstructions: "My rules",
+			})
 			const request = mockReviewCommand.mock.calls[0][0]
 			expect(request).toMatchObject({
 				command: "npm test",
 				workspaceRoot: "/test/workspace",
 				request: { task: "Run the tests", latest: "Only unit tests" },
+				instructions: "My rules",
 			})
 			expect(await request.getApiConfiguration()).toEqual({ apiProvider: providerIdentifiers.openai })
 			expect(provider.providerSettingsManager.getProfile).toHaveBeenCalledWith({ id: "p1" })

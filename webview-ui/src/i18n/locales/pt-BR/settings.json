@@ -344,9 +344,12 @@
 			"addButton": "Adicionar",
 			"reviewer": {
 				"label": "Permitir que um modelo aprove comandos seguros",
-				"description": "Para comandos que suas listas não resolvem, um modelo decide se o comando é seguro. Ele só pode aprovar comandos simples que leem arquivos, em qualquer pasta, ou que executam os testes, as verificações e o build do projeto. Todos os outros comandos sempre perguntam a você. Um script do projeto ainda pode fazer mais do que o nome indica.",
+				"description": "Para comandos que suas listas não resolvem, um modelo decide se o comando é seguro. Ele só pode aprovar comandos simples que leem arquivos, em qualquer pasta, ou que executam os testes, as verificações e o build do projeto. Ele também pode criar pastas no espaço de trabalho. Todos os outros comandos sempre perguntam a você. Um script do projeto ainda pode fazer mais do que o nome indica.",
 				"model": "Modelo para verificar comandos",
-				"currentModel": "Mesmo modelo da tarefa"
+				"currentModel": "Mesmo modelo da tarefa",
+				"instructions": "Instruções para o modelo",
+				"instructionsDescription": "Este texto não altera a lista de comandos que o modelo pode avaliar nem o formato da resposta.",
+				"resetInstructions": "Restaurar padrão"
 			}
 		},
 		"apiRequestLimit": {

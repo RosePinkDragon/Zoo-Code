@@ -344,9 +344,12 @@
 			"addButton": "Afegir",
 			"reviewer": {
 				"label": "Permet que un model aprovi ordres segures",
-				"description": "Per a les ordres que les teves llistes no resolen, un model decideix si l'ordre és segura. Només pot aprovar ordres simples que llegeixen fitxers, en qualsevol carpeta, o que executen les proves, les comprovacions i la compilació del projecte. Totes les altres ordres sempre et pregunten. Un script del projecte encara pot fer més del que indica el seu nom.",
+				"description": "Per a les ordres que les teves llistes no resolen, un model decideix si l'ordre és segura. Només pot aprovar ordres simples que llegeixen fitxers, en qualsevol carpeta, o que executen les proves, les comprovacions i la compilació del projecte. També pot crear carpetes a l'espai de treball. Totes les altres ordres sempre et pregunten. Un script del projecte encara pot fer més del que indica el seu nom.",
 				"model": "Model per comprovar ordres",
-				"currentModel": "El mateix model que la tasca"
+				"currentModel": "El mateix model que la tasca",
+				"instructions": "Instruccions per al model",
+				"instructionsDescription": "La llista d'ordres que el model pot avaluar i el format de la resposta no canvien amb aquest text.",
+				"resetInstructions": "Restableix el valor per defecte"
 			}
 		},
 		"apiRequestLimit": {

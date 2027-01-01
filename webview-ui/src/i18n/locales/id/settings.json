@@ -342,9 +342,12 @@
 			"addButton": "Tambah",
 			"reviewer": {
 				"label": "Izinkan model menyetujui perintah yang aman",
-				"description": "Untuk perintah yang tidak ditentukan oleh daftar Anda, sebuah model memutuskan apakah perintah itu aman. Model hanya dapat menyetujui perintah sederhana yang membaca file, di folder mana pun, atau yang menjalankan pengujian, pemeriksaan, dan build proyek. Semua perintah lain selalu meminta persetujuan Anda. Skrip proyek tetap dapat melakukan lebih dari yang ditunjukkan namanya.",
+				"description": "Untuk perintah yang tidak ditentukan oleh daftar Anda, sebuah model memutuskan apakah perintah itu aman. Model hanya dapat menyetujui perintah sederhana yang membaca file, di folder mana pun, atau yang menjalankan pengujian, pemeriksaan, dan build proyek. Model juga dapat membuat folder di ruang kerja. Semua perintah lain selalu meminta persetujuan Anda. Skrip proyek tetap dapat melakukan lebih dari yang ditunjukkan namanya.",
 				"model": "Model untuk pemeriksaan perintah",
-				"currentModel": "Model yang sama dengan tugas"
+				"currentModel": "Model yang sama dengan tugas",
+				"instructions": "Instruksi untuk model",
+				"instructionsDescription": "Teks ini tidak mengubah daftar perintah yang boleh dinilai model maupun format jawabannya.",
+				"resetInstructions": "Atur ulang ke default"
 			}
 		},
 		"apiRequestLimit": {

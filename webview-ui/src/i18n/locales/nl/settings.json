@@ -343,9 +343,12 @@
 			"addButton": "Toevoegen",
 			"reviewer": {
 				"label": "Laat een model veilige opdrachten goedkeuren",
-				"description": "Voor opdrachten waarover je lijsten niets bepalen, beslist een model of de opdracht veilig is. Het kan alleen eenvoudige opdrachten goedkeuren die bestanden lezen, in elke map, of die de tests, controles en build van het project uitvoeren. Alle andere opdrachten vragen het altijd aan jou. Een projectscript kan nog steeds meer doen dan de naam aangeeft.",
+				"description": "Voor opdrachten waarover je lijsten niets bepalen, beslist een model of de opdracht veilig is. Het kan alleen eenvoudige opdrachten goedkeuren die bestanden lezen, in elke map, of die de tests, controles en build van het project uitvoeren. Het kan ook mappen in de werkruimte maken. Alle andere opdrachten vragen het altijd aan jou. Een projectscript kan nog steeds meer doen dan de naam aangeeft.",
 				"model": "Model voor opdrachtcontrole",
-				"currentModel": "Zelfde model als de taak"
+				"currentModel": "Zelfde model als de taak",
+				"instructions": "Instructies voor het model",
+				"instructionsDescription": "Deze tekst verandert niets aan de lijst met opdrachten die het model mag beoordelen of aan het antwoordformaat.",
+				"resetInstructions": "Standaardwaarde herstellen"
 			}
 		},
 		"apiRequestLimit": {

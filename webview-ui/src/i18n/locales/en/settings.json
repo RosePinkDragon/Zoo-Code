@@ -415,9 +415,12 @@
 			"addButton": "Add",
 			"reviewer": {
 				"label": "Let a model approve safe commands",
-				"description": "For commands that your lists do not settle, a model decides if the command is safe. It can approve only simple commands that read files, in any folder, or that run the tests, checks and build of the project. All other commands always ask you. A project script can still do more than its name shows.",
+				"description": "For commands that your lists do not settle, a model decides if the command is safe. It can approve only simple commands that read files, in any folder, or that run the tests, checks and build of the project. It can also create folders in the workspace. All other commands always ask you. A project script can still do more than its name shows.",
 				"model": "Model for command checks",
-				"currentModel": "Same model as the task"
+				"currentModel": "Same model as the task",
+				"instructions": "Instructions for the model",
+				"instructionsDescription": "The list of commands that the model may judge, and its answer format, do not change with this text.",
+				"resetInstructions": "Reset to default"
 			}
 		},
 		"apiRequestLimit": {

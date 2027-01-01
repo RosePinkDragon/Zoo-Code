@@ -1,13 +1,24 @@
 import { FormEvent, HTMLAttributes, useState } from "react"
 import { X } from "lucide-react"
 import { Trans } from "react-i18next"
+import { DEFAULT_REVIEW_INSTRUCTIONS } from "@roo/command-review"
 import { Package } from "@roo/package"
 import type { ProviderSettingsEntry } from "@roo-code/types"
 
 import { useAppTranslation } from "@/i18n/TranslationContext"
 import { VSCodeCheckbox } from "@vscode/webview-ui-toolkit/react"
 import { vscode } from "@/utils/vscode"
-import { Button, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Slider } from "@/components/ui"
+import {
+	Button,
+	Input,
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+	Slider,
+	Textarea,
+} from "@/components/ui"
 
 import { SetCachedStateField } from "./types"
 import { SectionHeader } from "./SectionHeader"
@@ -36,6 +47,7 @@ type AutoApproveSettingsProps = HTMLAttributes<HTMLDivElement> & {
 	alwaysDenyUnapprovedCommands?: boolean
 	commandReviewerEnabled?: boolean
 	commandReviewerApiConfigId?: string
+	commandReviewerInstructions?: string
 	listApiConfigMeta?: ProviderSettingsEntry[]
 	alwaysAllowFollowupQuestions?: boolean
 	followupAutoApproveTimeoutMs?: number
@@ -59,6 +71,7 @@ type AutoApproveSettingsProps = HTMLAttributes<HTMLDivElement> & {
 		| "alwaysDenyUnapprovedCommands"
 		| "commandReviewerEnabled"
 		| "commandReviewerApiConfigId"
+		| "commandReviewerInstructions"
 		| "alwaysAllowFollowupQuestions"
 		| "followupAutoApproveTimeoutMs"
 		| "allowedCommands"
@@ -91,6 +104,7 @@ export const AutoApproveSettings = ({
 	alwaysDenyUnapprovedCommands,
 	commandReviewerEnabled,
 	commandReviewerApiConfigId,
+	commandReviewerInstructions,
 	listApiConfigMeta,
 	alwaysAllowFollowupQuestions,
 	followupAutoApproveTimeoutMs = 60000,
@@ -401,28 +415,63 @@ export const AutoApproveSettings = ({
 								{t("settings:autoApprove.execute.reviewer.description")}
 							</div>
 							{commandReviewerEnabled && (
-								<Select
-									value={commandReviewerApiConfigId || "-"}
-									onValueChange={(value) =>
-										setCachedStateField("commandReviewerApiConfigId", value === "-" ? "" : value)
-									}>
-									<SelectTrigger
-										className="w-full mt-2"
-										aria-label={t("settings:autoApprove.execute.reviewer.model")}
-										data-testid="command-reviewer-profile">
-										<SelectValue />
-									</SelectTrigger>
-									<SelectContent>
-										<SelectItem value="-">
-											{t("settings:autoApprove.execute.reviewer.currentModel")}
-										</SelectItem>
-										{listApiConfigMeta?.map(({ id, name }) => (
-											<SelectItem key={id} value={id}>
-												{name}
+								<>
+									<Select
+										value={commandReviewerApiConfigId || "-"}
+										onValueChange={(value) =>
+											setCachedStateField(
+												"commandReviewerApiConfigId",
+												value === "-" ? "" : value,
+											)
+										}>
+										<SelectTrigger
+											className="w-full mt-2"
+											aria-label={t("settings:autoApprove.execute.reviewer.model")}
+											data-testid="command-reviewer-profile">
+											<SelectValue />
+										</SelectTrigger>
+										<SelectContent>
+											<SelectItem value="-">
+												{t("settings:autoApprove.execute.reviewer.currentModel")}
 											</SelectItem>
-										))}
-									</SelectContent>
-								</Select>
+											{listApiConfigMeta?.map(({ id, name }) => (
+												<SelectItem key={id} value={id}>
+													{name}
+												</SelectItem>
+											))}
+										</SelectContent>
+									</Select>
+									<label
+										className="block font-medium mt-3 mb-1"
+										htmlFor="command-reviewer-instructions">
+										{t("settings:autoApprove.execute.reviewer.instructions")}
+									</label>
+									<Textarea
+										id="command-reviewer-instructions"
+										className="w-full min-h-40 text-sm"
+										value={commandReviewerInstructions || DEFAULT_REVIEW_INSTRUCTIONS}
+										onChange={({ target: { value } }) =>
+											setCachedStateField(
+												"commandReviewerInstructions",
+												value === DEFAULT_REVIEW_INSTRUCTIONS ? "" : value,
+											)
+										}
+										data-testid="command-reviewer-instructions"
+									/>
+									<div className="text-vscode-descriptionForeground text-sm mt-1">
+										{t("settings:autoApprove.execute.reviewer.instructionsDescription")}
+									</div>
+									{!!commandReviewerInstructions && (
+										<Button
+											variant="secondary"
+											size="sm"
+											className="mt-2"
+											onClick={() => setCachedStateField("commandReviewerInstructions", "")}
+											data-testid="command-reviewer-reset">
+											{t("settings:autoApprove.execute.reviewer.resetInstructions")}
+										</Button>
+									)}
+								</>
 							)}
 						</SearchableSetting>
 

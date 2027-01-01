@@ -343,9 +343,12 @@
 			"addButton": "Ekle",
 			"reviewer": {
 				"label": "Güvenli komutları bir modelin onaylamasına izin ver",
-				"description": "Listelerinizin karara bağlamadığı komutlar için bir model, komutun güvenli olup olmadığına karar verir. Yalnızca herhangi bir klasördeki dosyaları okuyan veya projenin testlerini, denetimlerini ve derlemesini çalıştıran basit komutları onaylayabilir. Diğer tüm komutlar her zaman size sorulur. Bir proje betiği yine de adının gösterdiğinden fazlasını yapabilir.",
+				"description": "Listelerinizin karara bağlamadığı komutlar için bir model, komutun güvenli olup olmadığına karar verir. Yalnızca herhangi bir klasördeki dosyaları okuyan veya projenin testlerini, denetimlerini ve derlemesini çalıştıran basit komutları onaylayabilir. Çalışma alanında klasör de oluşturabilir. Diğer tüm komutlar her zaman size sorulur. Bir proje betiği yine de adının gösterdiğinden fazlasını yapabilir.",
 				"model": "Komut denetimi için model",
-				"currentModel": "Görevle aynı model"
+				"currentModel": "Görevle aynı model",
+				"instructions": "Model için talimatlar",
+				"instructionsDescription": "Bu metin, modelin değerlendirebileceği komutların listesini ve yanıt biçimini değiştirmez.",
+				"resetInstructions": "Varsayılana sıfırla"
 			}
 		},
 		"apiRequestLimit": {

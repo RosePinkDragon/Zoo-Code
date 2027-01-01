@@ -12,7 +12,7 @@ interface Word {
 interface Rule {
 	/** Options that the command may use. An option that is not listed here asks the user. */
 	options: RegExp
-	/** Options whose next argument, or value after "=", is free text and not a path. */
+	/** Options of project tools whose next argument can be free text. */
 	textOptions?: RegExp
 	/** The first argument is a search pattern and not a path. */
 	pattern?: boolean
@@ -232,7 +232,7 @@ async function expand(absolute: string, shell: CommandShell): Promise<string[] |
 	return found
 }
 
-const DEVICE = /(?:^|\/)(?:con|prn|aux|com\d|lpt\d)(?:\.[^/]*)?$/i
+const DEVICE = /(?:^|\/)(?:con|conin\$|conout\$|prn|aux|com\d|lpt\d)(?:[.: ][^/]*)?$/i
 
 /**
  * Commands that only read may use any folder on this computer. A network path is different:
@@ -240,7 +240,7 @@ const DEVICE = /(?:^|\/)(?:con|prn|aux|com\d|lpt\d)(?:\.[^/]*)?$/i
  */
 function readProblem(text: string): string | undefined {
 	for (const part of text.replace(/\\/g, "/").split(/[=,;]/)) {
-		if (/^\/(?:\/|\?\?)/.test(part)) return "it uses another computer"
+		if (/^\s*\/(?:\/|\?\?)/.test(part)) return "it uses another computer"
 		if (DEVICE.test(part)) return "it uses a device"
 	}
 	return undefined
@@ -389,10 +389,9 @@ export async function checkCommand(
 						return { reason: `the value of ${text} is not clear` }
 					// Scripts differ in which options take text, so the value is also checked as a path.
 					const problem =
-						rule.project &&
-						(!/^[\w ./=,*+-]*$/.test(value.text) || TASK_WORD.test(value.text)
+						!/^[\w ./=,*+-]*$/.test(value.text) || TASK_WORD.test(value.text)
 							? "it passes special characters to a project tool"
-							: await pathProblem(value.text, folder, root, shell))
+							: await pathProblem(value.text, folder, root, shell)
 					if (problem) return { reason: problem }
 				}
 				// The lists above accept only values that are text or numbers.
@@ -410,7 +409,14 @@ export async function checkCommand(
 			if (rule.creates && /[*?]/.test(text)) return { reason: "it creates files from a pattern" }
 			if (/\*\*/.test(text) && !args[i].quoted) return { reason: "it uses a pattern for all subfolders" }
 			// Some tools read "name=value" as a setting.
-			if (text.includes("=")) return { reason: "it passes a setting to a project tool" }
+			if (text.includes("=")) return { reason: "it uses an argument with =" }
+			// With file names, tsc writes the output next to them, over files with the same name.
+			if (
+				rule === TOOLS.tsc &&
+				/\.[cm]?[jt]sx?$|[*?]/i.test(text) &&
+				!args.some((arg) => arg.text === "--noEmit")
+			)
+				return { reason: "it can write files next to the source files" }
 			if (rule.project && text === "./...") continue
 			if (
 				rule.project &&

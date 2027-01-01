@@ -5,6 +5,7 @@ import { act } from "@testing-library/react"
 
 import { vscode } from "@/utils/vscode"
 import { DEFAULT_CHECKPOINT_TIMEOUT_SECONDS, type ProviderSettings } from "@roo-code/types"
+import { DEFAULT_REVIEW_INSTRUCTIONS } from "@roo/command-review"
 import { experimentDefault } from "@roo/experiments"
 import type { ApiOptionsProps } from "../ApiOptions"
 
@@ -1389,6 +1390,15 @@ describe("SettingsView - Blanket Auto-Deny", () => {
 
 		// The Select mock picks "test-change" when its button, which shows the current value, is clicked.
 		fireEvent.click(within(content).getByRole("button", { name: "-" }))
+
+		// The box shows the default text. Reset appears only after a change.
+		const box = within(content).getByTestId("command-reviewer-instructions")
+		expect(box).toHaveValue(DEFAULT_REVIEW_INSTRUCTIONS)
+		expect(within(content).queryByTestId("command-reviewer-reset")).not.toBeInTheDocument()
+		fireEvent.change(box, { target: { value: "First" } })
+		fireEvent.click(within(content).getByTestId("command-reviewer-reset"))
+		expect(box).toHaveValue(DEFAULT_REVIEW_INSTRUCTIONS)
+		fireEvent.change(box, { target: { value: "My rules" } })
 		fireEvent.click(screen.getByTestId("save-button"))
 		expect(vscode.postMessage).toHaveBeenCalledWith(
 			expect.objectContaining({
@@ -1396,6 +1406,7 @@ describe("SettingsView - Blanket Auto-Deny", () => {
 				updatedSettings: expect.objectContaining({
 					commandReviewerEnabled: true,
 					commandReviewerApiConfigId: "test-change",
+					commandReviewerInstructions: "My rules",
 				}),
 			}),
 		)

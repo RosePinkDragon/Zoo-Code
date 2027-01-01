@@ -200,6 +200,8 @@ export const globalSettingsSchema = z.object({
 	commandReviewerEnabled: z.boolean().optional(),
 	/** The configuration profile for the command reviewer. Empty means the task's own model. */
 	commandReviewerApiConfigId: z.string().optional(),
+	/** The instructions for the command reviewer. Empty means the default text. */
+	commandReviewerInstructions: z.string().optional(),
 	alwaysAllowFollowupQuestions: z.boolean().optional(),
 	followupAutoApproveTimeoutMs: z.number().optional(),
 	allowedCommands: z.array(z.string()).optional(),
