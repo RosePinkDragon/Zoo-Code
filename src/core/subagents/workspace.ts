@@ -8,6 +8,8 @@ import type OpenAI from "openai"
 const operations = ["list_files", "read_file", "search_files"] as const
 export type Operation = (typeof operations)[number]
 export const operationSchema = z.enum(operations)
+/** Bounds one search. The 7800-character output limit usually stops a search first. */
+const MAX_SCANNED_ENTRIES = 10_000
 const inputSchema = z
 	.object({
 		path: z.string().max(1024),
@@ -103,7 +105,7 @@ export async function inspectWorkspace(
 	const directories = [target]
 	let output = ""
 	const limited = () => output.slice(0, 7800) + "\n[Limit reached. Narrow the path.]"
-	let remaining = 500
+	let remaining = MAX_SCANNED_ENTRIES
 	while (directories.length) {
 		const directory = directories.shift()!
 		try {

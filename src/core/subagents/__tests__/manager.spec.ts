@@ -150,6 +150,17 @@ describe("SubagentManager", () => {
 		manager.release(owner)
 		expect(manager.status(owner)).toEqual([])
 	})
+	it("lists only the caller's valid IDs when a model sends an unknown ID", async () => {
+		const manager = new SubagentManager()
+		manager.configure(true, 2)
+		const owner = { taskId: "parent" }
+		const other = { taskId: "other" }
+		const own = manager.spawn(owner, "a", "a", async () => "done")
+		const foreign = manager.spawn(other, "b", "b", async () => "done")
+		await expect(manager.wait(owner, [own, "parent"], "all", 100)).rejects.toThrow(`Valid IDs: ${own}.`)
+		expect(() => manager.status(owner, [foreign])).toThrow(`Valid IDs: ${own}.`)
+		manager.dispose()
+	})
 	it("keeps terminal states stable across all short stop and completion races", () => {
 		const events = ["start", "stop", "success", "failure"] as const
 		const seen = new Set<string>()

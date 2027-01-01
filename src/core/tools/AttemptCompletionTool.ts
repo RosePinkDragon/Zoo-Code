@@ -44,6 +44,9 @@ interface DelegationProvider {
 	}): Promise<boolean>
 }
 
+/** The longest time that one completion attempt waits for active subagents. */
+const COMPLETION_WAIT_MS = 30_000
+
 export class AttemptCompletionTool extends BaseTool<"attempt_completion"> {
 	readonly name = "attempt_completion" as const
 
@@ -63,9 +66,12 @@ export class AttemptCompletionTool extends BaseTool<"attempt_completion"> {
 		// Accepting completion releases all runs owned by this task. Let the model collect their results first.
 		const pending = subagents.pendingIds(task)
 		if (pending.length) {
+			// Wait here. An immediate error lets a model repeat the call in a tight request loop.
+			const { agents } = await subagents.wait(task, pending.slice(0, 8), "all", COMPLETION_WAIT_MS)
 			pushToolResult(
 				formatResponse.toolError(
-					`Subagents are still active. Use wait_agent or stop_agent before completion. Pending IDs: ${pending.slice(0, 8).join(", ")}`,
+					"Subagents were still active. Review these results, then complete the task. " +
+						`Use wait_agent or stop_agent for runs that are still active.\n${JSON.stringify(agents)}`,
 				),
 			)
 			return

@@ -37,6 +37,9 @@ const TITLE_KEYS = [
 	"configuration.title",
 ]
 
+// Keep this process alive on Ctrl+C. The child build stops, then the files are restored below.
+for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => {})
+
 let status = 1
 try {
 	const manifest = JSON.parse(originals.get(manifestPath))

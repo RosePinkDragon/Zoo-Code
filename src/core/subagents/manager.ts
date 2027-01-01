@@ -232,7 +232,13 @@ export class SubagentManager {
 		if (!ids) return Array.from(this.runs.values()).filter((run) => run.owner === owner)
 		return ids.map((id) => {
 			const run = this.runs.get(id)
-			if (!run || run.owner !== owner) throw new Error("Unknown subagent ID.")
+			if (!run || run.owner !== owner) {
+				// Models can confuse the parent ID with a run ID. List the valid IDs so that they can recover.
+				const known = this.select(owner)
+					.slice(-8)
+					.map(({ snapshot }) => snapshot.id)
+				throw new Error(`Unknown subagent ID. Valid IDs: ${known.join(", ") || "none"}.`)
+			}
 			return run
 		})
 	}

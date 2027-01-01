@@ -229,10 +229,30 @@ describe("subagent research", () => {
 		expect(request.charge).toHaveBeenCalledOnce()
 		expect(JSON.stringify(request.report.mock.calls)).not.toContain("private")
 	})
-	it.each(["spawn_agent", "execute_command", "write_to_file", "search_files"])("blocks %s", async (name) => {
-		const request = options([{ type: "tool_call", name, id: "a", arguments: "{}" }])
-		await expect(runAgent(request)).rejects.toThrow()
-		expect(request.inspect).not.toHaveBeenCalled()
+	it.each(["spawn_agent", "execute_command", "write_to_file", "search_files", "grep_codebase"])(
+		"never runs %s and tells the model which tools it can use",
+		async (name) => {
+			const request = options([{ type: "tool_call", name, id: "a", arguments: "{}" }])
+			expect(await runAgent(request)).toBe("found")
+			expect(request.inspect).not.toHaveBeenCalled()
+			const history = JSON.stringify(request.api.createMessage.mock.calls[1][1])
+			expect(history).toContain("This tool is not available. Use only these tools: read_file.")
+			expect(history).toContain('"is_error":true')
+		},
+	)
+	it("finds a match beyond the first 500 files", async () => {
+		const root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "subagent-")))
+		try {
+			await Promise.all(Array.from({ length: 700 }, (_, i) => fs.writeFile(path.join(root, `f${i}`), "")))
+			await fs.mkdir(path.join(root, "zz"))
+			await fs.writeFile(path.join(root, "zz", "last"), "needle")
+			const signal = new AbortController().signal
+			expect(
+				await inspectWorkspace(root, "search_files", { path: ".", query: "needle" }, () => true, signal),
+			).toBe(path.join("zz", "last") + ":1:needle\n")
+		} finally {
+			await fs.rm(root, { recursive: true, force: true })
+		}
 	})
 	it("does not expose provider exceptions in the monitor", async () => {
 		const request = options([])

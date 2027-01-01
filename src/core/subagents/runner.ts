@@ -127,11 +127,13 @@ async function collectResponse(
 	if (!calls.size && !text.trim()) throw new RetryableResponse("The model returned no answer.")
 	if (calls.size > 8) throw new Error("Too many tool requests.")
 	const tools = Array.from(calls, ([callId, call]) => {
-		const operation = operationSchema.parse(call.name)
-		if (!allowed.includes(operation)) throw new Error("Tool access denied.")
+		// Keep an unknown or denied name. runAgent reports it to the model and never runs it.
+		const parsed = operationSchema.safeParse(call.name)
+		const operation = parsed.success && allowed.includes(parsed.data) ? parsed.data : undefined
 		try {
 			const input: unknown = JSON.parse(call.args)
-			if (input && typeof input === "object" && !Array.isArray(input)) return { callId, operation, input }
+			if (input && typeof input === "object" && !Array.isArray(input))
+				return { callId, name: call.name, operation, input }
 		} catch {
 			// The stream can end in the middle of a JSON object.
 		}
@@ -224,15 +226,19 @@ export async function runAgent(options: Options) {
 		if (summary) break
 		const requests = []
 		const results = []
-		for (const { callId, operation, input } of tools) {
+		for (const { callId, name, operation, input } of tools) {
 			signal.throwIfAborted()
 			const path = "path" in input && typeof input.path === "string" ? input.path : ""
-			report({ phase: "reading", activity: operation + " " + path.slice(0, 200) })
-			requests.push({ type: "tool_use" as const, id: callId, name: operation, input })
+			report({ phase: "reading", activity: name.slice(0, 64) + " " + path.slice(0, 200) })
+			requests.push({ type: "tool_use" as const, id: callId, name, input })
 			let content: string
 			let failed = false
 			try {
-				content = await inspect(operation, input)
+				if (operation) content = await inspect(operation, input)
+				else {
+					failed = true
+					content = `This tool is not available. Use only these tools: ${allowed.join(", ") || "none"}.`
+				}
 			} catch {
 				signal.throwIfAborted()
 				failed = true

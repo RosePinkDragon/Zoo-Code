@@ -102,13 +102,21 @@ describe("attemptCompletionTool", () => {
 				askFinishSubTaskApproval: mockAskFinishSubTaskApproval,
 				toolDescription: mockToolDescription,
 			}
-			await attemptCompletionTool.execute({ result: "early" }, task, callbacks)
+			vi.useFakeTimers()
+			const early = attemptCompletionTool.execute({ result: "early" }, task, callbacks)
+			await vi.advanceTimersByTimeAsync(29_000)
+			// The wait keeps a repeated completion call from becoming a tight request loop.
+			expect(mockPushToolResult).not.toHaveBeenCalled()
+			await vi.advanceTimersByTimeAsync(1_000)
+			await early
+			vi.useRealTimers()
 			expect(mockPushToolResult).toHaveBeenCalledWith(expect.stringContaining(id))
 			expect(task.ask).not.toHaveBeenCalled()
 			subagents.stop(id, task)
 			await attemptCompletionTool.execute({ result: "ready" }, task, callbacks)
 			expect(task.ask).toHaveBeenCalledOnce()
 		} finally {
+			vi.useRealTimers()
 			subagents.dispose()
 		}
 	})
