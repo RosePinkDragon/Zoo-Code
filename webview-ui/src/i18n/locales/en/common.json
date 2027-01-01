@@ -137,6 +137,7 @@
 			"showDiff": "Show the diff",
 			"title": "Changed files",
 			"ownCopy": "Edits files in its own copy of the project",
+			"mode": "Mode: {{mode}}",
 			"added": "Added",
 			"modified": "Modified",
 			"deleted": "Deleted"

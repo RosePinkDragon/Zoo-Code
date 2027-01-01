@@ -36,6 +36,7 @@ export const startInput = z
 		message,
 		title: optional(z.string().trim().max(120)),
 		edit: optional(flag),
+		mode: optional(z.string().trim().max(200)),
 		review_id: optional(
 			z.string().trim().uuid("Use null to start a normal agent. To review an agent, use its full ID."),
 		),

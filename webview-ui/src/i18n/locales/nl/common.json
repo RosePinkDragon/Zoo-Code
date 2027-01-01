@@ -137,6 +137,7 @@
 			"showDiff": "Verschillen tonen",
 			"title": "Gewijzigde bestanden",
 			"ownCopy": "Bewerkt bestanden in een eigen kopie van het project",
+			"mode": "Modus: {{mode}}",
 			"added": "Toegevoegd",
 			"modified": "Gewijzigd",
 			"deleted": "Verwijderd"

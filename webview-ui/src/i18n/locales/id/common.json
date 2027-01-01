@@ -129,6 +129,7 @@
 			"showDiff": "Tampilkan perbedaan",
 			"title": "File yang diubah",
 			"ownCopy": "Mengedit file di salinan proyeknya sendiri",
+			"mode": "Mode: {{mode}}",
 			"added": "Ditambahkan",
 			"modified": "Diubah",
 			"deleted": "Dihapus"

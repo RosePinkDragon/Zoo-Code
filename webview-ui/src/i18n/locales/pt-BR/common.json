@@ -145,6 +145,7 @@
 			"showDiff": "Mostrar as diferenças",
 			"title": "Arquivos alterados",
 			"ownCopy": "Edita arquivos na própria cópia do projeto",
+			"mode": "Modo: {{mode}}",
 			"added": "Adicionado",
 			"modified": "Modificado",
 			"deleted": "Excluído"

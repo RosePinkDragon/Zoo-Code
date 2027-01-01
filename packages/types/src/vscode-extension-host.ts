@@ -1034,6 +1034,8 @@ export interface ClineSayTool {
 	agentTitle?: string
 	/** The new subagent can edit files in its own copy of the project. */
 	agentEdits?: boolean
+	/** The name of the mode that the parent selected for the new subagent. `modeSlug` has its ID. */
+	agentMode?: string
 	/** The files that an agent changed in its own copy. The user decides if they go into the project. */
 	agentChanges?: NonNullable<SubagentSnapshot["changes"]>
 	/** The changes are deleted and do not go into the project. */

@@ -50,6 +50,12 @@ export const agentDefinitions = [
 				type: ["boolean", "null"],
 				description: "Use true only if the agent must change files. Use null for research and reviews.",
 			},
+			mode: {
+				type: ["string", "null"],
+				description:
+					"Only for an agent with edit. Use null if your current mode can edit the files of the task. " +
+					"If it cannot, give the slug of a mode that can, for example 'code'.",
+			},
 			review_id: {
 				type: ["string", "null"],
 				description:

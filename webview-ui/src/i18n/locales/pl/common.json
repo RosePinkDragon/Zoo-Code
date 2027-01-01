@@ -153,6 +153,7 @@
 			"showDiff": "Pokaż różnice",
 			"title": "Zmienione pliki",
 			"ownCopy": "Edytuje pliki we własnej kopii projektu",
+			"mode": "Tryb: {{mode}}",
 			"added": "Dodano",
 			"modified": "Zmieniono",
 			"deleted": "Usunięto"

@@ -59,6 +59,8 @@ export const finishedSubagentSchema = z.object({
 	id: z.string().uuid(),
 	parent: z.string(),
 	title: z.string().max(120),
+	/** The mode of an editing agent, if the parent selected one. */
+	mode: z.string().optional(),
 	state: z.enum(["cancelled", "failed", "succeeded"]),
 	activity: z.string().max(512),
 	output: z.string().max(12000),

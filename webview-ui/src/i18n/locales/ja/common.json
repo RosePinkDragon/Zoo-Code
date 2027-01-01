@@ -129,6 +129,7 @@
 			"showDiff": "差分を表示",
 			"title": "変更されたファイル",
 			"ownCopy": "プロジェクトの専用コピーでファイルを編集します",
+			"mode": "モード: {{mode}}",
 			"added": "追加",
 			"modified": "変更",
 			"deleted": "削除"

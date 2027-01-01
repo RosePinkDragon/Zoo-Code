@@ -17,14 +17,13 @@ import {
 import { disposeApiHandler } from "../../api/dispose-api-handler"
 import { buildApiHandler } from "../../api"
 import { calculateApiCostAnthropic, calculateApiCostOpenAI } from "../../shared/cost"
-import { getModeBySlug } from "../../shared/modes"
+import { FileRestrictionError, getAllModes, getGroupName, getModeBySlug } from "../../shared/modes"
 import { Package } from "../../shared/package"
 import type { subagentTools } from "../../shared/tools"
 import { isPathOutsideWorkspace } from "../../utils/pathUtils"
 import { addCustomInstructions } from "../prompts/sections/custom-instructions"
 import { buildToolRequirements, type RequestPolicySnapshot } from "../prompts/tools/effective-tool-policy"
 import type { Task } from "../task/Task"
-import { FileRestrictionError } from "../../shared/modes"
 import { isToolAllowedForMode } from "../tools/validateToolUse"
 import { subagents, UnfinishedError, type SubagentWorker } from "./manager"
 import { runAgent, type Conversation } from "./runner"
@@ -54,9 +53,25 @@ import {
 } from "./worktree"
 import { arePathsEqual } from "../../utils/path"
 
+/** Models can give the name of a mode instead of its slug. */
+function findEditMode(mode: string, policy: RequestPolicySnapshot) {
+	const modes = getAllModes(policy.customModes).filter(({ groups }) =>
+		groups.some((group) => getGroupName(group) === "edit"),
+	)
+	const wanted = mode.toLowerCase()
+	const found =
+		modes.find(({ slug }) => slug === mode) ??
+		modes.find(({ slug, name }) => slug.toLowerCase() === wanted || name.toLowerCase() === wanted)
+	if (found) return found
+	throw new Error(
+		`An agent cannot edit files in the mode "${mode}". Use one of: ${modes.map(({ slug }) => slug).join(", ")}.`,
+	)
+}
+
 /** Reads the arguments of spawn_agent. Throws if the agent cannot start, so call it also before the approval. */
-export function readStart(task: Task, input: unknown) {
-	const start = readInput(startInput, input)
+export function readStart(task: Task, input: unknown, policy: RequestPolicySnapshot) {
+	const { mode, ...values } = readInput(startInput, input)
+	const start = { ...values, mode: values.edit && mode ? findEditMode(mode, policy) : undefined }
 	if (!start.review_id) return { ...start, note: undefined }
 	const known = subagents.snapshots(task).some(({ id, parent }) => id === start.review_id && parent === task.taskId)
 	if (start.edit) {
@@ -110,9 +125,10 @@ async function describeChanges(workspace: AgentWorkspace) {
 	)
 }
 
-/** The mode of the parent limits which files an agent can change. */
+/** The mode of the agent limits which files it can change. */
 function checkEditMode(
 	task: Task,
+	mode: string,
 	customModes: ModeConfig[],
 	requirements: ReturnType<typeof buildToolRequirements>,
 	experiments: Experiments,
@@ -124,7 +140,7 @@ function checkEditMode(
 	try {
 		if (
 			!disabled?.some((name) => name === "write_to_file" || name === operation) &&
-			isToolAllowedForMode("write_to_file", task.taskMode, customModes, requirements, params, experiments)
+			isToolAllowedForMode("write_to_file", mode, customModes, requirements, params, experiments)
 		)
 			return
 	} catch (error) {
@@ -150,14 +166,21 @@ function checkFileRules(task: Task, relative: string) {
 export async function readChanges(task: Task, id: string, policy: RequestPolicySnapshot, discard?: boolean | null) {
 	const provider = task.providerRef.deref()
 	if (!provider) throw new Error("Task closed.")
-	const { title } = subagents.changedRun(task, id)
+	const { title, mode } = subagents.changedRun(task, id)
 	const workspace = await openAgentWorkspace(agentStorage(provider.contextProxy), id)
 	if (!workspace) throw new Error(COPY_GONE)
 	const changes = await agentChanges(workspace)
 	if (!discard) {
 		const requirements = buildToolRequirements(policy.disabledTools, policy.modelInfo)
 		for (const { path: file } of changes) {
-			checkEditMode(task, policy.customModes ?? [], requirements, policy.experiments ?? {}, file)
+			checkEditMode(
+				task,
+				mode ?? task.taskMode,
+				policy.customModes ?? [],
+				requirements,
+				policy.experiments ?? {},
+				file,
+			)
 			checkFileRules(task, file)
 		}
 		const unsaved = changes.filter(({ path: file }) =>
@@ -175,7 +198,7 @@ export async function readChanges(task: Task, id: string, policy: RequestPolicyS
 	const limit = 100_000
 	const diffFile =
 		diff.length > limit ? await saveDiff(agentStorage(provider.contextProxy), workspace, diff) : undefined
-	return { title, workspace, changes, diff: shorten(diff, limit), diffFile }
+	return { title, mode, workspace, changes, diff: shorten(diff, limit), diffFile }
 }
 
 async function clearChanges(task: Task, id: string) {
@@ -210,7 +233,7 @@ export async function dispatchSubagent(
 		}
 		case "apply_agent_changes": {
 			const { id, discard } = readInput(applyInput, input)
-			const { workspace, changes } = await readChanges(task, id, policy, discard)
+			const { workspace, changes, mode } = await readChanges(task, id, policy, discard)
 			if (discard) {
 				await removeAgentWorkspace(agentStorage(context), workspace)
 				await clearChanges(task, id)
@@ -225,8 +248,8 @@ export async function dispatchSubagent(
 					conflicts,
 					note:
 						"Nothing changed in the project, because these files also changed there. " +
-						(diff.length > CONFLICT_DIFF_LIMIT
-							? "The diff below is not complete. Do not discard the changes. Start a new agent with edit " +
+						(diff.length > CONFLICT_DIFF_LIMIT || (mode && mode !== task.taskMode)
+							? "Do not make these changes yourself. Do not discard the changes. Start a new agent with edit " +
 								"for the same task, because its copy has the current files."
 							: "Make the changes yourself with the diff below, then discard the changes of the agent."),
 					diff: shorten(diff, CONFLICT_DIFF_LIMIT),
@@ -251,8 +274,10 @@ export async function dispatchSubagent(
 			})
 		}
 		case "spawn_agent": {
-			const { message, title, edit, review_id, note } = readStart(task, input)
-			const mode = task.taskMode
+			const { message, title, edit, mode: selected, review_id, note } = readStart(task, input, policy)
+			// Without a selected mode, the agent follows the mode of the task, also when it changes.
+			const currentMode = () => selected?.slug ?? task.taskMode
+			const mode = currentMode()
 			const config = { ...task.apiConfiguration }
 			const requirements = buildToolRequirements(policy.disabledTools, policy.modelInfo)
 			const canRead = () =>
@@ -278,7 +303,7 @@ export async function dispatchSubagent(
 				operation?: EditOperation,
 			) => {
 				if (!canRead()) throw new OperationError(EDIT_DENIED)
-				checkEditMode(task, customModes, requirements, experiments, file, operation)
+				checkEditMode(task, currentMode(), customModes, requirements, experiments, file, operation)
 			}
 			if (edit) {
 				checkEdit(policy.customModes ?? [], policy.experiments ?? {})
@@ -424,7 +449,7 @@ export async function dispatchSubagent(
 								provider.getState({ includeTaskHistory: false }),
 								signal,
 							)
-							const activeMode = task.taskMode
+							const activeMode = currentMode()
 							const editing = editOperationSchema.safeParse(operation)
 							if (editing.success) {
 								if (!copy) throw new Error("Missing agent workspace.")
@@ -472,7 +497,7 @@ export async function dispatchSubagent(
 								reading,
 								args,
 								(file, root) =>
-									task.taskMode === activeMode &&
+									currentMode() === activeMode &&
 									canRead() &&
 									!context.getGlobalState("disabledTools")?.includes(reading) &&
 									(file === root || canAccess(task, path.relative(root, file))),
@@ -488,10 +513,20 @@ export async function dispatchSubagent(
 					disposeApiHandler(api)
 				}
 			}
-			const id = subagents.spawn(task, callId, title || message, worker, approval, requestLimit, cleanUp)
+			const id = subagents.spawn(
+				task,
+				callId,
+				title || message,
+				worker,
+				approval,
+				requestLimit,
+				cleanUp,
+				selected?.slug,
+			)
 			const notes = [
 				note,
-				limit && `${limit} If the task needs other files, stop the agent and ask the user to change the mode.`,
+				limit &&
+					`${limit} If the task needs other files, stop it and start an agent with a mode that can edit them, for example code.`,
 			].filter(Boolean)
 			return { ...subagents.status(task, [id])[0], ...(notes.length && { note: notes.join(" ") }) }
 		}

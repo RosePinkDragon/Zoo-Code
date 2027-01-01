@@ -137,6 +137,7 @@
 			"showDiff": "Farkları göster",
 			"title": "Değiştirilen dosyalar",
 			"ownCopy": "Dosyaları projenin kendi kopyasında düzenler",
+			"mode": "Mod: {{mode}}",
 			"added": "Eklendi",
 			"modified": "Değiştirildi",
 			"deleted": "Silindi"

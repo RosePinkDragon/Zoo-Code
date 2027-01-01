@@ -129,6 +129,7 @@
 			"showDiff": "Hiện khác biệt",
 			"title": "Các tệp đã thay đổi",
 			"ownCopy": "Chỉnh sửa tệp trong bản sao riêng của dự án",
+			"mode": "Chế độ: {{mode}}",
 			"added": "Đã thêm",
 			"modified": "Đã sửa",
 			"deleted": "Đã xóa"

@@ -900,7 +900,14 @@ export const ChatRowContent = ({
 			case "applyAgentChanges":
 				return <AgentChangesCard tool={tool} />
 			case "spawnAgent":
-				return <SubagentCard content={tool.content} agentTitle={tool.agentTitle} agentEdits={tool.agentEdits} />
+				return (
+					<SubagentCard
+						content={tool.content}
+						agentTitle={tool.agentTitle}
+						agentEdits={tool.agentEdits}
+						agentMode={tool.agentMode}
+					/>
+				)
 			case "newTask":
 				const childTaskId = getLinkedChildTaskId(message, clineMessages, currentTaskItem?.childIds ?? [])
 

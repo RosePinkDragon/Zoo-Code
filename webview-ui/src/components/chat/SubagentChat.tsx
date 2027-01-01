@@ -21,10 +21,12 @@ export function SubagentCard({
 	content,
 	agentTitle,
 	agentEdits,
+	agentMode,
 }: {
 	content?: string
 	agentTitle?: string
 	agentEdits?: boolean
+	agentMode?: string
 }) {
 	const { t } = useAppTranslation()
 	return (
@@ -38,6 +40,7 @@ export function SubagentCard({
 			{agentEdits && (
 				<div className="text-vscode-descriptionForeground">{t("common:subagents.changes.ownCopy")}</div>
 			)}
+			{agentMode && <div>{t("common:subagents.changes.mode", { mode: agentMode })}</div>}
 			<div className="whitespace-pre-wrap break-words">{content}</div>
 			<MonitorButton className="self-start text-vscode-textLink-foreground hover:underline" />
 		</div>

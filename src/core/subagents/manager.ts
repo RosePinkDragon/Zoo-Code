@@ -197,6 +197,7 @@ export class SubagentManager {
 		approval?: ClineMessage,
 		requestLimit = DEFAULT_SUBAGENT_REQUEST_LIMIT,
 		cleanUp?: () => Promise<void>,
+		mode?: string,
 	) {
 		if (this.disposed) throw new Error("Subagents are shutting down.")
 		if (!this.enabled) throw new Error("Subagents are disabled.")
@@ -223,6 +224,7 @@ export class SubagentManager {
 				id,
 				parent: owner.taskId,
 				title: title.slice(0, 120),
+				...(mode && { mode }),
 				state: "queued",
 				activity: "",
 				output: "",

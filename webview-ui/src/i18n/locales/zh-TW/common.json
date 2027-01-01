@@ -129,6 +129,7 @@
 			"showDiff": "顯示差異",
 			"title": "已變更的檔案",
 			"ownCopy": "在自己的專案副本中編輯檔案",
+			"mode": "模式: {{mode}}",
 			"added": "已新增",
 			"modified": "已修改",
 			"deleted": "已刪除"

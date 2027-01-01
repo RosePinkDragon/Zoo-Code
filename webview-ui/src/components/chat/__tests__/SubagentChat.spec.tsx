@@ -33,7 +33,8 @@ it("names the agent that gets a follow-up message", () => {
 })
 
 it("says before approval that an agent edits files in its own copy", () => {
-	const { rerender } = render(<SubagentCard content="Fix it" agentEdits />)
+	const { rerender } = render(<SubagentCard content="Fix it" agentEdits agentMode="Code" />)
+	expect(screen.getByText(/changes\.mode|Mode: Code/)).toBeInTheDocument()
 	expect(screen.getByText(/ownCopy|own copy of the project/)).toBeInTheDocument()
 	rerender(<SubagentCard content="Fix it" />)
 	expect(screen.queryByText(/ownCopy|own copy of the project/)).toBeNull()

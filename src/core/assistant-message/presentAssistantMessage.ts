@@ -1070,10 +1070,11 @@ async function presentAssistantMessageBlock(cline: Task, policySnapshot: Request
 						try {
 							let approval: ClineMessage | undefined
 							if (block.name === "spawn_agent") {
-								const { message, edit } = readStart(cline, block.nativeArgs)
+								const { message, edit, mode } = readStart(cline, block.nativeArgs, policySnapshot)
 								const text = JSON.stringify({
 									tool: "spawnAgent",
 									...(edit && { agentEdits: true }),
+									...(mode && { agentMode: mode.name, modeSlug: mode.slug }),
 									content: message,
 									toolCallId,
 								})

@@ -603,6 +603,13 @@ export async function checkAutoApproval({
 			}
 		}
 
+		// An agent in another mode is also a mode switch. Without a slug, it has the mode of the task.
+		if (tool?.tool === "spawnAgent" && tool.modeSlug !== undefined && tool.modeSlug !== currentMode) {
+			return state.alwaysAllowSubtasks === true && state.alwaysAllowModeSwitch === true
+				? { decision: "approve" }
+				: { decision: "ask" }
+		}
+
 		if (["newTask", "spawnAgent", "finishTask"].includes(tool?.tool)) {
 			return state.alwaysAllowSubtasks === true ? { decision: "approve" } : { decision: "ask" }
 		}

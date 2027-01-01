@@ -22,6 +22,19 @@ it.each([
 	},
 )
 
+it.each([
+	["code", true, "approve"],
+	["code", false, "ask"],
+	["architect", false, "approve"],
+])(
+	"decides about an agent in the mode %s with mode switches %s: %s",
+	async (modeSlug, alwaysAllowModeSwitch, decision) => {
+		const state = { autoApprovalEnabled: true, alwaysAllowSubtasks: true, alwaysAllowModeSwitch }
+		const text = JSON.stringify({ tool: "spawnAgent", content: "Fix it", modeSlug })
+		expect(await checkAutoApproval({ state, ask: "tool", text, currentMode: "architect" })).toEqual({ decision })
+	},
+)
+
 it("always asks before the changes of an agent go into the project", async () => {
 	const state = {
 		autoApprovalEnabled: true,

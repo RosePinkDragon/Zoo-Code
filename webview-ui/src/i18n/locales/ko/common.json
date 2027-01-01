@@ -129,6 +129,7 @@
 			"showDiff": "차이 보기",
 			"title": "변경된 파일",
 			"ownCopy": "프로젝트의 자체 복사본에서 파일을 편집합니다",
+			"mode": "모드: {{mode}}",
 			"added": "추가됨",
 			"modified": "수정됨",
 			"deleted": "삭제됨"

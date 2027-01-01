@@ -145,6 +145,7 @@
 			"showDiff": "Mostra les diferències",
 			"title": "Fitxers modificats",
 			"ownCopy": "Edita fitxers en una còpia pròpia del projecte",
+			"mode": "Mode: {{mode}}",
 			"added": "Afegit",
 			"modified": "Modificat",
 			"deleted": "Suprimit"

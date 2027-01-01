@@ -114,7 +114,7 @@ describe("subagent tool dispatch", () => {
 		})
 		afterEach(() => fs.rm(directory, { recursive: true, force: true }))
 
-		const run = async (calls: [string, object][], mode = "code") => {
+		const run = async (calls: [string, object][], mode = "code", agentMode?: string) => {
 			const { task, createMessage, policy, settings, provider } = setup()
 			settings.set("subagentRequestLimit", 20)
 			Object.assign(provider.contextProxy, { globalStorageUri: { fsPath: path.join(directory, "storage") } })
@@ -132,7 +132,7 @@ describe("subagent tool dispatch", () => {
 					asyncStreamFrom([{ type: "tool_call", id: name, name, arguments: JSON.stringify(args) }]),
 				)
 			createMessage.mockReturnValueOnce(asyncStreamFrom([{ type: "text", text: "done" }]))
-			const input = { message: "Change it", edit: true }
+			const input = { message: "Change it", edit: true, mode: agentMode }
 			const started = await dispatchSubagent(task, "spawn_agent", input, "edit", policy)
 			if (!("id" in started)) throw new Error("Missing run ID")
 			const waited = await dispatchSubagent(task, "wait_agent", { ids: [started.id] }, "wait", policy)
@@ -232,6 +232,24 @@ describe("subagent tool dispatch", () => {
 			expect(await readChanges(task, id, policy, true)).toMatchObject({ changes: [{ path: "a.ts" }] })
 		})
 
+		it("edits in the selected mode, and applies with the rules of that mode", async () => {
+			const { task, policy, id, agent } = await run([write("const a = 2\n")], "architect", "Code")
+			expect(agent).toMatchObject({ state: "succeeded", mode: "code", changes: [{ path: "a.ts" }] })
+			expect(await readChanges(task, id, policy)).toMatchObject({ mode: "code", changes: [{ path: "a.ts" }] })
+			Object.assign(task, { fileContextTracker: { trackFileContext: vi.fn() } })
+			const applied = await dispatchSubagent(task, "apply_agent_changes", { id }, "apply", policy)
+			expect(applied).toMatchObject({ applied: [{ path: "a.ts" }] })
+			expect(await fs.readFile(path.join(repo, "a.ts"), "utf8")).toBe("const a = 2\n")
+			const start = (mode: string, edit = true) => readStart(task, { message: "x", edit, mode }, policy)
+			expect(start("null").mode).toBeUndefined()
+			expect(start("code", false).mode).toBeUndefined()
+			expect(() => start("ask")).toThrow(/cannot edit files in the mode "ask".*code/)
+			expect(() => start("missing")).toThrow("Use one of")
+			// The selected mode also limits the agent when the task has more rights.
+			const limited = await run([write("x", "b.ts")], "code", "architect")
+			expect(limited.agent).toMatchObject({ state: "failed", error: expect.stringContaining("can only edit") })
+		})
+
 		it("lets another agent review the copy, also after a fix", async () => {
 			const { task, policy, id, createMessage } = await run([write("first\n")])
 			const spawn = (input: object) =>
@@ -284,9 +302,9 @@ describe("subagent tool dispatch", () => {
 		it("starts a normal agent when a model makes up a review_id", async () => {
 			const { task, policy, id, createMessage } = await run([])
 			const review_id = "3f2504e0-4f89-41d3-9a0c-0305e82c3301"
-			expect(readStart(task, { message: "Fix it", edit: true, review_id }).review_id).toBeUndefined()
-			expect(() => readStart(task, { message: "Look", review_id })).toThrow("Use null for review_id")
-			expect(() => readStart(task, { message: "Look", review_id: id })).toThrow("no changes")
+			expect(readStart(task, { message: "Fix it", edit: true, review_id }, policy).review_id).toBeUndefined()
+			expect(() => readStart(task, { message: "Look", review_id }, policy)).toThrow("Use null for review_id")
+			expect(() => readStart(task, { message: "Look", review_id: id }, policy)).toThrow("no changes")
 			reply(createMessage)
 			const started = await dispatchSubagent(
 				task,
@@ -379,7 +397,7 @@ describe("subagent tool dispatch", () => {
 			expect(architect.agent.error).toMatch(/changed no files.*can only edit files matching/)
 			expect(JSON.stringify(architect.createMessage.mock.calls[0])).toContain("can change only files that match")
 			expect(architect.started).toMatchObject({
-				note: expect.stringContaining("ask the user to change the mode"),
+				note: expect.stringContaining("start an agent with a mode"),
 			})
 			// A message that arrives during the last request still gets an answer.
 			const { task, policy, id, createMessage } = architect
