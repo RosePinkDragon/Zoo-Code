@@ -215,27 +215,26 @@ function execaDefaultShellForPlatform(): string {
 function isShellAllowed(shellPath: string): boolean {
 	if (!shellPath) return false
 
-	const normalizedPath = path.normalize(shellPath)
+	// On Windows, one file has many spellings: both separators and any case.
+	const toComparablePath = (file: string) =>
+		process.platform === "win32" ? path.win32.normalize(file).toLowerCase() : path.normalize(file)
+	const comparablePath = toComparablePath(shellPath)
 
 	// Direct lookup first
-	if (SHELL_ALLOWLIST.has(normalizedPath)) {
+	if (SHELL_ALLOWLIST.has(comparablePath)) {
 		return true
 	}
 
-	// On Windows, try case-insensitive comparison
 	if (process.platform === "win32") {
-		const lowerPath = normalizedPath.toLowerCase()
 		// The user's own shells run commands, so they must also be reported. Both come from
 		// user settings only. A workspace cannot choose them.
 		const userShells = [BaseTerminal.getExecaShellPath(), Terminal.getProfileShell()?.shellPath].filter(
 			(userShell): userShell is string => !!userShell && !Terminal.isPowerShell(userShell),
 		)
 
-		for (const allowedPath of [...SHELL_ALLOWLIST, ...Terminal.getGitBashPaths(), ...userShells]) {
-			if (allowedPath.toLowerCase() === lowerPath) {
-				return true
-			}
-		}
+		return [...SHELL_ALLOWLIST, ...Terminal.getGitBashPaths(), ...userShells].some(
+			(allowedPath) => toComparablePath(allowedPath) === comparablePath,
+		)
 	}
 
 	return false
