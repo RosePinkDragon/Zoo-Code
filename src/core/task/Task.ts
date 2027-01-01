@@ -1234,17 +1234,25 @@ export class Task extends EventEmitter<TaskEvents> implements TaskLike {
 		this.pendingAction = pendingAction
 	}
 
+	private unsavedFeedbackId?: string
+
+	/** A message that could not be saved waits for the next ask. It must not end each wait for subagents. */
 	public hasQueuedFeedback(): boolean {
-		return this.mayDrainQueuedMessageForAsk()
+		return (
+			this.mayDrainQueuedMessageForAsk() &&
+			!this.messageQueueService.messages.some(({ id }) => id === this.unsavedFeedbackId)
+		)
 	}
 
 	/** Takes the next queued message as feedback for a tool result. A message that cannot be saved stays queued. */
-	public async takeQueuedFeedback(): Promise<Pick<QueuedMessage, "text" | "images"> | undefined> {
+	public async takeQueuedFeedback(): Promise<Pick<QueuedMessage, "text" | "images" | "segments"> | undefined> {
 		if (this.abort || !this.hasQueuedFeedback()) return undefined
 		const message = this.messageQueueService.claimNextMessage()
 		if (!message) return undefined
-		const { id, text, images } = message
-		return (await this.persistQueuedFeedbackAndAcknowledge(id, text, images)) ? { text, images } : undefined
+		const { id, text, images, segments } = message
+		if (await this.persistQueuedFeedbackAndAcknowledge(id, text, images)) return { text, images, segments }
+		this.unsavedFeedbackId = id
+		return undefined
 	}
 
 	public async persistQueuedFeedbackAndAcknowledge(

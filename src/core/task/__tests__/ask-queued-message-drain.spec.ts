@@ -464,8 +464,12 @@ describe("Task.ask queued message drain", () => {
 			const failed = task.takeQueuedFeedback()
 			await vi.runAllTimersAsync()
 			expect(await failed).toBeUndefined()
-			expect(task.hasQueuedFeedback()).toBe(true)
+			// The message stays for the next ask, but does not end a wait again.
+			expect(task.messageQueueService.hasUnclaimed()).toBe(true)
+			expect(task.hasQueuedFeedback()).toBe(false)
+			expect(task.messageQueueService.dequeueMessage()?.text).toBe("status?")
 
+			task.messageQueueService.addMessage("status?")
 			taskAccess.saveClineMessages = vi.fn().mockResolvedValue(true)
 			expect(await task.takeQueuedFeedback()).toEqual({ text: "status?", images: undefined })
 			expect(task.messageQueueService.isEmpty()).toBe(true)

@@ -239,7 +239,7 @@ export class SubagentManager {
 		run.inbox.push(text)
 		if (approval) run.followUps.push(approval)
 		this.pump()
-		return { ...run.snapshot }
+		return forModel(run.snapshot)
 	}
 
 	private messageTarget(owner: Owner, id: string) {

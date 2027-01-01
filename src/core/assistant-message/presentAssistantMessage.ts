@@ -1130,20 +1130,18 @@ async function presentAssistantMessageBlock(cline: Task, policySnapshot: Request
 								block.name === "wait_agent" || block.name === "get_agent_status"
 									? await cline.takeQueuedFeedback()
 									: undefined
-							pushToolResult(
-								feedback
-									? formatResponse.toolResult(
-											JSON.stringify({
-												userMessage: feedback.text,
-												next:
-													"The user sent userMessage just now. First answer it in plain text. " +
-													"If agents are still active and you need them, call wait_agent again in the same response.",
-												result,
-											}),
-											feedback.images,
-										)
-									: JSON.stringify(result),
-							)
+							if (!feedback) {
+								pushToolResult(JSON.stringify(result))
+								break
+							}
+							const { text, images, segments } = feedback
+							// Only this copy opens file mentions and commands.
+							const userInput = text ? await cline.userInputContent(text, segments) : []
+							const next =
+								"The user sent the message after this result just now. First answer it in plain text. " +
+								"If agents are still active and you need them, call wait_agent again in the same response."
+							pushToolResult(formatResponse.toolResult(JSON.stringify({ next, result }), images))
+							cline.userMessageContent.push(...userInput)
 						} catch (error) {
 							cline.consecutiveMistakeCount++
 							cline.didToolFailInCurrentTurn = true
