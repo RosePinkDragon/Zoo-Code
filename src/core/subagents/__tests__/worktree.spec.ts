@@ -237,6 +237,28 @@ describe("agent workspaces", () => {
 		])
 	})
 
+	it("reports an edit outside a sparse checkout", async () => {
+		git("sparse-checkout", "set", "docs")
+		const workspace = await createAgentWorkspace(storage, repo, id)
+		await put(workspace.root, "app/b.txt", "agent\n")
+		const { changes, conflicts } = await applyAgentChanges(storage, workspace)
+		expect(changes).toEqual([{ path: "app/b.txt", status: "modified" }])
+		// The workspace does not contain this file, so the user has to decide.
+		expect(conflicts).toEqual(["app/b.txt"])
+	})
+
+	it.each(["--skip-worktree", "--assume-unchanged"])("keeps user edits in a file marked with %s", async (flag) => {
+		git("update-index", flag, "app/b.txt", "a.txt")
+		await put(repo, "a.txt", "before\n")
+		const workspace = await createAgentWorkspace(storage, repo, id)
+		expect(await get("a.txt", workspace.root)).toBe("before\n")
+		await put(workspace.root, "app/b.txt", "agent\n")
+		await put(repo, "app/b.txt", "user\n")
+		expect((await applyAgentChanges(storage, workspace)).conflicts).toEqual(["app/b.txt"])
+		expect(await get("app/b.txt")).toBe("user\n")
+		expect(git("ls-files", "-v", "app/b.txt")).toMatch(flag === "--skip-worktree" ? /^S / : /^h /)
+	})
+
 	it("names the files that cannot come back", async () => {
 		await fs.mkdir(path.join(repo, "module"))
 		git("update-index", "--add", "--cacheinfo", `160000,${git("rev-parse", "HEAD").trim()},module`)

@@ -29,17 +29,19 @@ export interface AgentChange {
 	status: "added" | "modified" | "deleted"
 }
 
-async function git(cwd: string, args: string[], env: NodeJS.ProcessEnv = {}) {
+async function git(cwd: string, args: string[], env: NodeJS.ProcessEnv = {}, input = "") {
 	// Inherited variables such as GIT_DIR or GIT_INDEX_FILE can redirect Git to another repository.
 	const inherited = Object.entries(process.env).filter(([name]) => !name.toUpperCase().startsWith("GIT_"))
-	const { stdout } = await run("git", ["-c", "core.fsmonitor=false", "-c", "core.longpaths=true", ...args], {
+	const command = run("git", ["-c", "core.fsmonitor=false", "-c", "core.longpaths=true", ...args], {
 		cwd,
 		encoding: "buffer",
 		env: { ...Object.fromEntries(inherited), GIT_TERMINAL_PROMPT: "0", GIT_OPTIONAL_LOCKS: "0", ...env },
 		maxBuffer: 64 * 1024 * 1024,
 		windowsHide: true,
 	})
-	return stdout
+	// Git can exit before it reads the input. The exit code then reports the error.
+	command.child.stdin?.on("error", () => {}).end(input)
+	return (await command).stdout
 }
 const gitLine = async (...args: Parameters<typeof git>) => (await git(...args)).toString("utf8").trim()
 
@@ -68,14 +70,28 @@ async function snapshot(root: string) {
 			if (getErrorCode(error) !== "ENOENT") throw error
 		}
 		const env = { GIT_INDEX_FILE: index }
+		// A sparse checkout hides the flags below and refuses files outside it, but they belong to the snapshot.
+		const indexGit = (args: string[], input?: string) =>
+			git(root, ["-c", "core.sparseCheckout=false", ...args], env, input)
+		// Git does not look at files with these flags: "S" is skip-worktree, a small letter is assume-unchanged.
+		const flagged = (await indexGit(["ls-files", "-v", "-z"]))
+			.toString("utf8")
+			.split("\0")
+			.filter((entry) => /^[Sa-z] /.test(entry))
+			.map((entry) => entry.slice(2))
+		const present: string[] = []
+		for (const name of flagged)
+			if (await fs.lstat(path.join(root, name)).catch(() => undefined)) present.push(name + "\0")
+		if (present.length)
+			for (const flag of ["--no-skip-worktree", "--no-assume-unchanged"])
+				await indexGit(["update-index", flag, "-z", "--stdin"], present.join(""))
 		// Git cannot store the files of a nested repository. Git lists such a folder with a slash at the end.
-		const nested = (await git(root, ["ls-files", "--others", "--exclude-standard", "-z"], env))
+		const nested = (await indexGit(["ls-files", "--others", "--exclude-standard", "-z"]))
 			.toString("utf8")
 			.split("\0")
 			.filter((name) => name.endsWith("/"))
 			.map((name) => `:(top,exclude,literal)${name.slice(0, -1)}`)
-		// Files outside a sparse checkout also belong to the snapshot.
-		await git(root, ["-c", "core.sparseCheckout=false", "add", "--all", "--", ":/", ...nested], env)
+		await indexGit(["add", "--all", "--", ":/", ...nested])
 		return gitLine(root, ["write-tree"], env)
 	})
 }
