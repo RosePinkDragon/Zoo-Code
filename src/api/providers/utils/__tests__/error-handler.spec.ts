@@ -280,8 +280,8 @@ describe("handleProviderError", () => {
 			expect(result.cause).toBe(original)
 		})
 
-		it("does not expand causes for other error messages", () => {
-			const original = new Error("Permission denied", { cause: { message: "socket closed", code: "ECONNRESET" } })
+		it("does not expand unknown causes for other error messages", () => {
+			const original = new Error("Permission denied", { cause: { message: "socket closed", code: "E_OTHER" } })
 			const result = handleProviderError(original, providerName)
 			expect(result.message).toBe("TestProvider completion error: Permission denied")
 			expect(result.cause).toBe(original)

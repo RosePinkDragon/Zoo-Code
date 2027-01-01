@@ -91,7 +91,16 @@
 		},
 		"api": {
 			"invalidKeyInvalidChars": "API 金鑰包含無效字元。",
-			"apiRequestFailed": "API 請求失敗 ({{status}})"
+			"apiRequestFailed": "API 請求失敗 ({{status}})",
+			"connection": {
+				"untrustedCertificate": "伺服器的憑證不受信任。公司防火牆可能會替換憑證。請將 NODE_EXTRA_CA_CERTS 設定為公司的根憑證檔案，然後重新啟動編輯器。",
+				"expiredCertificate": "伺服器的憑證已過期，或電腦的時鐘不正確。",
+				"wrongCertificateName": "伺服器的憑證屬於另一個伺服器名稱。請檢查伺服器位址。",
+				"hostNotFound": "找不到伺服器名稱。請檢查位址、VPN 和 Proxy。",
+				"refused": "連線遭拒。請檢查伺服器是否正在執行，以及連接埠是否正確。",
+				"noAnswer": "伺服器沒有回應，或連線已關閉。原因可能是防火牆或 Proxy。",
+				"notHttps": "在可能預期使用 HTTP 的連接埠上使用了 HTTPS。請檢查位址是否應以 http:// 開頭，並檢查連接埠。"
+			}
 		},
 		"manual_url_empty": "請輸入有效的回呼 URL",
 		"manual_url_no_query": "無效的回呼 URL：缺少查詢參數",

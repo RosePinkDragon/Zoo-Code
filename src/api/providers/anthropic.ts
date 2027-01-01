@@ -26,6 +26,7 @@ import {
 import { cacheControl, resolveCacheTtl } from "../transform/caching/ttl"
 
 import { BaseProvider } from "./base-provider"
+import { addConnectionExplanation } from "./utils/error-handler"
 import { bridgeExternalAbortSignal, hasUsableTimeout, toSdkTimeoutMs } from "./utils/abort-signal"
 import type { SingleCompletionHandler, ApiHandlerCreateMessageMetadata, CompletePromptOptions } from "../index"
 import { calculateApiCostAnthropic } from "../../shared/cost"
@@ -239,7 +240,7 @@ export class AnthropicHandler extends BaseProvider implements SingleCompletionHa
 					// The request failed before streaming: detach the bridged listener so
 					// it cannot outlive this request.
 					removeExternalAbortListener?.()
-					throw error
+					throw addConnectionExplanation(error, externalAbortSignal)
 				}
 				break
 			}
@@ -271,7 +272,7 @@ export class AnthropicHandler extends BaseProvider implements SingleCompletionHa
 					// The request failed before streaming: detach the bridged listener so
 					// it cannot outlive this request.
 					removeExternalAbortListener?.()
-					throw error
+					throw addConnectionExplanation(error, externalAbortSignal)
 				}
 				break
 			}
@@ -549,7 +550,7 @@ export class AnthropicHandler extends BaseProvider implements SingleCompletionHa
 					"completePrompt",
 				),
 			)
-			throw error
+			throw addConnectionExplanation(error, options?.abortSignal)
 		}
 
 		const content = message.content.find(({ type }) => type === "text")

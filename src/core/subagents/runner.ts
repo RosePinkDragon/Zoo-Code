@@ -1,6 +1,6 @@
 import { setTimeout as delay } from "node:timers/promises"
 import { DEFAULT_SUBAGENT_REQUEST_LIMIT } from "@roo-code/types"
-import { getNumericHttpStatus } from "../../api/providers/utils/error-handler"
+import { explainConnectionError, getNumericHttpStatus } from "../../api/providers/utils/error-handler"
 import { detachOnAbort } from "../../api/providers/utils/abort-signal"
 import type { ApiStream, ApiStreamUsageChunk } from "../../api/transform/stream"
 import type { ApiHandler } from "../../api"
@@ -92,7 +92,10 @@ const callTextOf = (allowed: Operation[]) => (canEdit(allowed) ? ANY_CALL_TEXT :
 
 function modelError(error: unknown) {
 	const status = getNumericHttpStatus(error)
-	const reason = error instanceof Error ? error.message : ""
+	const explanation = explainConnectionError(error)
+	const detail = explanation ? ` ${explanation}` : ""
+	// The provider can have added the explanation already. It must not change the retry decision.
+	const reason = error instanceof Error ? error.message.replace(detail, "") : ""
 	const transient =
 		status !== undefined
 			? [408, 429, 500, 502, 503, 504, 529].includes(status)
@@ -101,7 +104,7 @@ function modelError(error: unknown) {
 				)
 	const message = status
 		? "The subagent model request failed (HTTP " + status + ")."
-		: "The subagent model request failed."
+		: "The subagent model request failed." + detail
 	return transient ? new RetryableResponse(message) : new Error(message)
 }
 

@@ -112,7 +112,16 @@
 		},
 		"api": {
 			"invalidKeyInvalidChars": "API key contains invalid characters.",
-			"apiRequestFailed": "API request failed ({{status}})"
+			"apiRequestFailed": "API request failed ({{status}})",
+			"connection": {
+				"untrustedCertificate": "The certificate of the server is not trusted. A company firewall can replace certificates. Set NODE_EXTRA_CA_CERTS to your company's root certificate file and restart the editor.",
+				"expiredCertificate": "The certificate of the server has expired, or the clock of your computer is wrong.",
+				"wrongCertificateName": "The certificate of the server is for a different server name. Check the server address.",
+				"hostNotFound": "The server name was not found. Check the address, your VPN and your proxy.",
+				"refused": "The connection was refused. Check that the server is running and that the port is correct.",
+				"noAnswer": "The server did not answer, or the connection was closed. A firewall or proxy can cause this.",
+				"notHttps": "HTTPS was used on a port that may expect HTTP. Check whether the address must start with http:// and check the port."
+			}
 		},
 		"manual_url_empty": "Please enter a valid callback URL",
 		"manual_url_no_query": "Invalid callback URL: missing query parameters",

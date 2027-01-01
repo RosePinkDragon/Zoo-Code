@@ -17,6 +17,7 @@ import { type ApiHandlerOptions, getModelMaxOutputTokens } from "../../shared/ap
 import { convertToMistralMessages } from "../transform/mistral-format"
 import { ApiStream } from "../transform/stream"
 import { createAbortError, isRequestAborted, mergeAbortSignalAndTimeout, throwIfAborted } from "./utils/abort-signal"
+import { explainConnectionError } from "./utils/error-handler"
 import { createTimeoutError } from "./utils/request-timeout"
 import { RequestConfigBuilder } from "./config-builder/request-config-builder"
 
@@ -238,7 +239,9 @@ export class MistralHandler extends BaseProvider implements SingleCompletionHand
 			const errorMessage = error instanceof Error ? error.message : String(error)
 			const apiError = new ApiProviderError(errorMessage, this.providerName, model, "createMessage")
 			TelemetryService.instance.captureException(apiError)
-			throw new Error(`Mistral completion error: ${errorMessage}`)
+			const explanation = explainConnectionError(error)
+			const detail = explanation ? ` ${explanation}` : ""
+			throw new Error(`Mistral completion error: ${errorMessage}${detail}`, { cause: error })
 		}
 	}
 
@@ -333,7 +336,9 @@ export class MistralHandler extends BaseProvider implements SingleCompletionHand
 			const errorMessage = error instanceof Error ? error.message : String(error)
 			const apiError = new ApiProviderError(errorMessage, this.providerName, model, "completePrompt")
 			TelemetryService.instance.captureException(apiError)
-			throw new Error(`Mistral completion error: ${errorMessage}`)
+			const explanation = explainConnectionError(error)
+			const detail = explanation ? ` ${explanation}` : ""
+			throw new Error(`Mistral completion error: ${errorMessage}${detail}`, { cause: error })
 		}
 	}
 }

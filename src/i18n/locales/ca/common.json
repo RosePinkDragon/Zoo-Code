@@ -113,7 +113,16 @@
 		},
 		"api": {
 			"invalidKeyInvalidChars": "La clau API conté caràcters no vàlids.",
-			"apiRequestFailed": "La sol·licitud API ha fallat ({{status}})"
+			"apiRequestFailed": "La sol·licitud API ha fallat ({{status}})",
+			"connection": {
+				"untrustedCertificate": "El certificat del servidor no és de confiança. Un tallafoc d'empresa pot substituir els certificats. Definiu NODE_EXTRA_CA_CERTS amb el fitxer del certificat arrel de la vostra empresa i reinicieu l'editor.",
+				"expiredCertificate": "El certificat del servidor ha caducat o el rellotge de l'ordinador és incorrecte.",
+				"wrongCertificateName": "El certificat del servidor és per a un altre nom de servidor. Comproveu l'adreça del servidor.",
+				"hostNotFound": "No s'ha trobat el nom del servidor. Comproveu l'adreça, la VPN i el servidor intermediari.",
+				"refused": "S'ha rebutjat la connexió. Comproveu que el servidor estigui en marxa i que el port sigui correcte.",
+				"noAnswer": "El servidor no ha respost o s'ha tancat la connexió. Pot ser a causa d'un tallafoc o d'un servidor intermediari.",
+				"notHttps": "S'ha fet servir HTTPS en un port que potser espera HTTP. Comproveu si l'adreça ha de començar per http:// i reviseu el port."
+			}
 		},
 		"manual_url_empty": "Si us plau, introdueix una URL de callback vàlida",
 		"manual_url_no_query": "URL de callback no vàlida: falten paràmetres de consulta",

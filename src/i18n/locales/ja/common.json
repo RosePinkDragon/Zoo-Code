@@ -92,7 +92,16 @@
 		},
 		"api": {
 			"invalidKeyInvalidChars": "APIキーに無効な文字が含まれています。",
-			"apiRequestFailed": "APIリクエストが失敗しました ({{status}})"
+			"apiRequestFailed": "APIリクエストが失敗しました ({{status}})",
+			"connection": {
+				"untrustedCertificate": "サーバーの証明書は信頼されていません。社内ファイアウォールが証明書を差し替えることがあります。NODE_EXTRA_CA_CERTS に会社のルート証明書ファイルを設定し、エディターを再起動してください。",
+				"expiredCertificate": "サーバーの証明書の有効期限が切れているか、コンピューターの時計が正しくありません。",
+				"wrongCertificateName": "サーバーの証明書は別のサーバー名のものです。サーバーのアドレスを確認してください。",
+				"hostNotFound": "サーバー名が見つかりません。アドレス、VPN、プロキシを確認してください。",
+				"refused": "接続が拒否されました。サーバーが起動していることと、ポートが正しいことを確認してください。",
+				"noAnswer": "サーバーが応答しないか、接続が閉じられました。ファイアウォールやプロキシが原因の可能性があります。",
+				"notHttps": "HTTP を想定している可能性があるポートで HTTPS が使用されました。アドレスを http:// で始める必要があるかどうかと、ポートを確認してください。"
+			}
 		},
 		"manual_url_empty": "有効なコールバック URL を入力してください",
 		"manual_url_no_query": "無効なコールバック URL：クエリパラメータがありません",

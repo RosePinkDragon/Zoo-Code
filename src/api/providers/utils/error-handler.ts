@@ -10,6 +10,7 @@
  */
 
 import i18n from "../../../i18n/setup"
+import { isRequestAborted } from "./abort-signal"
 
 /**
  * Handles API provider errors and transforms them into user-friendly messages
@@ -95,6 +96,58 @@ function getTransportCauseDetails(cause: unknown): string[] {
 	return details
 }
 
+// Node and OpenSSL error codes, by the explanation that the user gets.
+const connectionCodes = {
+	untrustedCertificate: [
+		"SELF_SIGNED_CERT_IN_CHAIN",
+		"DEPTH_ZERO_SELF_SIGNED_CERT",
+		"UNABLE_TO_GET_ISSUER_CERT",
+		"UNABLE_TO_GET_ISSUER_CERT_LOCALLY",
+		"UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+	],
+	expiredCertificate: ["CERT_HAS_EXPIRED"],
+	wrongCertificateName: ["ERR_TLS_CERT_ALTNAME_INVALID"],
+	hostNotFound: ["ENOTFOUND", "EAI_AGAIN"],
+	refused: ["ECONNREFUSED"],
+	noAnswer: ["ETIMEDOUT", "ECONNRESET", "UND_ERR_CONNECT_TIMEOUT", "UND_ERR_SOCKET"],
+	notHttps: ["EPROTO", "ERR_SSL_WRONG_VERSION_NUMBER", "ERR_SSL_PACKET_LENGTH_TOO_LONG"],
+}
+const connectionGroups = new Map<unknown, string>(
+	Object.entries(connectionCodes).flatMap(([group, codes]) => codes.map((code) => [code, group])),
+)
+const MAX_CAUSE_DEPTH = 8
+
+/** Looks for a known code in the error, its causes and the errors of an AggregateError. */
+function findConnectionCode(error: unknown, seen = new Set<unknown>(), depth = 0): string | undefined {
+	if (!error || typeof error !== "object" || depth > MAX_CAUSE_DEPTH || seen.has(error)) return undefined
+	seen.add(error)
+	const { code, cause, errors } = error as { code?: unknown; cause?: unknown; errors?: unknown }
+	if (typeof code === "string" && connectionGroups.has(code)) return code
+	for (const next of [cause, ...(Array.isArray(errors) ? errors : [])]) {
+		const found = findConnectionCode(next, seen, depth + 1)
+		if (found) return found
+	}
+	return undefined
+}
+
+/**
+ * Says why a request got no HTTP response, or returns `undefined`. The text holds only our own words
+ * and a known code, because a cause can contain a proxy password or a private server name.
+ */
+export function explainConnectionError(error: unknown, signal?: AbortSignal): string | undefined {
+	if (hasNumericHttpStatus(error) || isRequestAborted(error, signal)) return undefined
+	if (error instanceof Error && error.message === "terminated") return undefined
+	const code = findConnectionCode(error)
+	return code && `${i18n.t(`common:errors.api.connection.${connectionGroups.get(code)}`)} (${code})`
+}
+
+/** Adds the explanation to the message. The error keeps its class, cause and other properties. */
+export function addConnectionExplanation<T>(error: T, signal?: AbortSignal): T {
+	const explanation = explainConnectionError(error, signal)
+	if (explanation && error instanceof Error) error.message += ` ${explanation}`
+	return error
+}
+
 export function handleProviderError(
 	error: unknown,
 	providerName: string,
@@ -121,7 +174,10 @@ function wrapProviderError(
 		const msg = anyErr?.error?.metadata?.raw || error.message || ""
 		const details = msg === "terminated" ? getTransportCauseDetails(error.cause) : []
 		const causeDetail = details.length ? ` (response stream ended unexpectedly; ${details.join("; ")})` : ""
-		const displayMessage = msg + causeDetail
+		const explanation = explainConnectionError(error)
+		// An error can pass this handler twice. Do not add the explanation again.
+		const detail = explanation && !msg.includes(explanation) ? ` ${explanation}` : ""
+		const displayMessage = msg + causeDetail + detail
 
 		const transformedMessage = options?.messageTransformer?.(displayMessage)
 

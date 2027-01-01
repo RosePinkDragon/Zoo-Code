@@ -92,7 +92,16 @@
 		},
 		"api": {
 			"invalidKeyInvalidChars": "API-sleutel bevat ongeldige karakters.",
-			"apiRequestFailed": "API-verzoek mislukt ({{status}})"
+			"apiRequestFailed": "API-verzoek mislukt ({{status}})",
+			"connection": {
+				"untrustedCertificate": "Het certificaat van de server wordt niet vertrouwd. Een bedrijfsfirewall kan certificaten vervangen. Stel NODE_EXTRA_CA_CERTS in op het rootcertificaatbestand van je bedrijf en start de editor opnieuw.",
+				"expiredCertificate": "Het certificaat van de server is verlopen, of de klok van je computer staat verkeerd.",
+				"wrongCertificateName": "Het certificaat van de server is voor een andere servernaam. Controleer het serveradres.",
+				"hostNotFound": "De servernaam is niet gevonden. Controleer het adres, je VPN en je proxy.",
+				"refused": "De verbinding is geweigerd. Controleer of de server actief is en of de poort klopt.",
+				"noAnswer": "De server antwoordde niet, of de verbinding is verbroken. Een firewall of proxy kan de oorzaak zijn.",
+				"notHttps": "HTTPS is gebruikt op een poort die mogelijk HTTP verwacht. Controleer of het adres met http:// moet beginnen en controleer de poort."
+			}
 		},
 		"manual_url_empty": "Voer een geldige callback-URL in",
 		"manual_url_no_query": "Ongeldige callback-URL: query-parameters ontbreken",

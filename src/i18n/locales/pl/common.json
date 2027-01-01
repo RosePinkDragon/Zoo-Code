@@ -92,7 +92,16 @@
 		},
 		"api": {
 			"invalidKeyInvalidChars": "Klucz API zawiera nieprawidłowe znaki.",
-			"apiRequestFailed": "Żądanie API nie powiodło się ({{status}})"
+			"apiRequestFailed": "Żądanie API nie powiodło się ({{status}})",
+			"connection": {
+				"untrustedCertificate": "Certyfikat serwera nie jest zaufany. Firmowa zapora może podmieniać certyfikaty. Ustaw NODE_EXTRA_CA_CERTS na plik głównego certyfikatu swojej firmy i uruchom ponownie edytor.",
+				"expiredCertificate": "Certyfikat serwera wygasł lub zegar komputera jest źle ustawiony.",
+				"wrongCertificateName": "Certyfikat serwera jest wystawiony dla innej nazwy serwera. Sprawdź adres serwera.",
+				"hostNotFound": "Nie znaleziono nazwy serwera. Sprawdź adres, VPN i serwer proxy.",
+				"refused": "Połączenie zostało odrzucone. Sprawdź, czy serwer działa i czy port jest poprawny.",
+				"noAnswer": "Serwer nie odpowiedział lub połączenie zostało zamknięte. Przyczyną może być zapora lub serwer proxy.",
+				"notHttps": "Użyto HTTPS na porcie, który prawdopodobnie oczekuje HTTP. Sprawdź, czy adres powinien zaczynać się od http://, i sprawdź port."
+			}
 		},
 		"manual_url_empty": "Wprowadź prawidłowy URL callback",
 		"manual_url_no_query": "Nieprawidłowy URL callback: brak parametrów zapytania",

@@ -92,7 +92,16 @@
 		},
 		"api": {
 			"invalidKeyInvalidChars": "Khóa API chứa ký tự không hợp lệ.",
-			"apiRequestFailed": "Yêu cầu API thất bại ({{status}})"
+			"apiRequestFailed": "Yêu cầu API thất bại ({{status}})",
+			"connection": {
+				"untrustedCertificate": "Chứng chỉ của máy chủ không được tin cậy. Tường lửa công ty có thể thay thế chứng chỉ. Hãy đặt NODE_EXTRA_CA_CERTS thành tệp chứng chỉ gốc của công ty bạn và khởi động lại trình soạn thảo.",
+				"expiredCertificate": "Chứng chỉ của máy chủ đã hết hạn, hoặc đồng hồ máy tính của bạn bị sai.",
+				"wrongCertificateName": "Chứng chỉ của máy chủ dành cho một tên máy chủ khác. Hãy kiểm tra địa chỉ máy chủ.",
+				"hostNotFound": "Không tìm thấy tên máy chủ. Hãy kiểm tra địa chỉ, VPN và proxy.",
+				"refused": "Kết nối bị từ chối. Hãy kiểm tra xem máy chủ có đang chạy và cổng có đúng không.",
+				"noAnswer": "Máy chủ không trả lời hoặc kết nối đã bị đóng. Tường lửa hoặc proxy có thể là nguyên nhân.",
+				"notHttps": "HTTPS đã được dùng trên một cổng có thể đang chờ HTTP. Hãy kiểm tra xem địa chỉ có cần bắt đầu bằng http:// không và kiểm tra cổng."
+			}
 		},
 		"manual_url_empty": "Vui lòng nhập URL callback hợp lệ",
 		"manual_url_no_query": "URL callback không hợp lệ: thiếu tham số truy vấn",

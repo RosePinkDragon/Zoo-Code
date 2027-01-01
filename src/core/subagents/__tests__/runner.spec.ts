@@ -30,6 +30,24 @@ function options(chunks: ApiStreamChunk[]) {
 }
 
 describe("subagent research", () => {
+	it.each([
+		["Connection error.", 3],
+		["upstream failed", 1],
+	])("explains a connection error and keeps the retry decision for '%s'", async (message, requests) => {
+		const cause = Object.assign(new Error("private host"), { code: "ECONNRESET" })
+		const explanation = "errors.api.connection.noAnswer (ECONNRESET)"
+		const request = options([])
+		request.api.createMessage.mockReset().mockImplementation(async function* () {
+			yield { type: "text", text: "partial" }
+			throw new Error(`${message} ${explanation}`, { cause })
+		})
+
+		await expect(runAgent({ ...request, canRetry: () => true, retryDelayMs: 1 })).rejects.toThrow(
+			`The subagent model request failed. ${explanation}`,
+		)
+		expect(request.reserve).toHaveBeenCalledTimes(requests)
+	})
+
 	it.each([408, 429, 503, 401, 403])("handles HTTP %i without replaying a partial tool", async (status) => {
 		const request = options([])
 		request.api.createMessage

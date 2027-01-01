@@ -92,7 +92,16 @@
 		},
 		"api": {
 			"invalidKeyInvalidChars": "La clé API contient des caractères invalides.",
-			"apiRequestFailed": "La requête API a échoué ({{status}})"
+			"apiRequestFailed": "La requête API a échoué ({{status}})",
+			"connection": {
+				"untrustedCertificate": "Le certificat du serveur n'est pas approuvé. Un pare-feu d'entreprise peut remplacer les certificats. Définissez NODE_EXTRA_CA_CERTS sur le fichier du certificat racine de votre entreprise, puis redémarrez l'éditeur.",
+				"expiredCertificate": "Le certificat du serveur a expiré, ou l'horloge de votre ordinateur est fausse.",
+				"wrongCertificateName": "Le certificat du serveur correspond à un autre nom de serveur. Vérifiez l'adresse du serveur.",
+				"hostNotFound": "Le nom du serveur est introuvable. Vérifiez l'adresse, votre VPN et votre proxy.",
+				"refused": "La connexion a été refusée. Vérifiez que le serveur est démarré et que le port est correct.",
+				"noAnswer": "Le serveur n'a pas répondu ou la connexion a été fermée. Un pare-feu ou un proxy peut en être la cause.",
+				"notHttps": "HTTPS a été utilisé sur un port qui attend peut-être HTTP. Vérifiez si l'adresse doit commencer par http:// et vérifiez le port."
+			}
 		},
 		"manual_url_empty": "Veuillez entrer une URL de callback valide",
 		"manual_url_no_query": "URL de callback invalide : paramètres de requête manquants",

@@ -96,7 +96,16 @@
 		},
 		"api": {
 			"invalidKeyInvalidChars": "A chave API contém caracteres inválidos.",
-			"apiRequestFailed": "Solicitação API falhou ({{status}})"
+			"apiRequestFailed": "Solicitação API falhou ({{status}})",
+			"connection": {
+				"untrustedCertificate": "O certificado do servidor não é confiável. Um firewall corporativo pode substituir certificados. Defina NODE_EXTRA_CA_CERTS com o arquivo do certificado raiz da sua empresa e reinicie o editor.",
+				"expiredCertificate": "O certificado do servidor expirou, ou o relógio do seu computador está errado.",
+				"wrongCertificateName": "O certificado do servidor é para outro nome de servidor. Verifique o endereço do servidor.",
+				"hostNotFound": "O nome do servidor não foi encontrado. Verifique o endereço, sua VPN e seu proxy.",
+				"refused": "A conexão foi recusada. Verifique se o servidor está em execução e se a porta está correta.",
+				"noAnswer": "O servidor não respondeu, ou a conexão foi encerrada. A causa pode ser um firewall ou proxy.",
+				"notHttps": "HTTPS foi usado em uma porta que talvez espere HTTP. Verifique se o endereço deve começar com http:// e confira a porta."
+			}
 		},
 		"manual_url_empty": "Por favor, insira uma URL de callback válida",
 		"manual_url_no_query": "URL de callback inválida: parâmetros de consulta ausentes",

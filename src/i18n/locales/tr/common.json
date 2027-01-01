@@ -92,7 +92,16 @@
 		},
 		"api": {
 			"invalidKeyInvalidChars": "API anahtarı geçersiz karakterler içeriyor.",
-			"apiRequestFailed": "API isteği başarısız oldu ({{status}})"
+			"apiRequestFailed": "API isteği başarısız oldu ({{status}})",
+			"connection": {
+				"untrustedCertificate": "Sunucunun sertifikasına güvenilmiyor. Şirket güvenlik duvarı sertifikaları değiştirebilir. NODE_EXTRA_CA_CERTS değişkenini şirketinizin kök sertifika dosyasına ayarlayın ve düzenleyiciyi yeniden başlatın.",
+				"expiredCertificate": "Sunucunun sertifikasının süresi dolmuş veya bilgisayarınızın saati yanlış.",
+				"wrongCertificateName": "Sunucunun sertifikası başka bir sunucu adı için. Sunucu adresini kontrol edin.",
+				"hostNotFound": "Sunucu adı bulunamadı. Adresi, VPN'inizi ve proxy'nizi kontrol edin.",
+				"refused": "Bağlantı reddedildi. Sunucunun çalıştığını ve portun doğru olduğunu kontrol edin.",
+				"noAnswer": "Sunucu yanıt vermedi veya bağlantı kapatıldı. Bunun nedeni güvenlik duvarı veya proxy olabilir.",
+				"notHttps": "HTTP bekliyor olabilecek bir portta HTTPS kullanıldı. Adresin http:// ile başlaması gerekip gerekmediğini ve portu kontrol edin."
+			}
 		},
 		"manual_url_empty": "Lütfen geçerli bir callback URL'si girin",
 		"manual_url_no_query": "Geçersiz callback URL'si: sorgu parametreleri eksik",

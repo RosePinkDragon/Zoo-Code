@@ -97,7 +97,16 @@
 		},
 		"api": {
 			"invalidKeyInvalidChars": "API 密钥包含无效字符.",
-			"apiRequestFailed": "API 请求失败 ({{status}})"
+			"apiRequestFailed": "API 请求失败 ({{status}})",
+			"connection": {
+				"untrustedCertificate": "服务器的证书不受信任。公司防火墙可能会替换证书。请将 NODE_EXTRA_CA_CERTS 设置为公司的根证书文件，然后重启编辑器。",
+				"expiredCertificate": "服务器的证书已过期，或者计算机的时钟不正确。",
+				"wrongCertificateName": "服务器的证书属于另一个服务器名称。请检查服务器地址。",
+				"hostNotFound": "找不到服务器名称。请检查地址、VPN 和代理。",
+				"refused": "连接被拒绝。请检查服务器是否正在运行，以及端口是否正确。",
+				"noAnswer": "服务器没有响应，或连接已关闭。原因可能是防火墙或代理。",
+				"notHttps": "在可能需要 HTTP 的端口上使用了 HTTPS。请检查地址是否应以 http:// 开头，并检查端口。"
+			}
 		},
 		"manual_url_empty": "请输入有效的回调 URL",
 		"manual_url_no_query": "无效的回调 URL：缺少查询参数",

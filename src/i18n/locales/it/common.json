@@ -92,7 +92,16 @@
 		},
 		"api": {
 			"invalidKeyInvalidChars": "La chiave API contiene caratteri non validi.",
-			"apiRequestFailed": "Richiesta API fallita ({{status}})"
+			"apiRequestFailed": "Richiesta API fallita ({{status}})",
+			"connection": {
+				"untrustedCertificate": "Il certificato del server non è attendibile. Un firewall aziendale può sostituire i certificati. Imposta NODE_EXTRA_CA_CERTS sul file del certificato radice della tua azienda e riavvia l'editor.",
+				"expiredCertificate": "Il certificato del server è scaduto oppure l'orologio del computer è errato.",
+				"wrongCertificateName": "Il certificato del server è per un altro nome di server. Controlla l'indirizzo del server.",
+				"hostNotFound": "Nome del server non trovato. Controlla l'indirizzo, la VPN e il proxy.",
+				"refused": "Connessione rifiutata. Controlla che il server sia in esecuzione e che la porta sia corretta.",
+				"noAnswer": "Il server non ha risposto o la connessione è stata chiusa. La causa può essere un firewall o un proxy.",
+				"notHttps": "È stato usato HTTPS su una porta che forse si aspetta HTTP. Controlla se l'indirizzo deve iniziare con http:// e controlla la porta."
+			}
 		},
 		"manual_url_empty": "Inserisci un URL di callback valido",
 		"manual_url_no_query": "URL di callback non valido: parametri di query mancanti",

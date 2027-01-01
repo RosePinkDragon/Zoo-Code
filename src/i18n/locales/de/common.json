@@ -110,7 +110,16 @@
 		},
 		"api": {
 			"invalidKeyInvalidChars": "API-Schlüssel enthält ungültige Zeichen.",
-			"apiRequestFailed": "API-Anfrage fehlgeschlagen ({{status}})"
+			"apiRequestFailed": "API-Anfrage fehlgeschlagen ({{status}})",
+			"connection": {
+				"untrustedCertificate": "Dem Zertifikat des Servers wird nicht vertraut. Eine Firmen-Firewall kann Zertifikate ersetzen. Setze NODE_EXTRA_CA_CERTS auf die Stammzertifikatsdatei deines Unternehmens und starte den Editor neu.",
+				"expiredCertificate": "Das Zertifikat des Servers ist abgelaufen, oder die Uhr deines Computers geht falsch.",
+				"wrongCertificateName": "Das Zertifikat des Servers gilt für einen anderen Servernamen. Prüfe die Serveradresse.",
+				"hostNotFound": "Der Servername wurde nicht gefunden. Prüfe die Adresse, dein VPN und deinen Proxy.",
+				"refused": "Die Verbindung wurde abgelehnt. Prüfe, ob der Server läuft und der Port stimmt.",
+				"noAnswer": "Der Server hat nicht geantwortet, oder die Verbindung wurde getrennt. Eine Firewall oder ein Proxy kann die Ursache sein.",
+				"notHttps": "HTTPS wurde auf einem Port verwendet, der vermutlich HTTP erwartet. Prüfe, ob die Adresse mit http:// beginnen muss, und prüfe den Port."
+			}
 		},
 		"manual_url_empty": "Bitte gib eine gültige Callback-URL ein",
 		"manual_url_no_query": "Ungültige Callback-URL: Query-Parameter fehlen",

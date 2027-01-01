@@ -92,7 +92,16 @@
 		},
 		"api": {
 			"invalidKeyInvalidChars": "Kunci API mengandung karakter tidak valid.",
-			"apiRequestFailed": "Permintaan API gagal ({{status}})"
+			"apiRequestFailed": "Permintaan API gagal ({{status}})",
+			"connection": {
+				"untrustedCertificate": "Sertifikat server tidak tepercaya. Firewall perusahaan dapat mengganti sertifikat. Atur NODE_EXTRA_CA_CERTS ke file sertifikat root perusahaan Anda, lalu mulai ulang editor.",
+				"expiredCertificate": "Sertifikat server sudah kedaluwarsa, atau jam komputer Anda salah.",
+				"wrongCertificateName": "Sertifikat server dibuat untuk nama server lain. Periksa alamat server.",
+				"hostNotFound": "Nama server tidak ditemukan. Periksa alamat, VPN, dan proxy Anda.",
+				"refused": "Koneksi ditolak. Periksa apakah server berjalan dan port-nya benar.",
+				"noAnswer": "Server tidak menjawab, atau koneksi ditutup. Firewall atau proxy dapat menjadi penyebabnya.",
+				"notHttps": "HTTPS digunakan pada port yang mungkin mengharapkan HTTP. Periksa apakah alamat harus diawali http:// dan periksa port-nya."
+			}
 		},
 		"manual_url_empty": "Silakan masukkan URL callback yang valid",
 		"manual_url_no_query": "URL callback tidak valid: parameter query hilang",
