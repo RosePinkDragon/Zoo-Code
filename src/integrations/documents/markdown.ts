@@ -12,9 +12,10 @@ type TextStyle = Omit<TextPart, "text">
 export type Cell = { parts: TextPart[]; align: "left" | "center" | "right" }
 export type Block =
 	| { type: "heading"; level: number; parts: TextPart[] }
-	| { type: "paragraph"; parts: TextPart[]; quote?: boolean }
+	/** `indent` is the list level of the item that holds the paragraph, plus one. */
+	| { type: "paragraph"; parts: TextPart[]; quote?: boolean; indent?: number }
 	/** `list` is different for each list, so that each one starts its own numbers. */
-	| { type: "item"; level: number; ordered: boolean; list: number; start: number; parts: TextPart[] }
+	| { type: "item"; level: number; ordered: boolean; list: number; start: number; task?: boolean; parts: TextPart[] }
 	| { type: "code"; language: string; text: string }
 	| { type: "table"; rows: Cell[][] }
 	| { type: "rule" }
@@ -28,8 +29,78 @@ const clean = (text: string) =>
 	Array.from(text)
 		.filter((char) => isAllowed(char.codePointAt(0) ?? 0))
 		.join("")
-const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'", nbsp: "\u00A0" }
-const decode = (text: string) => text.replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (_, name: string) => ENTITIES[name])
+const ENTITIES: Record<string, string> = {
+	amp: "&",
+	lt: "<",
+	gt: ">",
+	quot: '"',
+	apos: "'",
+	nbsp: "\u00A0",
+	mdash: "—",
+	ndash: "–",
+	hellip: "…",
+	copy: "©",
+	reg: "®",
+	trade: "™",
+	times: "×",
+	divide: "÷",
+	plusmn: "±",
+	minus: "−",
+	larr: "←",
+	rarr: "→",
+	uarr: "↑",
+	darr: "↓",
+	harr: "↔",
+	rArr: "⇒",
+	hArr: "⇔",
+	bull: "•",
+	middot: "·",
+	deg: "°",
+	euro: "€",
+	pound: "£",
+	yen: "¥",
+	cent: "¢",
+	sect: "§",
+	para: "¶",
+	laquo: "«",
+	raquo: "»",
+	lsquo: "‘",
+	rsquo: "’",
+	ldquo: "“",
+	rdquo: "”",
+	le: "≤",
+	ge: "≥",
+	ne: "≠",
+	asymp: "≈",
+	infin: "∞",
+	sum: "∑",
+	radic: "√",
+	micro: "µ",
+	frac12: "½",
+	frac14: "¼",
+	frac34: "¾",
+	sup2: "²",
+	sup3: "³",
+	check: "✓",
+	cross: "✗",
+	alpha: "α",
+	beta: "β",
+	gamma: "γ",
+	delta: "δ",
+	pi: "π",
+	sigma: "σ",
+	omega: "ω",
+	Delta: "Δ",
+	Omega: "Ω",
+}
+const decode = (text: string) =>
+	text.replace(/&(?:#(\d{1,7})|#x([\da-f]{1,6})|(\w{2,10}));/gi, (raw, decimal, hex, name) => {
+		if (name) return Object.hasOwn(ENTITIES, name) ? ENTITIES[name] : raw
+		const code = decimal ? Number(decimal) : parseInt(hex, 16)
+		return code <= 0x10ffff ? String.fromCodePoint(code) : raw
+	})
+// Files have no footnotes here, so "[^1]" reads better as "[1]".
+const readRaw = (text: string) => clean(decode(text)).replace(/\[\^(\d+)\]/g, "[$1]")
 const SAFE_LINK = /^(https?:|mailto:)/i
 
 function readText(tokens: Token[] | undefined, style: TextStyle = {}): TextPart[] {
@@ -43,11 +114,18 @@ function readText(tokens: Token[] | undefined, style: TextStyle = {}): TextPart[
 				return readText(token.tokens, { ...style, strike: true })
 			case "codespan":
 				return [{ ...style, text: clean(token.text), code: true }]
-			case "link":
-				return readText(token.tokens, SAFE_LINK.test(token.href) ? { ...style, link: token.href } : style)
+			case "link": {
+				// A footnote reference looks like a link to its text.
+				if (token.raw.startsWith("[^")) return [{ ...style, text: readRaw(token.raw) }]
+				const link = clean(decode(token.href))
+				return readText(token.tokens, SAFE_LINK.test(link) ? { ...style, link } : style)
+			}
+			case "checkbox":
+				return []
 			case "br":
 				return [{ ...style, text: "\n" }]
 			case "html":
+				if (token.raw.trimStart().startsWith("<!--")) return []
 				return /^<br\s*\/?>$/i.test(token.raw.trim())
 					? [{ ...style, text: "\n" }]
 					: [{ ...style, text: clean(token.raw) }]
@@ -55,7 +133,7 @@ function readText(tokens: Token[] | undefined, style: TextStyle = {}): TextPart[
 				return [{ ...style, text: clean(token.text || token.href) }]
 			default:
 				if ("tokens" in token && token.tokens?.length) return readText(token.tokens, style)
-				return [{ ...style, text: clean(decode("text" in token ? String(token.text) : token.raw)) }]
+				return [{ ...style, text: readRaw("text" in token ? String(token.text) : token.raw) }]
 		}
 	})
 }
@@ -67,23 +145,38 @@ export function readMarkdown(source: string): Block[] {
 	const addList = (token: Tokens.List, level: number) => {
 		const list = lists++
 		for (const item of token.items) {
-			const text = item.tokens.filter(({ type }) => type === "text" || type === "paragraph")
+			const isText = ({ type }: Token) => type === "text" || type === "paragraph"
+			const children = item.tokens.filter(({ type }) => type !== "checkbox" && type !== "space")
+			const end = children.findIndex((child) => !isText(child))
+			const text = end < 0 ? children : children.slice(0, end)
 			const mark = item.task ? [{ text: item.checked ? "☑\uFE0E " : "☐ " }] : []
 			const parts = text.flatMap((part, i) => [...(i ? [{ text: "\n" }] : []), ...readText([part])])
 			const start = typeof token.start === "number" ? token.start : 1
-			blocks.push({ type: "item", level, ordered: token.ordered, list, start, parts: [...mark, ...parts] })
-			add(
-				item.tokens.filter((child) => !text.includes(child) && child.type !== "checkbox"),
-				level + 1,
-			)
+			blocks.push({
+				type: "item",
+				level,
+				ordered: token.ordered,
+				list,
+				start,
+				...(item.task && { task: true }),
+				parts: [...mark, ...parts],
+			})
+			add(children.slice(text.length), level + 1)
 		}
 	}
 	const add = (tokens: Token[], level = 0, quote = false) => {
 		for (const token of tokens) {
 			switch (token.type) {
 				case "space":
-				case "def":
 					break
+				case "def": {
+					// "[Decision]: Approved" also has this form. Hide only a target that a link in the text uses.
+					const { tag, href, raw } = token as Tokens.Def
+					const used = source.toLowerCase().split(`[${tag}]`).length > 2
+					if (tag.startsWith("^") || !SAFE_LINK.test(href) || !used)
+						blocks.push({ type: "paragraph", parts: [{ text: readRaw(raw.trim()) }] })
+					break
+				}
 				case "heading":
 					blocks.push({ type: "heading", level: token.depth, parts: readText(token.tokens) })
 					break
@@ -109,13 +202,25 @@ export function readMarkdown(source: string): Block[] {
 				default: {
 					const parts = readText([token])
 					if (parts.some(({ text }) => text.trim()))
-						blocks.push({ type: "paragraph", parts, ...(quote && { quote }) })
+						blocks.push({
+							type: "paragraph",
+							parts,
+							...(quote && { quote }),
+							...(level && { indent: level }),
+						})
 				}
 			}
 		}
 	}
-	add(marked.lexer(source, { gfm: true }))
-	return blocks
+	try {
+		add(marked.lexer(source, { gfm: true }))
+		return blocks
+	} catch (error) {
+		// Thousands of nested marks are not real Markdown. Keep the text.
+		if (!(error instanceof RangeError)) throw error
+		return source.split(/\n\s*\n/).map((text) => ({ type: "paragraph", parts: [{ text: clean(text) }] }))
+	}
 }
 
+export const isChart = (block: { language: string }) => block.language.trim().toLowerCase() === "chart"
 export const plainText = (parts: TextPart[]) => parts.map(({ text }) => text).join("")

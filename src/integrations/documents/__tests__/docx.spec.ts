@@ -33,6 +33,38 @@ describe("createDocx", () => {
 		expect(result).toContain("AT&amp;T 😀")
 	})
 
+	it("keeps text that looks like a link target, a footnote or a comment", async () => {
+		const result = await html(
+			"[Decision]: Approved\n\n[Source]: https://a.example\n\nClaim.[^1] See [docs].\n\n" +
+				"[^1]: Smith2020\n[docs]: https://b.example/?a=1&amp;b=2\n\n<!-- secret -->\n\n&mdash; &#8594; &foo;",
+		)
+		expect(result).toContain("[Decision]: Approved")
+		expect(result).toContain("[Source]: https://a.example")
+		expect(result).toContain("Claim.[1]")
+		expect(result).toContain("[1]: Smith2020")
+		expect(result).toContain('<a href="https://b.example/?a=1&amp;b=2">docs</a>')
+		expect(result).not.toContain("[docs]")
+		expect(result).not.toContain("secret")
+		expect(result).toContain("\u2014 \u2192 &amp;foo;")
+	})
+
+	it("keeps the order inside a list item, and shows one box for each task", async () => {
+		const result = await html("1. Run:\n\n   ```\n   npm i\n   ```\n\n   Then restart.\n\n- [ ] a\n\n- [x] b")
+		expect(result).toMatch(/Run:.*npm i.*Then restart/)
+		expect(result).toContain("<p>\u2610 a</p><p>\u2611\uFE0E b</p>")
+	})
+
+	it("keeps the text of Markdown with too many levels", async () => {
+		for (const mark of [">", "- ", "**"]) expect(await html(mark.repeat(5000) + "end")).toContain("end")
+	})
+
+	it("writes the values of a chart as a table", async () => {
+		const spec = { type: "bar", title: "Cost", unit: "%", labels: ["Q1"], series: [{ name: "Card", data: [1.5] }] }
+		const result = await html("```chart\n" + JSON.stringify(spec) + "\n```")
+		expect(result).toMatch(/Cost.*<table>.*Card.*Q1.*1\.5%/)
+		expect(result).not.toContain("series")
+	})
+
 	it("accepts an empty document", async () => {
 		expect(await html("")).toBe("")
 	})

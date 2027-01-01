@@ -15,7 +15,8 @@ import {
 	WidthType,
 	type ParagraphChild,
 } from "docx"
-import { plainText, readMarkdown, type Block, type TextPart } from "./markdown"
+import { formatValue, parseChart, type Chart } from "../../shared/chartSpec"
+import { plainText, readMarkdown, isChart, type Block, type Cell, type TextPart } from "./markdown"
 
 const HEADINGS = [
 	HeadingLevel.HEADING_1,
@@ -91,6 +92,30 @@ function table(rows: Extract<Block, { type: "table" }>["rows"]) {
 	})
 }
 
+/** The library cannot draw charts, so the document shows the values. */
+function chartTable(chart: Chart): (Paragraph | Table)[] {
+	const row = (values: string[]): Cell[] =>
+		values.map((text, i) => ({ parts: [{ text }], align: i ? "right" : "left" }))
+	const value = (number: number | null) => (number === null ? "" : formatValue(number, chart.unit))
+	const names = chart.series.map(({ name }) => name || chart.yLabel || "Value")
+	const rows =
+		chart.type === "scatter"
+			? [
+					row(["Series", chart.xLabel || "X", chart.yLabel || "Y"]),
+					...chart.series.flatMap(({ points }, i) =>
+						points.map(([x, y]) => row([names[i], formatValue(x), value(y)])),
+					),
+				]
+			: [
+					row([chart.xLabel ?? "", ...names]),
+					...chart.labels.map((label, i) =>
+						row([label, ...chart.series.map(({ values }) => value(values[i]))]),
+					),
+				]
+	const title = chart.title ? [new Paragraph({ keepNext: true, children: runs([{ text: chart.title }], true) })] : []
+	return [...title, table(rows), new Paragraph({})]
+}
+
 function write(block: Block): (Paragraph | Table)[] {
 	switch (block.type) {
 		case "heading":
@@ -98,16 +123,25 @@ function write(block: Block): (Paragraph | Table)[] {
 		case "item":
 			return [
 				new Paragraph({
-					numbering: {
-						reference: block.ordered ? `numbers-${block.start}` : "bullets",
-						level: Math.min(block.level, LEVELS.length - 1),
-						instance: block.list,
-					},
+					// The box of a task takes the place of the mark.
+					...(block.task
+						? { indent: indent(Math.min(block.level, LEVELS.length - 1)) }
+						: {
+								numbering: {
+									reference: block.ordered ? `numbers-${block.start}` : "bullets",
+									level: Math.min(block.level, LEVELS.length - 1),
+									instance: block.list,
+								},
+							}),
 					spacing: { after: 60 },
 					children: runs(block.parts),
 				}),
 			]
-		case "code":
+		case "code": {
+			if (isChart(block)) {
+				const result = parseChart(block.text)
+				if (result.ok) return chartTable(result.chart)
+			}
 			return [
 				new Paragraph({
 					shading: { type: ShadingType.CLEAR, fill: "F3F4F6" },
@@ -115,6 +149,7 @@ function write(block: Block): (Paragraph | Table)[] {
 					children: runs([{ text: block.text, code: true }]),
 				}),
 			]
+		}
 		case "table":
 			// Word joins two tables without a paragraph between them.
 			return [table(block.rows), new Paragraph({})]
@@ -128,8 +163,9 @@ function write(block: Block): (Paragraph | Table)[] {
 			return [
 				new Paragraph({
 					children: runs(block.parts),
+					...(block.indent && { indent: { left: 720 * block.indent } }),
 					...(block.quote && {
-						indent: { left: 360 },
+						indent: { left: 720 * (block.indent ?? 0) + 360 },
 						border: { left: { style: BorderStyle.SINGLE, size: 18, color: "BFC5CD", space: 12 } },
 					}),
 				}),
