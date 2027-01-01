@@ -160,11 +160,11 @@ describe("Shell Detection Tests", () => {
 			expect(getShell()).toBe("C:\\Windows\\System32\\cmd.exe")
 		})
 
-		it("uses WSL bash when profile indicates WSL source", () => {
+		it("uses cmd for a WSL source profile without a path", () => {
 			mockVsCodeConfig("windows", "WSL", {
 				WSL: { source: "WSL" },
 			})
-			expect(getShell()).toBe("/bin/bash")
+			expect(getShell()).toBe("C:\\Windows\\System32\\cmd.exe")
 		})
 
 		it("falls through to COMSPEC when profile has no path and no source", () => {
@@ -523,12 +523,12 @@ describe("Shell Detection Tests", () => {
 			expect(getShell()).toBe("/bin/bash")
 		})
 
-		it("should handle WSL bash correctly", () => {
+		it("should use cmd for a WSL profile without a path", () => {
 			Object.defineProperty(process, "platform", { value: "win32" })
 			mockVsCodeConfig("windows", "WSL", {
 				WSL: { source: "WSL" },
 			})
-			expect(getShell()).toBe("/bin/bash")
+			expect(getShell()).toBe("C:\\Windows\\System32\\cmd.exe")
 		})
 
 		it("should handle empty or null shell paths", () => {
@@ -566,7 +566,8 @@ describe("Shell Detection Tests", () => {
 				"Git Bash": { path: "C:\\Program Files\\Git\\bin\\bash.exe" },
 			})
 			Terminal.setTerminalProfile("Unresolvable")
-			vi.spyOn(Terminal, "getProfileShell").mockReturnValue(undefined)
+			// The fallback to the default profile is inside getProfileShell().
+			vi.spyOn(Terminal, "getProfileShell").mockImplementation(getProfileShellOriginal)
 			expect(getShell()).toBe("C:\\Program Files\\Git\\bin\\bash.exe")
 		})
 	})
@@ -790,16 +791,40 @@ describe("getKnownShell", () => {
 		Object.defineProperty(process, "platform", { value: originalPlatform, configurable: true })
 	})
 
-	it("does not report cmd for a Git Bash profile that it cannot resolve", () => {
+	it("reports cmd for a Git Bash profile that it cannot resolve, because cmd runs the commands", () => {
+		vi.mocked(existsSync).mockReturnValue(false)
 		configure({ source: "Git Bash" })
-		expect(getShell()).toMatch(/cmd\.exe$/i)
-		expect(getKnownShell()).toBeUndefined()
+		expect(getShell()).toBe("C:\\Windows\\System32\\cmd.exe")
+		expect(getKnownShell()).toBe("C:\\Windows\\System32\\cmd.exe")
 	})
 
 	it("does not report the replacement for a shell that is not allowed", () => {
 		vi.mocked(existsSync).mockReturnValue(true)
 		configure({ path: "D:\\Tools\\Git\\bin\\bash.exe" })
+		vi.mocked(Terminal.getProfileShell).mockImplementation(getProfileShellOriginal)
 		expect(getKnownShell()).toBeUndefined()
+	})
+
+	const gitBash = "C:\\Program Files\\Git\\bin\\bash.exe"
+	const otherBash = "C:\\msys64\\usr\\bin\\bash.exe"
+
+	it("reports the path that execa uses for the inline terminal", () => {
+		configure({ path: "C:\\Windows\\System32\\cmd.exe" })
+		vi.spyOn(BaseTerminal, "getShellIntegrationDisabled").mockReturnValue(true)
+		vi.spyOn(BaseTerminal, "getExecaShellPath").mockReturnValue(gitBash)
+		expect(getKnownShell()).toBe(gitBash)
+	})
+
+	it.each([
+		["the same shell", gitBash, gitBash],
+		["another shell", otherBash, undefined],
+	])("checks the retry shell of execa: %s", (_name, execaShellPath, expected) => {
+		vi.mocked(existsSync).mockReturnValue(true)
+		configure({ path: gitBash })
+		vi.mocked(Terminal.getProfileShell).mockReturnValue({ shellPath: gitBash })
+		vi.spyOn(BaseTerminal, "getExecaShellPath").mockReturnValue(execaShellPath)
+		expect(getShell()).toBe(gitBash)
+		expect(getKnownShell()).toBe(expected)
 	})
 
 	it("reports cmd for the inline terminal", () => {

@@ -36,11 +36,12 @@ export class Terminal extends BaseTerminal {
 			// When the user has chosen a VS Code terminal profile, resolve it to a
 			// shell path/args/env so the integrated terminal uses that shell. When
 			// unset, shellPath/shellArgs are left undefined so VS Code's default
-			// terminal behavior is preserved. On Windows, getProfileShell() also
-			// resolves the default profile, because VS Code could select PowerShell.
+			// terminal behavior is preserved. Not on Windows: VS Code could then
+			// select PowerShell, so the shell is always set there.
 			const profileShell = Terminal.getProfileShell()
+			const isWindows = process.platform === "win32"
 
-			if (profileShell?.shellPath) {
+			if (profileShell?.shellPath && !(isWindows && Terminal.isPowerShell(profileShell.shellPath))) {
 				options.shellPath = profileShell.shellPath
 
 				if (profileShell.shellArgs) {
@@ -56,6 +57,8 @@ export class Terminal extends BaseTerminal {
 				if (profileShell.env) {
 					options.env = { ...profileShell.env, ...env }
 				}
+			} else if (isWindows) {
+				options.shellPath = path.win32.join(process.env.SystemRoot || "C:\\Windows", "System32", "cmd.exe")
 			}
 
 			this.terminal = vscode.window.createTerminal(options)

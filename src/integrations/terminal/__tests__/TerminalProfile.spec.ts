@@ -295,11 +295,14 @@ describe("Terminal VS Code terminal profile (#277)", () => {
 				["Git Bash", { source: "Git Bash" }, false],
 				["Custom", { path: "C:\\Program Files\\PowerShell\\7\\pwsh.exe" }, true],
 			])("default profile %s (%o) uses cmd: %s", (name, profile, expected) => {
+				// Git Bash is looked up in the program folders of Windows.
+				vi.stubEnv("ProgramFiles", "C:\\Program Files")
 				Terminal.setTerminalProfile(undefined)
 				vi.spyOn(Terminal, "getConfiguredDefaultProfileName").mockReturnValue(name)
 				vi.spyOn(Terminal, "getConfiguredProfiles").mockReturnValue({ [name]: profile })
 				expect(Terminal.isActiveShellCmdExe("win32")).toBe(expected)
 				expect(Terminal.isActiveShellCmdExe("linux")).toBe(false)
+				vi.unstubAllEnvs()
 			})
 		})
 
@@ -689,13 +692,106 @@ describe("Terminal VS Code terminal profile (#277)", () => {
 			TerminalRegistry["terminals"] = []
 		})
 
-		it("does NOT pass shellPath/shellArgs when no profile is configured", () => {
-			stubProfiles({})
-			TerminalRegistry.createTerminal("/test/path", "vscode")
+		it("does NOT pass shellPath/shellArgs on Linux when no profile is configured", () => {
+			const descriptor = Object.getOwnPropertyDescriptor(process, "platform")!
+			try {
+				Object.defineProperty(process, "platform", { value: "linux" })
+				stubProfiles({})
+				TerminalRegistry.createTerminal("/test/path", "vscode")
+			} finally {
+				Object.defineProperty(process, "platform", descriptor)
+			}
 
 			const options = createTerminalSpy.mock.calls[0][0] as vscode.TerminalOptions
 			expect(options.shellPath).toBeUndefined()
 			expect(options.shellArgs).toBeUndefined()
+		})
+
+		describe("on Windows", () => {
+			const cmd = "C:\\Windows\\System32\\cmd.exe"
+			const pwsh = "C:\\Program Files\\PowerShell\\7\\pwsh.exe"
+			const gitBash = "C:\\Program Files\\Git\\bin\\bash.exe"
+			const descriptor = Object.getOwnPropertyDescriptor(process, "platform")!
+
+			const stubWindows = (
+				profiles: Record<string, unknown>,
+				defaultProfile: { globalValue?: string; workspaceValue?: string } = {},
+			) => {
+				vi.spyOn(vscode.workspace, "getConfiguration").mockImplementation((section?: string) =>
+					makeWorkspaceConfig({
+						get: (_key: string, defaultValue?: unknown) => defaultValue,
+						inspect: () => {
+							if (section === "terminal.integrated.profiles") return { globalValue: profiles }
+							return section === "terminal.integrated" ? defaultProfile : undefined
+						},
+					}),
+				)
+			}
+
+			const createOptions = () => {
+				TerminalRegistry.createTerminal("/test/path", "vscode")
+				return createTerminalSpy.mock.calls[0][0] as vscode.TerminalOptions
+			}
+
+			beforeEach(() => {
+				Object.defineProperty(process, "platform", { value: "win32" })
+				vi.stubEnv("SystemRoot", "C:\\Windows")
+				vi.stubEnv("ProgramW6432", "C:\\Program Files")
+			})
+
+			afterEach(() => {
+				Object.defineProperty(process, "platform", descriptor)
+				vi.unstubAllEnvs()
+			})
+
+			it("sets cmd when no profile is configured", () => {
+				stubWindows({})
+				expect(createOptions().shellPath).toBe(cmd)
+			})
+
+			it.each([
+				["a path", { path: pwsh, args: ["-NoLogo"] }],
+				["a source only", { source: "PowerShell" }],
+			])("sets cmd for a PowerShell profile with %s", (_name, profile) => {
+				stubWindows({ PowerShell: profile }, { globalValue: "PowerShell" })
+				const options = createOptions()
+				expect(options.shellPath).toBe(cmd)
+				expect(options.shellArgs).toBeUndefined()
+			})
+
+			it.each([
+				["Git Bash", gitBash],
+				[undefined, cmd],
+			])("overrides a workspace setting that selects PowerShell (user default %s)", (globalValue, expected) => {
+				stubWindows(
+					{ "Git Bash": { path: gitBash }, PowerShell: { path: pwsh } },
+					{ globalValue, workspaceValue: "PowerShell" },
+				)
+				expect(createOptions().shellPath).toBe(expected)
+			})
+
+			it("finds Git Bash for a profile with only a source", () => {
+				stubWindows({ "Git Bash": { source: "Git Bash" } }, { globalValue: "Git Bash" })
+				const options = createOptions()
+				expect(options.shellPath).toBe(gitBash)
+				expect(options.shellArgs).toEqual(["--login", "-i"])
+			})
+
+			it("sets cmd for a Git Bash source profile when Git is not installed", () => {
+				mockedExistsSync.mockReturnValue(false)
+				stubWindows({ "Git Bash": { source: "Git Bash" } }, { globalValue: "Git Bash" })
+				expect(createOptions().shellPath).toBe(cmd)
+			})
+
+			it("expands ${env:...} in a profile path", () => {
+				vi.stubEnv("windir", "C:\\Windows")
+				stubWindows(
+					{ "Command Prompt": { path: ["${env:windir}\\System32\\cmd.exe"] } },
+					{ globalValue: "Command Prompt" },
+				)
+				expect(createOptions().shellPath).toBe(cmd)
+				expect(mockedExistsSync).toHaveBeenCalledWith(cmd)
+			})
 		})
 
 		it("passes the resolved shellPath/shellArgs when a profile is configured", () => {

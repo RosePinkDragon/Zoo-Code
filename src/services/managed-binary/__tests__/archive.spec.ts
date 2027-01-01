@@ -101,8 +101,8 @@ describe("managed binary archive utilities", () => {
 		if (process.platform === "win32") {
 			expect(mockSpawn).toHaveBeenCalledWith(
 				systemTar,
-				["-xf", "/tmp/archive.zip", "-C", "/tmp/output"],
-				expect.objectContaining({ shell: false }),
+				["-xf", "archive.zip", "-C", "output"],
+				expect.objectContaining({ shell: false, cwd: "/tmp" }),
 			)
 		} else {
 			expect(mockSpawn).toHaveBeenCalledWith(
@@ -125,8 +125,8 @@ describe("managed binary archive utilities", () => {
 
 			expect(mockSpawn).toHaveBeenCalledWith(
 				systemTar,
-				["-xf", "C:\\Roo's files\\archive.zip", "-C", "C:\\Roo's files\\output"],
-				expect.objectContaining({ shell: false }),
+				["-xf", "archive.zip", "-C", "output"],
+				expect.objectContaining({ shell: false, cwd: "C:\\Roo's files" }),
 			)
 		} finally {
 			if (originalPlatform) Object.defineProperty(process, "platform", originalPlatform)

@@ -252,14 +252,16 @@ function getSafeFallbackShell(): string {
 // 5) Publicly Exposed Shell Getter
 // -----------------------------------------------------
 
-/** True when VS Code's integrated terminal runs the commands, and not execa. */
-function usesIntegratedTerminal(): boolean {
-	return !BaseTerminal.getShellIntegrationDisabled() && !Terminal.isActiveShellCmdExe()
+/** True on Windows when VS Code's integrated terminal runs the commands, and not execa. */
+function usesWindowsTerminal(): boolean {
+	return (
+		process.platform === "win32" && !BaseTerminal.getShellIntegrationDisabled() && !Terminal.isActiveShellCmdExe()
+	)
 }
 
 function getConfiguredShell(): string | null {
-	// 1. The integrated terminal uses the profile, also when an execa shell path is set.
-	if (usesIntegratedTerminal()) {
+	// 1. On Windows, the integrated terminal uses the profile, also when an execa shell path is set.
+	if (usesWindowsTerminal()) {
 		return getShellFromVSCode()
 	}
 
@@ -267,17 +269,25 @@ function getConfiguredShell(): string | null {
 	//    regardless of VS Code profile settings.
 	// 3. Inline Terminal active: execa spawns commands in its own default
 	//    shell, so the VS Code terminal profile does not run them (issue #1568).
-	return (
-		BaseTerminal.getExecaShellPath() ||
-		(BaseTerminal.getShellIntegrationDisabled() ? execaDefaultShellForPlatform() : SHELL_PATHS.CMD)
-	)
+	const execaShellPath = BaseTerminal.getExecaShellPath()
+
+	if (execaShellPath) {
+		return execaShellPath
+	}
+
+	if (BaseTerminal.getShellIntegrationDisabled()) {
+		return execaDefaultShellForPlatform()
+	}
+
+	// On Windows, only cmd is left here. It runs through execa.
+	return process.platform === "win32" ? SHELL_PATHS.CMD : getShellFromVSCode()
 }
 
 /** Like getShell(), but undefined when getShell() has to guess or to replace the shell. */
 export function getKnownShell(): string | undefined {
 	const shell = getConfiguredShell()
 	// When the integrated terminal does not start, the command runs again in the execa shell.
-	const retryShell = usesIntegratedTerminal() ? BaseTerminal.getExecaShellPath() : undefined
+	const retryShell = usesWindowsTerminal() ? BaseTerminal.getExecaShellPath() : undefined
 	return shell && isShellAllowed(shell) && (!retryShell || retryShell === shell) ? shell : undefined
 }
 
