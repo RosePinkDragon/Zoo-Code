@@ -70,6 +70,9 @@ export function nextAgentState(state: State, event: "start" | "stop" | "success"
 	return state
 }
 
+/** The agent gave its answer, but the run did not do its work. */
+export class UnfinishedError extends Error {}
+
 export class SubagentManager {
 	private pendingWrites = new Map<Promise<void>, Owner>()
 	private runs = new Map<string, Run>()
@@ -310,6 +313,7 @@ export class SubagentManager {
 	}
 
 	private async execute(run: Run) {
+		let answered = false
 		const { snapshot, controller } = run
 		const timer = setTimeout(() => this.cancel(run, "timeout"), subagentTimeLimit(snapshot.requestLimit))
 		try {
@@ -332,13 +336,16 @@ export class SubagentManager {
 			)
 			snapshot.state = nextAgentState(snapshot.state, "success")
 			if (snapshot.state === "succeeded") snapshot.output = result.slice(0, MAX_OUTPUT)
+			answered = snapshot.state === "succeeded"
 		} catch (error) {
 			snapshot.state = nextAgentState(snapshot.state, "failure")
+			// Other failures do not start again here, because they could fail again without end.
+			answered = snapshot.state === "failed" && error instanceof UnfinishedError
 			if (snapshot.state === "failed")
 				snapshot.error = error instanceof Error ? error.message.slice(0, 500) : "Subagent failed."
 		} finally {
 			clearTimeout(timer)
-			if (snapshot.state === "succeeded" && run.inbox.length && this.runs.has(snapshot.id)) {
+			if (answered && run.inbox.length && this.runs.has(snapshot.id)) {
 				// A message arrived during the last request. Answer it before the parent gets the result.
 				this.finish(run)
 				this.requeue(run, true)

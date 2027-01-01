@@ -381,6 +381,24 @@ describe("subagent tool dispatch", () => {
 			expect(architect.started).toMatchObject({
 				note: expect.stringContaining("ask the user to change the mode"),
 			})
+			// A message that arrives during the last request still gets an answer.
+			const { task, policy, id, createMessage } = architect
+			const send = (message: string) => dispatchSubagent(task, "message_agent", { id, message }, message, policy)
+			createMessage.mockReset()
+			createMessage
+				.mockReturnValueOnce(
+					asyncStreamFrom([
+						{ type: "tool_call", id: "w", name: "write_file", arguments: '{"path":"b.ts","content":"x"}' },
+					]),
+				)
+				.mockImplementationOnce(() => {
+					void send("Write plan.md instead")
+					return asyncStreamFrom([{ type: "text", text: "cannot" }])
+				})
+			reply(createMessage, write("# Plan\n", "plan.md"))
+			await send("Try again")
+			const again = await dispatchSubagent(task, "wait_agent", { ids: [id] }, "again", policy)
+			expect(again).toMatchObject({ agents: [{ state: "succeeded", changes: [{ path: "plan.md" }] }] })
 			// One refused file does not hide the other changes.
 			const mixed = await run([write("x", "b.ts"), write("# Plan\n", "plan.md")], "architect")
 			expect(mixed.agent).toMatchObject({ state: "succeeded", changes: [{ path: "plan.md", status: "added" }] })

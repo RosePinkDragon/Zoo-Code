@@ -26,7 +26,7 @@ import { buildToolRequirements, type RequestPolicySnapshot } from "../prompts/to
 import type { Task } from "../task/Task"
 import { FileRestrictionError } from "../../shared/modes"
 import { isToolAllowedForMode } from "../tools/validateToolUse"
-import { subagents, type SubagentWorker } from "./manager"
+import { subagents, UnfinishedError, type SubagentWorker } from "./manager"
 import { runAgent, type Conversation } from "./runner"
 import { t } from "../../i18n"
 import { editWorkspace } from "./edit"
@@ -482,7 +482,7 @@ export async function dispatchSubagent(
 					})
 					// The answer can describe a change that does not exist.
 					if (refused && copy && !(await agentChanges(copy)).length)
-						throw new Error(`The agent changed no files. ${refused}`)
+						throw new UnfinishedError(`The agent changed no files. ${refused}`)
 					return answer
 				} finally {
 					disposeApiHandler(api)
