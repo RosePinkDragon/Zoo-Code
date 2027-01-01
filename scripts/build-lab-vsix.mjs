@@ -1,0 +1,57 @@
+// Packages this fork as "Zoo Code Lab", so it installs beside the original extension.
+// The rename happens only during packaging. The tracked files keep the upstream
+// identifiers, which keeps merges from upstream small.
+import { spawnSync } from "node:child_process"
+import { readdirSync, readFileSync, writeFileSync } from "node:fs"
+import path from "node:path"
+import process from "node:process"
+import { fileURLToPath } from "node:url"
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
+const src = path.join(root, "src")
+const LAB_NAME = "zoo-code-lab"
+const LAB_PUBLISHER = "zoo-code-lab"
+const LAB_TITLE = "Zoo Code Lab"
+
+const manifestPath = path.join(src, "package.json")
+const nlsPaths = readdirSync(src)
+	.filter((name) => /^package\.nls(\..+)?\.json$/.test(name))
+	.map((name) => path.join(src, name))
+const originals = new Map([manifestPath, ...nlsPaths].map((file) => [file, readFileSync(file, "utf8")]))
+
+/** Renames contributed identifiers such as `zoo-code.newTask` and `zoo-code-ActivityBar`. */
+function renameIds(value) {
+	if (typeof value === "string") return value.replace(/\bzoo-code(?=\.|-ActivityBar)/g, LAB_NAME)
+	if (Array.isArray(value)) return value.map(renameIds)
+	if (value && typeof value === "object")
+		return Object.fromEntries(Object.entries(value).map(([key, child]) => [renameIds(key), renameIds(child)]))
+	return value
+}
+
+const TITLE_KEYS = [
+	"extension.displayName",
+	"views.contextMenu.label",
+	"views.terminalMenu.label",
+	"views.activitybar.title",
+	"views.sidebar.name",
+	"configuration.title",
+]
+
+let status = 1
+try {
+	const manifest = JSON.parse(originals.get(manifestPath))
+	manifest.name = LAB_NAME
+	manifest.publisher = LAB_PUBLISHER
+	manifest.contributes = renameIds(manifest.contributes)
+	writeFileSync(manifestPath, JSON.stringify(manifest, null, "\t") + "\n")
+	for (const file of nlsPaths) {
+		const strings = JSON.parse(originals.get(file))
+		for (const key of TITLE_KEYS) if (key in strings) strings[key] = LAB_TITLE
+		writeFileSync(file, JSON.stringify(strings, null, "\t") + "\n")
+	}
+	const result = spawnSync("pnpm", ["vsix"], { cwd: root, stdio: "inherit", shell: process.platform === "win32" })
+	status = result.status ?? 1
+} finally {
+	for (const [file, text] of originals) writeFileSync(file, text)
+}
+process.exit(status)

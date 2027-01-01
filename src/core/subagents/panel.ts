@@ -2,6 +2,7 @@ import * as vscode from "vscode"
 import { isLanguage, type Language } from "@roo-code/types"
 import i18next, { t } from "../../i18n"
 import { formatLanguage } from "../../shared/language"
+import { Package } from "../../shared/package"
 import { getNonce } from "../webview/getNonce"
 import { getUri } from "../webview/getUri"
 import { subagents } from "./manager"
@@ -36,7 +37,7 @@ export function showSubagents(context: vscode.ExtensionContext, getTask: GetTask
 	let language = resolveLanguage(context)
 	const assets = ["webview-ui", "build", "assets"]
 	const current = vscode.window.createWebviewPanel(
-		"zoo-code.subagents",
+		`${Package.name}.subagents`,
 		panelTitle(language),
 		vscode.ViewColumn.Beside,
 		{ enableScripts: true, localResourceRoots: [vscode.Uri.joinPath(context.extensionUri, ...assets)] },
