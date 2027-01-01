@@ -53,6 +53,23 @@ import {
 } from "./worktree"
 import { arePathsEqual } from "../../utils/path"
 
+/** Reads the arguments of spawn_agent. Throws if the agent cannot start, so call it also before the approval. */
+export function readStart(task: Task, input: unknown) {
+	const start = readInput(startInput, input)
+	if (!start.review_id) return start
+	const known = subagents.snapshots(task).some(({ id, parent }) => id === start.review_id && parent === task.taskId)
+	if (start.edit) {
+		// Some models fill in an ID that does not exist when they want no review.
+		if (!known) return { ...start, review_id: undefined }
+		throw new Error(
+			"A reviewer cannot edit files. To start an agent that edits, use null for review_id. To review, use null for edit.",
+		)
+	}
+	if (!known) throw new Error("No agent has this review_id. Use null for review_id to start a normal agent.")
+	subagents.changedRun(task, start.review_id)
+	return start
+}
+
 /** The folder for the copies of editing agents. The name is short because Windows limits the length of a path. */
 export const agentStorage = (context: { globalStorageUri: vscode.Uri }) =>
 	path.join(context.globalStorageUri.fsPath, "wt")
@@ -222,7 +239,7 @@ export async function dispatchSubagent(
 			return subagents.wait(task, request.ids, request.mode ?? "all", request.timeout_ms ?? 30000)
 		}
 		case "spawn_agent": {
-			const { message, title, edit, review_id } = readInput(startInput, input)
+			const { message, title, edit, review_id } = readStart(task, input)
 			const mode = task.taskMode
 			const config = { ...task.apiConfiguration }
 			const requirements = buildToolRequirements(policy.disabledTools, policy.modelInfo)
@@ -251,8 +268,6 @@ export async function dispatchSubagent(
 				if (!canRead()) throw new OperationError(EDIT_DENIED)
 				checkEditMode(task, customModes, requirements, experiments, file, operation)
 			}
-			if (edit && review_id) throw new Error("A reviewer cannot edit files. Use edit or review_id, not both.")
-			if (review_id) subagents.changedRun(task, review_id)
 			if (edit) {
 				checkEdit(policy.customModes ?? [], policy.experiments ?? {})
 				allowed.push(...editOperationSchema.options)

@@ -42,8 +42,8 @@ import { mcpLoadTool } from "../tools/McpLoadTool"
 import { generateImageTool } from "../tools/GenerateImageTool"
 import { applyDiffTool as applyDiffToolClass } from "../tools/ApplyDiffTool"
 import { isValidToolName, validateToolUse } from "../tools/validateToolUse"
-import { dispatchSubagent, readChanges } from "../subagents/dispatch"
-import { applyInput, messageInput, readInput, startInput } from "../subagents/input"
+import { dispatchSubagent, readChanges, readStart } from "../subagents/dispatch"
+import { applyInput, messageInput, readInput } from "../subagents/input"
 import { subagents } from "../subagents/manager"
 import { buildToolRequirements, type RequestPolicySnapshot } from "../prompts/tools/effective-tool-policy"
 import { codebaseSearchTool } from "../tools/CodebaseSearchTool"
@@ -1068,7 +1068,7 @@ async function presentAssistantMessageBlock(cline: Task, policySnapshot: Request
 						try {
 							let approval: ClineMessage | undefined
 							if (block.name === "spawn_agent") {
-								const { message, edit } = readInput(startInput, block.nativeArgs)
+								const { message, edit } = readStart(cline, block.nativeArgs)
 								const text = JSON.stringify({
 									tool: "spawnAgent",
 									...(edit && { agentEdits: true }),

@@ -14,7 +14,7 @@ import { providerIdentifiers } from "@roo-code/types/provider-identifiers"
 import type { ApiHandler } from "../../../api"
 import { asyncStreamFrom } from "../../../test-utils/stream"
 import type { Task } from "../../task/Task"
-import { dispatchSubagent, readChanges } from "../dispatch"
+import { dispatchSubagent, readChanges, readStart } from "../dispatch"
 import { subagents } from "../manager"
 
 const build = vi.hoisted(() => vi.fn())
@@ -233,7 +233,7 @@ describe("subagent tool dispatch", () => {
 			const { task, policy, id, createMessage } = await run([write("first\n")])
 			const spawn = (input: object) =>
 				dispatchSubagent(task, "spawn_agent", { message: "Review it", ...input }, JSON.stringify(input), policy)
-			await expect(spawn({ edit: true, review_id: id })).rejects.toThrow("not both")
+			await expect(spawn({ edit: true, review_id: id })).rejects.toThrow("A reviewer cannot edit files")
 			reply(createMessage, ["read_file", { path: "a.ts" }])
 			const reviewer = await spawn({ review_id: id })
 			if (!("id" in reviewer)) throw new Error("Missing run ID")
@@ -255,6 +255,23 @@ describe("subagent tool dispatch", () => {
 			expect(JSON.stringify(last)).toContain("+second")
 			// The diff must not look like an instruction of the main agent.
 			expect(JSON.stringify(last)).toMatch(/Check again.*You review the changes of another agent.*\+second/)
+		})
+
+		it("starts a normal agent when a model makes up a review_id", async () => {
+			const { task, policy, id, createMessage } = await run([])
+			const review_id = "3f2504e0-4f89-41d3-9a0c-0305e82c3301"
+			expect(readStart(task, { message: "Fix it", edit: true, review_id }).review_id).toBeUndefined()
+			expect(() => readStart(task, { message: "Look", review_id })).toThrow("Use null for review_id")
+			expect(() => readStart(task, { message: "Look", review_id: id })).toThrow("no changes")
+			reply(createMessage)
+			const started = await dispatchSubagent(
+				task,
+				"spawn_agent",
+				{ message: "x", edit: true, review_id },
+				"b",
+				policy,
+			)
+			expect(started).toMatchObject({ state: "running" })
 		})
 
 		it("keeps open changes after the task closes, and deletes a copy without changes", async () => {
