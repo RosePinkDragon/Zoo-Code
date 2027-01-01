@@ -167,6 +167,7 @@ describe("subagent research", () => {
 		"The parser looks for <tool_call> in line 4.",
 		"<tool_call> is matched in runner.ts:4.",
 		"gpt-oss writes to=functions.NAME before a call.",
+		'write_file {"path": "x"} is how a call starts.',
 		"The block ends with </tool_call>",
 		'Use read_file to open it. The JSON has a "name" field.',
 	])("accepts the answer %s", async (text) => {

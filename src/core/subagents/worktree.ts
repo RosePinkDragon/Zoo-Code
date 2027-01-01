@@ -6,6 +6,7 @@ import { promisify } from "node:util"
 import { z } from "zod"
 import { getErrorCode } from "../../utils/errorCode"
 import { safeWriteJson } from "../../utils/safeWriteJson"
+import { OperationError } from "./workspace"
 
 const run = promisify(execFile)
 
@@ -23,7 +24,7 @@ const workspaceSchema = z.object({
 /** A separate copy of the project for one agent. The agent never writes to the workspace of the user. */
 export type AgentWorkspace = z.infer<typeof workspaceSchema>
 
-/** Paths are relative to the repository root and use forward slashes. */
+/** The path uses forward slashes. */
 export interface AgentChange {
 	path: string
 	status: "added" | "modified" | "deleted"
@@ -127,7 +128,9 @@ export async function createAgentWorkspace(storage: string, cwd: string, id: str
 	try {
 		repo = await fs.realpath(path.resolve(await gitLine(folder, ["rev-parse", "--show-toplevel"])))
 	} catch {
-		throw new Error("An agent that edits files needs a Git repository. Use new_task, or start a read-only agent.")
+		throw new OperationError(
+			"An agent that edits files needs a Git repository. Use new_task, or start a read-only agent.",
+		)
 	}
 	await fs.mkdir(storage, { recursive: true })
 	const root = await copyRoot(storage, id)
@@ -138,7 +141,9 @@ export async function createAgentWorkspace(storage: string, cwd: string, id: str
 		// A checkout hook of the project must not run for a copy.
 		const hooks = ["-c", `core.hooksPath=${path.join(storage, "no-hooks")}`]
 		await git(repo, [...hooks, "worktree", "add", "--quiet", "--detach", root, commit])
-		await fs.access(path.join(root, workspace.prefix))
+		await fs.access(path.join(root, workspace.prefix)).catch(() => {
+			throw new OperationError("Git ignores the open folder, so an agent cannot have a copy of it.")
+		})
 		await safeWriteJson(metadata, workspace)
 	} catch (error) {
 		await removeAgentWorkspace(storage, workspace)
@@ -162,9 +167,14 @@ export async function openAgentWorkspace(storage: string, id: string): Promise<A
 /** The folder in the copy that matches the workspace folder of the user. */
 export const agentFolder = ({ root, prefix }: AgentWorkspace) => path.join(root, prefix)
 
+/** The changes of the agent. The paths are relative to the open folder, like the paths that the agent uses. */
 export async function agentChanges(workspace: AgentWorkspace) {
-	return compare(workspace.root, workspace.base, await snapshot(workspace.root))
+	const changes = await compare(workspace.root, workspace.base, await snapshot(workspace.root))
+	return changes.map((change) => ({ ...change, path: folderPath(workspace, change.path) }))
 }
+
+const folderPath = ({ prefix }: AgentWorkspace, name: string) =>
+	path.relative(prefix, path.normalize(name)).split(path.sep).join("/")
 
 export async function agentDiff(workspace: AgentWorkspace) {
 	const args = ["diff-tree", "-r", "-p", "--no-renames", "--no-ext-diff", "--no-textconv", "--no-color"]
@@ -231,11 +241,12 @@ async function applyNow(storage: string, workspace: AgentWorkspace) {
 	const { repo, root, prefix, base } = workspace
 	const folder = path.join(repo, prefix)
 	const tree = await snapshot(root)
-	const changes = await compare(root, base, tree)
+	const changed = await compare(root, base, tree)
+	const changes = changed.map((change) => ({ ...change, path: folderPath(workspace, change.path) }))
 	const changedHere = new Set((await compare(repo, base, await snapshot(repo))).map((change) => change.path))
 	const conflicts: string[] = []
 	const plan: { file: string; before?: Buffer; after?: Buffer; mode?: number }[] = []
-	for (const { path: name, status } of changes) {
+	for (const { path: name, status } of changed) {
 		const file = path.join(repo, name)
 		await assertPlainPath(folder, file)
 		const before = await readFile(file)
@@ -248,7 +259,7 @@ async function applyNow(storage: string, workspace: AgentWorkspace) {
 		else {
 			const merged = status === "modified" && before && after && (await merge(workspace, name, before, after))
 			if (merged) plan.push({ file, before, after: merged, mode })
-			else conflicts.push(name)
+			else conflicts.push(folderPath(workspace, name))
 		}
 	}
 	if (conflicts.length) return { changes, conflicts }

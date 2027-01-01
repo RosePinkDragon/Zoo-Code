@@ -30,7 +30,14 @@ import { isToolAllowedForMode } from "../tools/validateToolUse"
 import { subagents, type SubagentWorker } from "./manager"
 import { runAgent, type Conversation } from "./runner"
 import { editWorkspace } from "./edit"
-import { editOperationSchema, inspectWorkspace, OperationError, readOperationSchema, type Operation } from "./workspace"
+import {
+	type EditOperation,
+	editOperationSchema,
+	inspectWorkspace,
+	OperationError,
+	readOperationSchema,
+	type Operation,
+} from "./workspace"
 import { agentChanges, agentFolder, createAgentWorkspace, type AgentWorkspace } from "./worktree"
 
 const ids = z.array(z.string().uuid()).max(8)
@@ -105,11 +112,18 @@ export async function dispatchSubagent(
 					),
 			)
 			// The mode of the parent also limits which files an agent can change.
-			const checkEdit = (customModes: ModeConfig[], experiments: Experiments, file?: string) => {
+			const checkEdit = (
+				customModes: ModeConfig[],
+				experiments: Experiments,
+				file?: string,
+				operation?: EditOperation,
+			) => {
 				const params = file === undefined ? undefined : { path: file, content: "edit" }
 				if (
 					!canRead() ||
-					context.getGlobalState("disabledTools")?.includes("write_to_file") ||
+					context
+						.getGlobalState("disabledTools")
+						?.some((name) => name === "write_to_file" || name === operation) ||
 					!isToolAllowedForMode(
 						"write_to_file",
 						task.taskMode,
@@ -160,7 +174,15 @@ export async function dispatchSubagent(
 					signal,
 				)
 				signal.throwIfAborted()
-				if (edit) copy ??= await createAgentWorkspace(agentStorage(context), task.cwd, id)
+				if (edit && !copy) {
+					copy = await createAgentWorkspace(agentStorage(context), task.cwd, id).catch((error) => {
+						if (error instanceof OperationError) throw error
+						// The text of a Git error contains private paths.
+						console.error("Failed to create the copy for a subagent:", error)
+						throw new Error("Git could not create a copy of the project for this agent.")
+					})
+					report({ changes: [] })
+				}
 				signal.throwIfAborted()
 				const api = buildApiHandler(config)
 				try {
@@ -243,13 +265,18 @@ export async function dispatchSubagent(
 							const editing = editOperationSchema.safeParse(operation)
 							if (editing.success) {
 								if (!copy) throw new Error("Missing agent workspace.")
-								return editWorkspace(
+								const result = await editWorkspace(
 									copy,
 									editing.data,
 									args,
 									(relative) => {
 										try {
-											checkEdit(current.customModes ?? [], current.experiments, relative)
+											checkEdit(
+												current.customModes ?? [],
+												current.experiments,
+												relative,
+												editing.data,
+											)
 										} catch (error) {
 											if (error instanceof FileRestrictionError)
 												throw new OperationError(error.message)
@@ -262,6 +289,12 @@ export async function dispatchSubagent(
 									},
 									signal,
 								)
+								// List the changes now, so that the list is also right after a stop or a timeout.
+								await agentChanges(copy).then(
+									(changes) => report({ changes: changes.slice(0, MAX_SUBAGENT_CHANGES) }),
+									(error) => console.error("Failed to list the changes of a subagent:", error),
+								)
+								return result
 							}
 							const reading = readOperationSchema.parse(operation)
 							if (
@@ -289,11 +322,6 @@ export async function dispatchSubagent(
 						},
 					})
 				} finally {
-					if (copy && !signal.aborted)
-						await agentChanges(copy).then(
-							(changes) => report({ changes: changes.slice(0, MAX_SUBAGENT_CHANGES) }),
-							(error) => console.error("Failed to list the changes of a subagent:", error),
-						)
 					disposeApiHandler(api)
 				}
 			}

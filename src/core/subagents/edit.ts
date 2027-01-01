@@ -17,6 +17,9 @@ const inputSchema = z.discriminatedUnion("operation", [
 	z.object({ operation: z.literal("delete_file"), path: file }),
 ])
 
+// Windows ignores dots and spaces at the end of a name, a colon opens a hidden stream, and some names are devices.
+const WINDOWS_NAMES = /[. ]$|:|^(?:con|prn|aux|nul|com\d|lpt\d)(?:\.|$)/i
+
 const missing = (error: unknown) => {
 	if (getErrorCode(error) === "ENOENT") return undefined
 	throw error
@@ -30,8 +33,7 @@ async function resolveTarget(workspace: AgentWorkspace, requested: string) {
 	const parts = relative.split(path.sep)
 	const denied = new OperationError("Access denied. Use a path inside the project, relative to its root.")
 	if (!relative || path.isAbsolute(relative) || parts[0] === "..") throw denied
-	// Windows ignores dots and spaces at the end of a name, and a colon opens a hidden stream of a file.
-	if (parts.some((part) => /^\.git[. ]*$/i.test(part) || (process.platform === "win32" && /[. ]$|:/.test(part))))
+	if (parts.some((part) => /^\.git[. ]*$/i.test(part) || (process.platform === "win32" && WINDOWS_NAMES.test(part))))
 		throw denied
 	let existing = target
 	while (!(await fs.lstat(existing).catch(missing))) existing = path.dirname(existing)
@@ -66,27 +68,27 @@ export async function editWorkspace(
 	if (stat && !stat.isFile()) throw new OperationError("This path is not a file.")
 	signal.throwIfAborted()
 
+	const bytes = stat && (await fs.readFile(target))
+	const text = bytes?.toString("utf8") ?? ""
+	// Models write "\n" also for a file with Windows line endings.
+	const windowsLines = text.includes("\r\n") && !/(?<!\r)\n/.test(text)
+	const withLineEndings = (value: string) => (windowsLines ? value.replace(/\r?\n/g, "\r\n") : value)
 	if (change.operation === "write_file") {
+		const mark = text.startsWith("\uFEFF") && !change.content.startsWith("\uFEFF") ? "\uFEFF" : ""
 		await fs.mkdir(path.dirname(target), { recursive: true })
-		await fs.writeFile(target, change.content)
+		await fs.writeFile(target, mark + withLineEndings(change.content))
 		return stat ? `Replaced ${relative}.` : `Created ${relative}.`
 	}
-	if (!stat) throw new OperationError("This file does not exist. Use list_files to find it.")
+	if (!bytes) throw new OperationError("This file does not exist. Use list_files to find it.")
 	if (change.operation === "delete_file") {
 		await fs.rm(target)
 		return `Deleted ${relative}.`
 	}
 
-	const bytes = await fs.readFile(target)
-	const text = bytes.toString("utf8")
 	// A lossy conversion would damage the rest of the file.
 	if (!Buffer.from(text, "utf8").equals(bytes)) throw new OperationError("This file is not UTF-8 text.")
-	let { old_string: from, new_string: to } = change
-	if (!text.includes(from) && text.includes("\r\n")) {
-		// Models write "\n" also for a file with Windows line endings.
-		from = from.replace(/\r?\n/g, "\r\n")
-		to = to.replace(/\r?\n/g, "\r\n")
-	}
+	const from = withLineEndings(change.old_string)
+	const to = withLineEndings(change.new_string)
 	const at = text.indexOf(from)
 	if (at < 0)
 		throw new OperationError(

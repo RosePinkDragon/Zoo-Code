@@ -38,6 +38,25 @@ describe("editWorkspace", () => {
 		expect(await fs.readFile(inCopy("a.txt"), "utf8")).toBe("1 $& $1\r\n2\r\ntwo\r\n")
 	})
 
+	it("keeps the line endings and the byte order mark of a file", async () => {
+		await change("a.txt", "one", "one\nand a half")
+		expect(await fs.readFile(inCopy("a.txt"), "utf8")).toBe("one\r\nand a half\r\ntwo\r\ntwo\r\n")
+		await fs.writeFile(inCopy("a.txt"), "\uFEFFone\r\n")
+		await editWorkspace(workspace, "write_file", { path: "a.txt", content: "1\n2\n" }, () => {}, signal)
+		expect(await fs.readFile(inCopy("a.txt"), "utf8")).toBe("\uFEFF1\r\n2\r\n")
+		await fs.writeFile(inCopy("a.txt"), "mixed\r\nlines\n")
+		await change("a.txt", "lines\n", "lines\nmore\n")
+		expect(await fs.readFile(inCopy("a.txt"), "utf8")).toBe("mixed\r\nlines\nmore\n")
+	})
+
+	it("denies names that Windows treats in a special way", async () => {
+		const platform = vi.spyOn(process, "platform", "get").mockReturnValue("win32")
+		for (const name of ["NUL", "src/con.txt", "a.txt:stream", "a.txt.", "COM1"])
+			await expect(write(name)).rejects.toThrow("Access denied")
+		platform.mockRestore()
+		expect(await write("console.ts")).toBe("Created console.ts.")
+	})
+
 	it("explains why an edit does not fit", async () => {
 		await expect(change("a.txt", "three", "x")).rejects.toThrow("not in the file")
 		await expect(change("a.txt", "two", "x")).rejects.toThrow("more than once")

@@ -162,6 +162,8 @@ describe("agent workspaces", () => {
 	it("uses the open folder below the repository root and rejects changes outside it", async () => {
 		const workspace = await createAgentWorkspace(storage, path.join(repo, "app"), id)
 		expect(await get("b.txt", agentFolder(workspace))).toBe("b\n")
+		await put(agentFolder(workspace), "b.txt", "agent\n")
+		expect(await agentChanges(workspace)).toEqual([{ path: "b.txt", status: "modified" }])
 		await put(workspace.root, "a.txt", "agent\n")
 		await expect(applyAgentChanges(storage, workspace)).rejects.toThrow("outside the workspace")
 		expect(await get("a.txt")).toBe(lines())

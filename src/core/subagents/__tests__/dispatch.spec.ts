@@ -164,6 +164,26 @@ describe("subagent tool dispatch", () => {
 			expect(createMessage.mock.calls[0][0]).toContain("your own copy of the project")
 		})
 
+		it("lists the changes of a stopped agent", async () => {
+			const { task, createMessage, policy, provider } = setup()
+			Object.assign(provider.contextProxy, { globalStorageUri: { fsPath: path.join(directory, "storage") } })
+			Object.assign(task, { cwd: repo })
+			const args = '{"path":"b.ts","content":"b"}'
+			createMessage
+				.mockReturnValueOnce(
+					asyncStreamFrom([{ type: "tool_call", id: "a", name: "write_file", arguments: args }]),
+				)
+				.mockImplementationOnce(async function* () {
+					await new Promise(() => {})
+					yield { type: "text", text: "never" }
+				})
+			const started = await dispatchSubagent(task, "spawn_agent", { message: "x", edit: true }, "stop", policy)
+			if (!("id" in started)) throw new Error("Missing run ID")
+			await vi.waitFor(() => expect(createMessage).toHaveBeenCalledTimes(2))
+			const stopped = await dispatchSubagent(task, "stop_agent", { id: started.id }, "stop it", policy)
+			expect(stopped).toMatchObject({ changes: [{ path: "b.ts", status: "added" }] })
+		})
+
 		it("follows the ignore, protection and mode rules of the workspace", async () => {
 			const code = await run([
 				["write_file", { path: "private.ts", content: "x" }],
@@ -174,6 +194,8 @@ describe("subagent tool dispatch", () => {
 			const architect = await run([["write_file", { path: "b.ts", content: "x" }]], "architect")
 			expect(architect.results).toEqual([expect.stringContaining("b.ts")])
 			expect(architect.agent.changes).toEqual([])
+			const failed = await run([["write_file", { path: "../x.ts", content: "x" }]])
+			expect(JSON.stringify(failed.results)).not.toContain(directory)
 			await expect(run([], "ask")).rejects.toThrow("do not allow an agent to edit")
 		})
 	})

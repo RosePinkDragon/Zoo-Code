@@ -6,7 +6,14 @@ import type { ApiStream, ApiStreamUsageChunk } from "../../api/transform/stream"
 import type { ApiHandler } from "../../api"
 import { NativeToolCallParser } from "../assistant-message/NativeToolCallParser"
 import type { SubagentChange } from "./manager"
-import { editOperationSchema, OperationError, operationSchema, workspaceTools, type Operation } from "./workspace"
+import {
+	editOperationSchema,
+	OperationError,
+	operationSchema,
+	readOperationSchema,
+	workspaceTools,
+	type Operation,
+} from "./workspace"
 
 type Message = Parameters<ApiHandler["createMessage"]>[1][number]
 interface Options {
@@ -64,17 +71,22 @@ class InvalidResponse extends Error {
 
 // The model server must turn a tool call into a structured call. Without the right parser, the call
 // arrives as text. These are the forms of Qwen, Mistral and gpt-oss, also without their special tokens.
-const names = operationSchema.options.join("|")
-const TOOL_CALL_TEXT = new RegExp(
-	[
-		String.raw`<tool_call>\s*(?:[{[]|<function=)`,
-		String.raw`<function=(?:${names})>`,
-		String.raw`\[TOOL_CALLS\]\s*(?:\[?\s*\{|(?:${names})\b)`,
-		String.raw`(?:(?:assistant)?(?:commentary|analysis)\s*)?to=functions\.(?:${names})\b`,
-		String.raw`(?:^|\n)(?:\x60{3}\w*\s*)?[ \t]*(?:${names})\s*(?:\[ARGS\]\s*)?\{\s*"`,
-		String.raw`(?:\x60{3}\w*\s*)?(?:\[\s*)?\{\s*"name"\s*:\s*"(?:${names})"\s*,\s*"(?:arguments|parameters)"\s*:`,
-	].join("|"),
-)
+function toolCallText(operations: readonly Operation[]) {
+	const names = operations.join("|")
+	return new RegExp(
+		[
+			String.raw`<tool_call>\s*(?:[{[]|<function=)`,
+			String.raw`<function=(?:${names})>`,
+			String.raw`\[TOOL_CALLS\]\s*(?:\[?\s*\{|(?:${names})\b)`,
+			String.raw`(?:(?:assistant)?(?:commentary|analysis)\s*)?to=functions\.(?:${names})\b`,
+			String.raw`(?:^|\n)(?:\x60{3}\w*\s*)?[ \t]*(?:${names})\s*(?:\[ARGS\]\s*)?\{\s*"`,
+			String.raw`(?:\x60{3}\w*\s*)?(?:\[\s*)?\{\s*"name"\s*:\s*"(?:${names})"\s*,\s*"(?:arguments|parameters)"\s*:`,
+		].join("|"),
+	)
+}
+const READ_CALL_TEXT = toolCallText(readOperationSchema.options)
+const ANY_CALL_TEXT = toolCallText(operationSchema.options)
+const callTextOf = (allowed: Operation[]) => (canEdit(allowed) ? ANY_CALL_TEXT : READ_CALL_TEXT)
 
 function modelError(error: unknown) {
 	const status = getNumericHttpStatus(error)
@@ -180,7 +192,7 @@ async function collectResponse(
 	signal.throwIfAborted()
 	if (!calls.size && !text.trim()) throw new RetryableResponse("The model returned no answer.")
 	if (calls.size > 8) throw invalid("Too many tool requests.", "Too many tool calls. Send at most 8 in one answer.")
-	if (!calls.size && allowed.length && TOOL_CALL_TEXT.test(text))
+	if (!calls.size && allowed.length && callTextOf(allowed).test(text))
 		throw invalid(
 			"The model writes tool calls as text. Check the tool call parser of the model server.",
 			"The tool call was written as text, so it did not run. Use the tool call function, or answer in plain text.",
@@ -304,7 +316,7 @@ export async function runAgent(options: Options) {
 			signal.throwIfAborted()
 			if (error instanceof InvalidResponse && summary) {
 				// Keep the findings before the call. The call itself is not an answer.
-				const call = error.text.search(TOOL_CALL_TEXT)
+				const call = error.text.search(callTextOf(allowed))
 				const findings = (call < 0 ? error.text : error.text.slice(0, call))
 					.replace(/<\|\w+\|>(?:assistant|analysis|commentary|final)?/g, "")
 					.trim()
