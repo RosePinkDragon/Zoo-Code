@@ -39,8 +39,19 @@ class InvalidResponse extends Error {
 	}
 }
 
-// The model server must turn these texts into tool calls. Without the right parser, they arrive as an answer.
-const TOOL_CALL_TEXT = /^(?:<tool_call>|\[TOOL_CALLS\]|<function=|<\|channel\|>commentary)|<\/(?:tool_call|function)>$/
+// The model server must turn a tool call into a structured call. Without the right parser, the call
+// arrives as text. These are the forms of Qwen, Mistral and gpt-oss, also without their special tokens.
+const names = operationSchema.options.join("|")
+const TOOL_CALL_TEXT = new RegExp(
+	[
+		String.raw`<tool_call>\s*(?:[{[]|<function=)`,
+		String.raw`<function=(?:${names})>`,
+		String.raw`\[TOOL_CALLS\]\s*(?:\[?\s*\{|(?:${names})\b)`,
+		String.raw`(?:<\|channel\|>)?(?:commentary|analysis)?\s*to=functions\.`,
+		String.raw`(?:^|\n)\s*(?:${names})\s*(?:\[ARGS\]\s*)?\{\s*"`,
+		String.raw`(?:\x60{3}\w*\s*)?\[?\s*\{\s*"name"\s*:\s*"(?:${names})"\s*,\s*"(?:arguments|parameters)"\s*:`,
+	].join("|"),
+)
 
 function modelError(error: unknown) {
 	const status = getNumericHttpStatus(error)
@@ -142,7 +153,7 @@ async function collectResponse(
 	signal.throwIfAborted()
 	if (!calls.size && !text.trim()) throw new RetryableResponse("The model returned no answer.")
 	if (calls.size > 8) throw invalid("Too many tool requests.", "Too many tool calls. Send at most 8 in one answer.")
-	if (!calls.size && allowed.length && TOOL_CALL_TEXT.test(text.trim()))
+	if (!calls.size && allowed.length && TOOL_CALL_TEXT.test(text))
 		throw invalid(
 			"The model writes tool calls as text. Check the tool call parser of the model server.",
 			"The tool call was written as text, so it did not run. Use the tool call function, or answer in plain text.",
@@ -239,7 +250,11 @@ export async function runAgent(options: Options) {
 			}
 		} catch (error) {
 			signal.throwIfAborted()
-			if (error instanceof InvalidResponse && summary && error.text.trim()) return error.text
+			if (error instanceof InvalidResponse && summary) {
+				// Keep the findings before the call. The call itself is not an answer.
+				const findings = error.text.slice(0, error.text.search(TOOL_CALL_TEXT)).trim()
+				if (findings) return findings
+			}
 			if (error instanceof InvalidResponse && !summary && corrections < 2) {
 				corrections++
 				report({ phase: "retry" })

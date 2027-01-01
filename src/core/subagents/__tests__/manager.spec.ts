@@ -22,6 +22,25 @@ describe("SubagentManager", () => {
 		manager.dispose()
 	})
 
+	it("still answers for a finished run that another task pushed out", async () => {
+		const manager = setup(8)
+		const first = manager.spawn(owner, "a", "first", async () => "done")
+		const slow = manager.spawn(owner, "b", "slow", () => new Promise(() => {}))
+		await vi.waitFor(() => expect(manager.status(owner, [first])[0].state).toBe("succeeded"))
+		const waiting = manager.wait(owner, [first, slow], "all", 50)
+		const ended = vi.fn()
+		void waiting.then(ended)
+		const other = { taskId: "other" }
+		for (let i = 0; i < 63; i++) manager.spawn(other, String(i), "run", () => new Promise(() => {}))
+		expect(manager["runs"].has(first)).toBe(false)
+		await Promise.resolve()
+		expect(ended).not.toHaveBeenCalled()
+		expect(manager.status(owner, [first])[0].output).toBe("done")
+		expect((await waiting).agents[0].output).toBe("done")
+		expect(() => manager.status(other, [first])).toThrow("Unknown subagent ID")
+		manager.dispose()
+	})
+
 	it("bounds shutdown without cancelling a delayed write or reopening the manager", async () => {
 		vi.useFakeTimers()
 		const warn = vi.spyOn(console, "warn").mockImplementation(() => {})

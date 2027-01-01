@@ -23,7 +23,7 @@ const originals = new Map([manifestPath, ...nlsPaths].map((file) => [file, readF
 if (JSON.parse(originals.get(manifestPath)).name === LAB_NAME) {
 	console.error(
 		"The manifests are already renamed. Another lab build is running, or one was stopped.\n" +
-			"If none is running, restore them: git checkout -- src/package.json src/package.nls*.json",
+			"If none is running, restore them (this also discards your own changes to them): git checkout -- src/package.json src/package.nls*.json",
 	)
 	process.exit(1)
 }

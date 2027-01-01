@@ -157,9 +157,58 @@ describe("subagent research", () => {
 		expect(request.reserve).toHaveBeenCalledTimes(3)
 	})
 
-	it("accepts an answer that only mentions a tool call tag", async () => {
-		const request = options([{ type: "text", text: "The parser looks for <tool_call> in line 4." }])
-		expect(await runAgent(request)).toContain("line 4")
+	it.each([
+		"The parser looks for <tool_call> in line 4.",
+		"<tool_call> is matched in runner.ts:4.",
+		"The block ends with </tool_call>",
+		'Use read_file to open it. The JSON has a "name" field.',
+	])("accepts the answer %s", async (text) => {
+		const request = options([{ type: "text", text }])
+		expect(await runAgent(request)).toBe(text)
+	})
+
+	it.each([
+		'I will look.\n<tool_call>\n{"name": "read_file"',
+		"<tool_call>\n<function=read_file>\n<parameter=path>",
+		'Let me check. [TOOL_CALLS][{"name": "read_file", "arguments": {}}]',
+		'[TOOL_CALLS]read_file[ARGS]{"path": "x"}',
+		'<|start|>assistant<|channel|>commentary to=functions.read_file <|message|>{"path":"x"}',
+		'analysis I should read.commentary to=functions.read_file json{"path":"x"}',
+		'[{"name": "read_file", "arguments": {"path": "x"}}]',
+		'```json\n{"name": "read_file", "parameters": {"path": "x"}}\n```',
+		'read_file{"path": "x"}',
+	])("does not accept the tool call text %s as an answer", async (text) => {
+		const request = options([{ type: "text", text }])
+		expect(await runAgent(request)).toBe("found")
+		expect(request.reserve).toHaveBeenCalledTimes(2)
+	})
+
+	it("keeps only the findings when the last answer contains a tool call text", async () => {
+		const read = { type: "tool_call" as const, id: "a", name: "read_file", arguments: '{"path":"x"}' }
+		const last = (text: string) => {
+			const request = options([read])
+			request.api.createMessage
+				.mockReset()
+				.mockReturnValueOnce(asyncStreamFrom([read]))
+				.mockReturnValueOnce(asyncStreamFrom([{ type: "text", text }]))
+			return runAgent({ ...request, requestLimit: 2 })
+		}
+		expect(await last('Found in a.ts:3.\n<tool_call>{"name":"read_file"}')).toBe("Found in a.ts:3.")
+		await expect(last('<tool_call>{"name":"read_file"}')).rejects.toThrow("tool call parser")
+	})
+
+	it("corrects a mistake after a tool result with alternating roles", async () => {
+		const request = options([{ type: "tool_call", id: "a", name: "read_file", arguments: '{"path":"x"}' }])
+		request.api.createMessage
+			.mockReset()
+			.mockReturnValueOnce(
+				asyncStreamFrom([{ type: "tool_call", id: "a", name: "read_file", arguments: '{"path":"x"}' }]),
+			)
+			.mockReturnValueOnce(asyncStreamFrom([{ type: "text", text: 'read_file{"path": "y"}' }]))
+			.mockReturnValueOnce(asyncStreamFrom([{ type: "text", text: "found" }]))
+		expect(await runAgent(request)).toBe("found")
+		const roles = request.api.createMessage.mock.calls[2][1].map(({ role }: { role: string }) => role)
+		expect(roles).toEqual(["user", "assistant", "user", "assistant", "user"])
 	})
 
 	it("uses the configured request limit", async () => {

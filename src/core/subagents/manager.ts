@@ -244,11 +244,14 @@ export class SubagentManager {
 		this.notify()
 	}
 
-	private select(owner: Owner, ids?: string[]) {
+	private select(owner: Owner, ids?: string[]): Pick<Run, "snapshot" | "saving">[] {
 		if (!ids) return Array.from(this.runs.values()).filter((run) => run.owner === owner)
 		return ids.map((id) => {
 			const run = this.runs.get(id)
 			if (!run || run.owner !== owner) {
+				// spawn() can drop a finished run to make room. Its result stays in the history.
+				const finished = this.history.get(owner)?.get(id)
+				if (finished) return { snapshot: finished }
 				// Models can confuse the parent ID with a run ID. List the valid IDs so that they can recover.
 				const known = this.select(owner)
 					.slice(-8)
@@ -285,7 +288,8 @@ export class SubagentManager {
 				}
 				const timer = setTimeout(finish, timeout)
 				const unsubscribe = this.subscribe(() => {
-					if (settled() || runs.some((run) => !this.runs.has(run.snapshot.id))) finish()
+					if (settled() || runs.some(({ snapshot }) => !snapshot.ended && !this.runs.has(snapshot.id)))
+						finish()
 				})
 			})
 		return { timedOut: !settled(), agents: runs.map((run) => ({ ...run.snapshot })) }
