@@ -90,11 +90,15 @@ describe("createPptx", () => {
 		for (const xml of slides) expect(xml).not.toMatch(/&(?!amp;|lt;|gt;|quot;|apos;|#)/)
 	})
 
-	it("gives each shape its own ID", async () => {
-		const { slides } = await read("## A\n\ntext\n\n|H|\n|-|\n|x|\n\ntext\n\n|I|\n|-|\n|y|")
+	it("gives each shape its own ID, and lists only parts that exist", async () => {
+		const { slides, zip, files } = await read("## A\n\ntext\n\n|H|\n|-|\n|x|\n\ntext\n\n|I|\n|-|\n|y|")
 		const ids = [...slides[0].matchAll(/<p:cNvPr\b[^>]*?\bid="(\d+)"/g)].map(([, id]) => id)
 		expect(ids.length).toBeGreaterThan(4)
 		expect(new Set(ids).size).toBe(ids.length)
+		const list = await zip.file("[Content_Types].xml")!.async("string")
+		const parts = [...list.matchAll(/PartName="\/([^"]+)"/g)].map(([, part]) => part)
+		expect(parts).toContain("ppt/slides/slide1.xml")
+		expect(files).toEqual(expect.arrayContaining(parts))
 	})
 
 	it("continues a table row that is higher than a slide", async () => {

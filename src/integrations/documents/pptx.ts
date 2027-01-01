@@ -364,7 +364,8 @@ const isCover = ({ title, blocks }: Section) =>
 
 /**
  * The library repeats the paragraph settings before each run, but the format permits them only at the start.
- * It also gives a table the ID of another shape. PowerPoint can report both as damage.
+ * It also gives a table the ID of another shape, and lists slide masters that do not exist.
+ * PowerPoint can report each of these as damage.
  */
 async function repair(file: Buffer) {
 	const zip = await JSZip.loadAsync(file)
@@ -381,6 +382,16 @@ async function repair(file: Buffer) {
 			})
 		})
 		zip.file(slide.name, fixed)
+	}
+	const list = zip.file("[Content_Types].xml")
+	if (list) {
+		const xml = await list.async("string")
+		zip.file(
+			list.name,
+			xml.replace(/<Override PartName="\/([^"]+)"[^>]*\/>/g, (entry, part: string) =>
+				zip.file(part) ? entry : "",
+			),
+		)
 	}
 	return zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" })
 }
