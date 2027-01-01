@@ -117,6 +117,8 @@ export const AutoApproveSettings = ({
 }: AutoApproveSettingsProps) => {
 	const { t } = useAppTranslation()
 	const [commandInput, setCommandInput] = useState("")
+	// An empty box stays empty until the user leaves it. Then the default instructions return.
+	const [isReviewerTextCleared, setIsReviewerTextCleared] = useState(false)
 	const [deniedCommandInput, setDeniedCommandInput] = useState("")
 	const { autoApprovalEnabled, setAutoApprovalEnabled } = useExtensionState()
 
@@ -449,16 +451,28 @@ export const AutoApproveSettings = ({
 									<Textarea
 										id="command-reviewer-instructions"
 										className="w-full min-h-40 text-sm"
-										value={commandReviewerInstructions || DEFAULT_REVIEW_INSTRUCTIONS}
-										onChange={({ target: { value } }) =>
+										aria-describedby="command-reviewer-instructions-description"
+										value={
+											commandReviewerInstructions ||
+											(isReviewerTextCleared ? "" : DEFAULT_REVIEW_INSTRUCTIONS)
+										}
+										onChange={({ target: { value } }) => {
+											setIsReviewerTextCleared(!value)
 											setCachedStateField(
 												"commandReviewerInstructions",
 												value === DEFAULT_REVIEW_INSTRUCTIONS ? "" : value,
 											)
-										}
+										}}
+										onBlur={() => {
+											setIsReviewerTextCleared(false)
+											if (commandReviewerInstructions && !commandReviewerInstructions.trim())
+												setCachedStateField("commandReviewerInstructions", "")
+										}}
 										data-testid="command-reviewer-instructions"
 									/>
-									<div className="text-vscode-descriptionForeground text-sm mt-1">
+									<div
+										id="command-reviewer-instructions-description"
+										className="text-vscode-descriptionForeground text-sm mt-1">
 										{t("settings:autoApprove.execute.reviewer.instructionsDescription")}
 									</div>
 									{!!commandReviewerInstructions && (
@@ -466,7 +480,11 @@ export const AutoApproveSettings = ({
 											variant="secondary"
 											size="sm"
 											className="mt-2"
-											onClick={() => setCachedStateField("commandReviewerInstructions", "")}
+											onClick={({ currentTarget }) => {
+												setCachedStateField("commandReviewerInstructions", "")
+												// This button goes away, so keep the keyboard focus nearby.
+												currentTarget.parentElement?.querySelector("textarea")?.focus()
+											}}
 											data-testid="command-reviewer-reset">
 											{t("settings:autoApprove.execute.reviewer.resetInstructions")}
 										</Button>

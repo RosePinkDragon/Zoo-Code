@@ -151,6 +151,8 @@ describe.skipIf(process.platform === "win32")("checkCommand in bash", () => {
 		"npx prettier --write ../other/file",
 		"npx tsc src/a.ts",
 		"npx tsc src/*.ts",
+		"yarn tsc src/a.ts",
+		"npm run tsc -- src/a.ts",
 		"npx prettier --write src/link/a.txt",
 		"npx prettier --write src/link/../a.txt",
 		"npx prettier --write src/li?k/*",

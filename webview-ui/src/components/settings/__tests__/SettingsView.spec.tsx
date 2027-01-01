@@ -1396,7 +1396,20 @@ describe("SettingsView - Blanket Auto-Deny", () => {
 		expect(box).toHaveValue(DEFAULT_REVIEW_INSTRUCTIONS)
 		expect(within(content).queryByTestId("command-reviewer-reset")).not.toBeInTheDocument()
 		fireEvent.change(box, { target: { value: "First" } })
+		// The test setup replaces focus() with an empty function.
+		const focus = vi.fn()
+		Object.defineProperty(box, "focus", { value: focus })
 		fireEvent.click(within(content).getByTestId("command-reviewer-reset"))
+		expect(box).toHaveValue(DEFAULT_REVIEW_INSTRUCTIONS)
+		expect(focus).toHaveBeenCalled()
+
+		// A cleared box stays empty while the user types. Without new text, the default returns.
+		fireEvent.change(box, { target: { value: "" } })
+		expect(box).toHaveValue("")
+		fireEvent.blur(box)
+		expect(box).toHaveValue(DEFAULT_REVIEW_INSTRUCTIONS)
+		fireEvent.change(box, { target: { value: "  " } })
+		fireEvent.blur(box)
 		expect(box).toHaveValue(DEFAULT_REVIEW_INSTRUCTIONS)
 		fireEvent.change(box, { target: { value: "My rules" } })
 		fireEvent.click(screen.getByTestId("save-button"))

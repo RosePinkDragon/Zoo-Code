@@ -96,7 +96,8 @@ async function findRule(
 			if (texts[start - 1] !== "run" && texts[start] !== "test") return undefined
 			if (texts[start + 1] !== undefined && texts[start + 1] !== "--") return undefined
 		}
-		return { rule: SCRIPT_RULE, args: words.slice(start + (name === "npm" ? 2 : 1)) }
+		const rule = texts[start] === "tsc" ? TOOLS.tsc : SCRIPT_RULE
+		return { rule, args: words.slice(start + (name === "npm" ? 2 : 1)) }
 	}
 	if (name === "npx") {
 		const start = /^--no(?:-install)?$/.test(first ?? "") ? 2 : 1

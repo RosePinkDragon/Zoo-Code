@@ -4491,6 +4491,27 @@ describe("ClineProvider", () => {
 		expect(state.alwaysDenyUnapprovedCommands).toBe(false)
 	})
 
+	test("sends the command reviewer settings to the webview", async () => {
+		const defaults = {
+			commandReviewerEnabled: false,
+			commandReviewerApiConfigId: "",
+			commandReviewerInstructions: "",
+		}
+		expect(await provider.getStateToPostToWebview()).toMatchObject(defaults)
+		expect(await provider.getState()).toMatchObject(defaults)
+
+		await provider.contextProxy.setValue("commandReviewerEnabled", true)
+		await provider.contextProxy.setValue("commandReviewerApiConfigId", "p1")
+		await provider.contextProxy.setValue("commandReviewerInstructions", "My rules")
+		const saved = {
+			commandReviewerEnabled: true,
+			commandReviewerApiConfigId: "p1",
+			commandReviewerInstructions: "My rules",
+		}
+		expect(await provider.getStateToPostToWebview()).toMatchObject(saved)
+		expect(await provider.getState()).toMatchObject(saved)
+	})
+
 	describe("command list scope merging", () => {
 		// clearAllMocks does not remove mockReturnValue defaults, so reset
 		// the configuration here. Overrides must not leak to later tests.
