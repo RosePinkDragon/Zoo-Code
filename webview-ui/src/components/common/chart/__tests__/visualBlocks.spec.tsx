@@ -64,7 +64,7 @@ describe("VisualBoundary", () => {
 	it("shows the code when a visual fails, and tries again with new code", () => {
 		const log = vi.spyOn(console, "error").mockImplementation(() => {})
 		const Broken = ({ code }: { code: string }) => {
-			if (code === "bad") throw new Error("cannot draw")
+			if (code.startsWith("bad")) throw new Error("cannot draw")
 			return <b>drawn</b>
 		}
 		const view = (code: string) => (
@@ -76,6 +76,10 @@ describe("VisualBoundary", () => {
 		expect(screen.getByText("bad")).toBeInTheDocument()
 		rerender(view("good"))
 		expect(screen.getByText("drawn")).toBeInTheDocument()
+		for (const code of ["bad again", "bad once more"]) {
+			rerender(view(code))
+			expect(screen.getByText(code)).toBeInTheDocument()
+		}
 		log.mockRestore()
 	})
 })

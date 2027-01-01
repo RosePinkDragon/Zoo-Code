@@ -90,6 +90,10 @@ describe("chart scales", () => {
 		expect(category(bar(["5e-324", -5e-324])).series[0].values).toEqual([0, 0])
 	})
 
+	it("keeps the axis text of very large values short", () => {
+		expect(formatValue(1e100, "", true).length).toBeLessThan(8)
+	})
+
 	it("starts bars at zero and lets a line zoom in", () => {
 		expect(valueDomain(chart("bar", [98, 99]))).toEqual([0, 99])
 		expect(valueDomain(chart("line", [98, 99]))).toEqual([98, 99])

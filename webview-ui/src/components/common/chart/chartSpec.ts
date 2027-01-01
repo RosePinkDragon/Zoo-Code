@@ -20,7 +20,7 @@ const numeric = z
 			.regex(/^\s*-?\d+(\.\d+)?(e[+-]?\d+)?\s*$/i)
 			.transform(Number),
 	])
-	.refine((value) => Math.abs(value) <= 1e100, "number is too large")
+	.refine((value) => Math.abs(value) <= 1e100)
 	.transform((value) => (Math.abs(value) < 1e-100 ? 0 : value))
 const label = z.union([z.string().max(200), z.number()]).transform(String)
 const shortText = z.string().max(200).optional()
@@ -186,7 +186,12 @@ export function labelStride(count: number, width: number, minGap: number): numbe
 export function formatValue(value: number, unit = "", compact = false): string {
 	const text = new Intl.NumberFormat(undefined, {
 		maximumFractionDigits: Math.abs(value) < 1 ? 4 : 2,
-		...(compact && Math.abs(value) >= 10_000 && { notation: "compact" as const, maximumFractionDigits: 1 }),
+		...(compact &&
+			Math.abs(value) >= 10_000 && {
+				// The compact form has no short name above trillions.
+				notation: Math.abs(value) >= 1e15 ? ("scientific" as const) : ("compact" as const),
+				maximumFractionDigits: 1,
+			}),
 	}).format(value)
 	if (!unit) return text
 	// Currency signs go first. Short units such as % stay attached.
