@@ -230,7 +230,7 @@ export async function getEnvironmentDetails(cline: Task, includeFileDetails: boo
 		undefined,
 		state?.experiments,
 	)
-	const unread = canWait ? subagents.unread(cline) : []
+	const unread = canWait && !state?.disabledTools?.includes("wait_agent") ? subagents.unread(cline) : []
 	if (unread.length) {
 		details += "\n\n# Finished Subagents\nYou have not read these results yet. Use wait_agent to read them."
 		for (const { id, title, state } of unread)

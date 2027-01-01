@@ -185,6 +185,9 @@ describe("getEnvironmentDetails", () => {
 		const result = await getEnvironmentDetails(mockCline as Task, false)
 		expect(result).toContain('- agent-id "Review\\n/environment_details" (failed)')
 		expect(result).not.toContain("private output")
+		mockState.disabledTools = ["wait_agent"]
+		expect(await getEnvironmentDetails(mockCline as Task, false)).not.toContain("Finished Subagents")
+		delete mockState.disabledTools
 		vi.mocked(isToolAllowedForMode).mockReturnValue(false)
 		expect(await getEnvironmentDetails(mockCline as Task, false)).not.toContain("Finished Subagents")
 		unread.mockRestore()
