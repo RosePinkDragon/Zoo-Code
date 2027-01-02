@@ -44,6 +44,8 @@ import * as vscode from "vscode"
 import { ModeConfig, ModelInfo } from "@roo-code/types"
 
 import { SYSTEM_PROMPT } from "../system"
+import { getAgentsSection } from "../sections/agents"
+import { resolveEffectiveToolPolicy } from "../tools/effective-tool-policy"
 import { McpHub } from "../../../services/mcp/McpHub"
 import { defaultModeSlug, modes, Mode } from "../../../shared/modes"
 import type { SystemPromptSettings } from "../types"
@@ -787,5 +789,57 @@ describe("SYSTEM_PROMPT", () => {
 
 	afterAll(() => {
 		vi.restoreAllMocks()
+	})
+})
+
+describe("agents section and subtasks", () => {
+	const helper: ModeConfig = { slug: "helper", name: "Helper", roleDefinition: "Helps.", groups: ["read", "modes"] }
+	const build = (mode: string, subagents: boolean, disabledTools?: string[]) =>
+		SYSTEM_PROMPT(
+			mockContext,
+			"/test/path",
+			false,
+			undefined,
+			undefined,
+			mode,
+			undefined,
+			[helper],
+			undefined,
+			{ subagents },
+			undefined,
+			undefined,
+			undefined,
+			undefined,
+			undefined,
+			undefined,
+			disabledTools,
+		)
+	const names = (mode: string, subagents: boolean, subagentsReplaceSubtasks?: boolean, disabledTools?: string[]) => [
+		...resolveEffectiveToolPolicy({
+			mode,
+			customModes: [helper],
+			experiments: { subagents },
+			subagentsReplaceSubtasks,
+			disabledTools,
+		}).tools,
+	]
+
+	it("adds a short section for a custom mode only if agents are available", async () => {
+		const section = getAgentsSection({
+			tools: new Set(["spawn_agent", "wait_agent", "message_agent", "apply_agent_changes"]),
+		})
+		expect(section.split(/\s+/).length).toBeLessThanOrEqual(180)
+		expect(await build("helper", true)).toContain(section)
+		expect(await build("helper", false)).not.toContain("\nAGENTS\n")
+		expect(await build("helper", true, ["spawn_agent"])).not.toContain("\nAGENTS\n")
+	})
+
+	it("offers new_task with agents only in the Orchestrator mode, or with the setting off", () => {
+		expect(names("helper", true)).not.toContain("new_task")
+		expect(names("code", true)).not.toContain("new_task")
+		expect(names("orchestrator", true)).toContain("new_task")
+		expect(names("helper", true, false)).toContain("new_task")
+		expect(names("helper", false)).toContain("new_task")
+		expect(names("helper", true, true, ["spawn_agent"])).toContain("new_task")
 	})
 })

@@ -1,4 +1,5 @@
 import { HTMLAttributes } from "react"
+import { VSCodeCheckbox } from "@vscode/webview-ui-toolkit/react"
 
 import {
 	DEFAULT_SUBAGENT_CONCURRENCY,
@@ -25,6 +26,8 @@ import { ImageGenerationSettings } from "./ImageGenerationSettings"
 type ExperimentalSettingsProps = HTMLAttributes<HTMLDivElement> & {
 	subagentMaxConcurrency?: number
 	subagentMaxRequests?: number
+	subagentsReplaceSubtasks?: boolean
+	onReplaceSubtasksChange?: (value: boolean) => void
 	onRequestLimitChange?: (value: number) => void
 	onConcurrencyChange?: (value: number) => void
 	experiments: Experiments
@@ -42,6 +45,8 @@ type ExperimentalSettingsProps = HTMLAttributes<HTMLDivElement> & {
 export const ExperimentalSettings = ({
 	subagentMaxConcurrency = DEFAULT_SUBAGENT_CONCURRENCY,
 	subagentMaxRequests = DEFAULT_SUBAGENT_REQUEST_LIMIT,
+	subagentsReplaceSubtasks = true,
+	onReplaceSubtasksChange,
 	onRequestLimitChange,
 	onConcurrencyChange,
 	experiments,
@@ -164,6 +169,23 @@ export const ExperimentalSettings = ({
 													))}
 											</select>
 										</label>
+										<SearchableSetting
+											settingId="experimental-subagents-replace-subtasks"
+											section="experimental"
+											label={t("settings:experimental.SUBAGENTS.replaceSubtasks")}>
+											<VSCodeCheckbox
+												checked={subagentsReplaceSubtasks}
+												onChange={(event) =>
+													onReplaceSubtasksChange?.(
+														(event.target as HTMLInputElement).checked,
+													)
+												}>
+												{t("settings:experimental.SUBAGENTS.replaceSubtasks")}
+											</VSCodeCheckbox>
+											<div className="text-vscode-descriptionForeground text-sm mt-1">
+												{t("settings:experimental.SUBAGENTS.replaceSubtasksDescription")}
+											</div>
+										</SearchableSetting>
 									</>
 								)}
 							</SearchableSetting>

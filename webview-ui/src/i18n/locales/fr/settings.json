@@ -973,7 +973,9 @@
 			"limit": "Nombre maximal d’exécutions simultanées",
 			"requestLimit": "Nombre maximal de requêtes au modèle par exécution",
 			"noLimit": "Aucune limite",
-			"show": "Afficher les sous-agents"
+			"show": "Afficher les sous-agents",
+			"replaceSubtasks": "Utiliser des agents au lieu de sous-tâches",
+			"replaceSubtasksDescription": "Le modèle ne lance pas de sous-tâches, sauf en mode Orchestrator."
 		},
 		"DYNAMIC_THINKING_EFFORT": {
 			"name": "Effort de réflexion dynamique",

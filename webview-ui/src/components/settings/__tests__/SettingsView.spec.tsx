@@ -1276,6 +1276,9 @@ describe("SettingsView - Experimental Settings", () => {
 				.map((option) => option.textContent),
 		).toEqual(["settings:experimental.SUBAGENTS.noLimit", "20", "50", "100", "200"])
 		fireEvent.change(requests, { target: { value: "50" } })
+		const replace = content.getByRole("checkbox", { name: "settings:experimental.SUBAGENTS.replaceSubtasks" })
+		expect(replace).toBeChecked()
+		fireEvent.click(replace)
 		if (enabled) fireEvent.click(checkbox)
 		expect(vscode.postMessage).not.toHaveBeenCalledWith(expect.objectContaining({ type: "updateSettings" }))
 		fireEvent.click(screen.getByTestId("save-button"))
@@ -1286,6 +1289,7 @@ describe("SettingsView - Experimental Settings", () => {
 					experiments: expect.objectContaining({ subagents: !enabled }),
 					subagentMaxConcurrency: 5,
 					subagentMaxRequests: 50,
+					subagentsReplaceSubtasks: false,
 				}),
 			}),
 		)

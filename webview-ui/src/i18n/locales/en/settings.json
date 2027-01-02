@@ -1045,7 +1045,9 @@
 			"limit": "Maximum concurrent runs",
 			"requestLimit": "Maximum model requests per run",
 			"noLimit": "No limit",
-			"show": "Show Subagents"
+			"show": "Show Subagents",
+			"replaceSubtasks": "Use agents instead of subtasks",
+			"replaceSubtasksDescription": "The model does not start subtasks, except in Orchestrator mode."
 		},
 		"DYNAMIC_THINKING_EFFORT": {
 			"name": "Dynamic thinking effort",

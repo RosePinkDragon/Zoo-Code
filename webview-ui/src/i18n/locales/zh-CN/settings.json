@@ -971,7 +971,9 @@
 			"limit": "最大并发运行数",
 			"requestLimit": "每次运行的最大模型请求数",
 			"noLimit": "无限制",
-			"show": "显示子智能体"
+			"show": "显示子智能体",
+			"replaceSubtasks": "用代理代替子任务",
+			"replaceSubtasksDescription": "除 Orchestrator 模式外，模型不会启动子任务。"
 		},
 		"DYNAMIC_THINKING_EFFORT": {
 			"name": "动态思考强度",

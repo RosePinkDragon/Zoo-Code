@@ -112,6 +112,7 @@ export async function buildNativeToolsArrayWithRestrictions(options: BuildToolsO
 	// Build settings object for tool filtering.
 	const filterSettings = {
 		todoListEnabled: apiConfiguration?.todoListEnabled ?? true,
+		subagentsReplaceSubtasks: provider.contextProxy?.getValue("subagentsReplaceSubtasks"),
 		disabledTools,
 		modelInfo,
 	}

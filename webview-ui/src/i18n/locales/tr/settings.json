@@ -972,7 +972,9 @@
 			"limit": "En fazla eş zamanlı çalışma sayısı",
 			"requestLimit": "Çalıştırma başına en fazla model isteği",
 			"noLimit": "Sınır yok",
-			"show": "Alt ajanları göster"
+			"show": "Alt ajanları göster",
+			"replaceSubtasks": "Alt görevler yerine aracıları kullan",
+			"replaceSubtasksDescription": "Orchestrator modu dışında model alt görev başlatmaz."
 		},
 		"DYNAMIC_THINKING_EFFORT": {
 			"name": "Dinamik düşünme çabası",

@@ -974,7 +974,9 @@
 			"limit": "Maksymalna liczba jednoczesnych zadań",
 			"requestLimit": "Maksymalna liczba zapytań do modelu na uruchomienie",
 			"noLimit": "Bez limitu",
-			"show": "Pokaż podagentów"
+			"show": "Pokaż podagentów",
+			"replaceSubtasks": "Używaj agentów zamiast podzadań",
+			"replaceSubtasksDescription": "Model nie uruchamia podzadań, z wyjątkiem trybu Orchestrator."
 		},
 		"DYNAMIC_THINKING_EFFORT": {
 			"name": "Dynamiczny wysiłek myślowy",

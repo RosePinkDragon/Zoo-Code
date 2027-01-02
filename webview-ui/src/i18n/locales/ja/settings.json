@@ -971,7 +971,9 @@
 			"limit": "最大同時実行数",
 			"requestLimit": "1 回の実行あたりの最大モデルリクエスト数",
 			"noLimit": "制限なし",
-			"show": "サブエージェントを表示"
+			"show": "サブエージェントを表示",
+			"replaceSubtasks": "サブタスクの代わりにエージェントを使う",
+			"replaceSubtasksDescription": "Orchestratorモードを除き、モデルはサブタスクを開始しません。"
 		},
 		"DYNAMIC_THINKING_EFFORT": {
 			"name": "ダイナミック思考強度",

@@ -971,7 +971,9 @@
 			"limit": "Jumlah maksimum tugas bersamaan",
 			"requestLimit": "Maksimum permintaan model per proses",
 			"noLimit": "Tanpa batas",
-			"show": "Tampilkan subagen"
+			"show": "Tampilkan subagen",
+			"replaceSubtasks": "Gunakan agen sebagai pengganti subtugas",
+			"replaceSubtasksDescription": "Model tidak memulai subtugas, kecuali dalam mode Orchestrator."
 		},
 		"DYNAMIC_THINKING_EFFORT": {
 			"name": "Usaha berpikir dinamis",

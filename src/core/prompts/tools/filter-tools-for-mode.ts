@@ -74,6 +74,7 @@ export function filterNativeToolsForMode(
 	codeIndexManager?: CodeIndexManager,
 	settings?: {
 		todoListEnabled?: boolean
+		subagentsReplaceSubtasks?: boolean
 		disabledTools?: string[]
 		modelInfo?: Pick<ModelInfo, "includedTools" | "excludedTools">
 	},
@@ -97,6 +98,7 @@ export function filterNativeToolsForMode(
 		modelInfo,
 		experiments,
 		todoListEnabled: settings?.todoListEnabled,
+		subagentsReplaceSubtasks: settings?.subagentsReplaceSubtasks,
 		codeIndexManager,
 		allowedMcpServers,
 	})

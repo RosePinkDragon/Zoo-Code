@@ -973,7 +973,9 @@
 			"limit": "Máximo de execuções simultâneas",
 			"requestLimit": "Máximo de solicitações ao modelo por execução",
 			"noLimit": "Sem limite",
-			"show": "Mostrar subagentes"
+			"show": "Mostrar subagentes",
+			"replaceSubtasks": "Usar agentes em vez de subtarefas",
+			"replaceSubtasksDescription": "O modelo não inicia subtarefas, exceto no modo Orchestrator."
 		},
 		"DYNAMIC_THINKING_EFFORT": {
 			"name": "Esforço de pensamento dinâmico",

@@ -1,10 +1,11 @@
 import * as vscode from "vscode"
 
-import type { PendingTaskAction, TodoItem } from "@roo-code/types"
+import type { ExtensionState, PendingTaskAction, TodoItem } from "@roo-code/types"
 
 import { Task } from "../task/Task"
 import { getModeBySlug } from "../../shared/modes"
 import { formatResponse } from "../prompts/responses"
+import { areSubtasksReplaced } from "../prompts/tools/effective-tool-policy"
 import { parseMarkdownChecklist } from "./UpdateTodoListTool"
 import { Package } from "../../shared/package"
 import { BaseTool, ToolCallbacks } from "./BaseTool"
@@ -15,6 +16,21 @@ interface NewTaskParams {
 	mode: string
 	message: string
 	todos?: string
+}
+
+/** A model can call new_task from habit, for example in an old chat. */
+async function isReplaced(
+	task: Task,
+	{ experiments, subagentsReplaceSubtasks, disabledTools }: Partial<ExtensionState>,
+) {
+	if (!experiments?.subagents) return false
+	return areSubtasksReplaced({
+		mode: await task.getTaskMode(),
+		experiments,
+		subagentsReplaceSubtasks,
+		disabledTools,
+		modelInfo: task.api.getModel().info,
+	})
 }
 
 export class NewTaskTool extends BaseTool<"new_task"> {
@@ -51,6 +67,18 @@ export class NewTaskTool extends BaseTool<"new_task"> {
 			}
 
 			const state = await provider.getState()
+
+			if (await isReplaced(task, state)) {
+				task.consecutiveMistakeCount++
+				task.recordToolError("new_task")
+				task.didToolFailInCurrentTurn = true
+				pushToolResult(
+					formatResponse.toolError(
+						"new_task is not available, because agents replace subtasks. Use spawn_agent for this work, with edit true if files must change.",
+					),
+				)
+				return
+			}
 
 			// Use the package name as the VSCode configuration namespace.
 			const requireTodos = vscode.workspace
@@ -144,6 +172,10 @@ export class NewTaskTool extends BaseTool<"new_task"> {
 		const mode: string | undefined = block.params.mode
 		const message: string | undefined = block.params.message
 		const todos: string | undefined = block.params.todos
+
+		// A call that fails must not leave an approval row in the chat.
+		const state = await task.providerRef.deref()?.getState()
+		if (state && (await isReplaced(task, state))) return
 
 		const partialMessage = JSON.stringify({
 			tool: "newTask",

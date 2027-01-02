@@ -26,7 +26,7 @@ export const agentDefinitions = [
 			"For example, ask one agent to trace the main data flow and another to check test coverage. " +
 			"Map the architecture yourself while they work. " +
 			"Use the same approach for independent parts of code reviews and bug investigations. " +
-			"Handle simple lookups yourself. Use new_task for serial delegation. " +
+			"Handle simple lookups yourself. " +
 			"Agents are read-only unless edit is true. An agent with edit works in its own copy of the project, " +
 			"so several agents can edit at the same time. Its result lists the changed files. " +
 			"Your own workspace does not change until you use apply_agent_changes. Agents cannot run commands. " +
@@ -86,7 +86,8 @@ export const agentDefinitions = [
 	),
 	tool(
 		"apply_agent_changes",
-		"Bring the changes of a finished agent into the project. The user must approve this. " +
+		"Bring the changes of a finished agent into the project. Call it as soon as the work is done and checked. " +
+			"Do not ask the user in the chat first. Zoo asks the user if it is needed. " +
 			"If the same lines also changed in the project, nothing changes and you get the conflicts. " +
 			"For important changes, first start a reviewer with review_id. " +
 			"Send its findings to the agent with message_agent, so that the agent fixes its own work.",

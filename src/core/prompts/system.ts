@@ -32,6 +32,7 @@ import {
 	addCustomInstructions,
 	markdownFormattingSection,
 	getSkillsSection,
+	getAgentsSection,
 } from "./sections"
 
 // Helper function to get prompt component, filtering out empty objects
@@ -88,6 +89,7 @@ async function generatePrompt(
 		modelInfo,
 		experiments,
 		todoListEnabled: settings?.todoListEnabled,
+		subagentsReplaceSubtasks: settings?.subagentsReplaceSubtasks,
 		codeIndexManager,
 	})
 
@@ -95,6 +97,8 @@ async function generatePrompt(
 		getModesSection(context),
 		getSkillsSection(skillsManager, mode as string, policy),
 	])
+
+	const agentsSection = getAgentsSection(policy)
 
 	const memory = settings?.memories ? memorySection(settings.memories, policy.tools.has("update_memory")) : ""
 
@@ -112,7 +116,7 @@ ${getToolUseGuidelinesSection(policy)}
 ${getCapabilitiesSection(policy)}
 
 ${modesSection}
-${skillsSection ? `\n${skillsSection}` : ""}
+${agentsSection && `\n${agentsSection}\n`}${skillsSection ? `\n${skillsSection}` : ""}
 ${getRulesSection(cwd, settings, policy)}
 
 ${getSystemInfoSection(cwd, policy)}

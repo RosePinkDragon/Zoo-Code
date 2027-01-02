@@ -292,6 +292,8 @@ export const globalSettingsSchema = z.object({
 	experiments: experimentsSchema.optional(),
 	subagentMaxConcurrency: subagentConcurrencySchema.optional(),
 	subagentMaxRequests: subagentRequestLimitSchema.optional(),
+	/** With subagents on, the model gets new_task only in the Orchestrator mode. On by default. */
+	subagentsReplaceSubtasks: z.boolean().optional(),
 
 	codebaseIndexModels: codebaseIndexModelsSchema.optional(),
 	codebaseIndexConfig: codebaseIndexConfigSchema.optional(),

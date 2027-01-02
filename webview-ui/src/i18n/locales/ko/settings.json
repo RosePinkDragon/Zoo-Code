@@ -971,7 +971,9 @@
 			"limit": "최대 동시 실행 수",
 			"requestLimit": "실행당 최대 모델 요청 수",
 			"noLimit": "제한 없음",
-			"show": "서브 에이전트 보기"
+			"show": "서브 에이전트 보기",
+			"replaceSubtasks": "하위 작업 대신 에이전트 사용",
+			"replaceSubtasksDescription": "Orchestrator 모드를 제외하고 모델은 하위 작업을 시작하지 않습니다."
 		},
 		"DYNAMIC_THINKING_EFFORT": {
 			"name": "동적 사고 노력",

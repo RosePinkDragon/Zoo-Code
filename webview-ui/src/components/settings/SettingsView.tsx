@@ -823,6 +823,7 @@ const SettingsView = forwardRef<SettingsViewRef, SettingsViewProps>(({ onDone, t
 					experiments,
 					subagentMaxConcurrency: cachedState.subagentMaxConcurrency,
 					subagentMaxRequests: cachedState.subagentMaxRequests,
+					subagentsReplaceSubtasks: cachedState.subagentsReplaceSubtasks,
 					customSupportPrompts,
 				},
 			})
@@ -1511,6 +1512,10 @@ const SettingsView = forwardRef<SettingsViewRef, SettingsViewProps>(({ onDone, t
 							<ExperimentalSettings
 								subagentMaxConcurrency={cachedState.subagentMaxConcurrency}
 								subagentMaxRequests={cachedState.subagentMaxRequests}
+								subagentsReplaceSubtasks={cachedState.subagentsReplaceSubtasks}
+								onReplaceSubtasksChange={(value) =>
+									setCachedStateField("subagentsReplaceSubtasks", value)
+								}
 								onRequestLimitChange={(value) => setCachedStateField("subagentMaxRequests", value)}
 								onConcurrencyChange={(value) => setCachedStateField("subagentMaxConcurrency", value)}
 								setExperimentEnabled={setExperimentEnabled}

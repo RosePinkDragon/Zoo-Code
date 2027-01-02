@@ -421,6 +421,7 @@ export type ExtensionState = Pick<
 
 	subagentMaxConcurrency?: number
 	subagentMaxRequests?: number
+	subagentsReplaceSubtasks?: boolean
 	experiments: Experiments // Map of experiment IDs to their enabled state
 
 	mcpEnabled: boolean

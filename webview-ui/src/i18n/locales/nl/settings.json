@@ -972,7 +972,9 @@
 			"limit": "Maximaal aantal gelijktijdige taken",
 			"requestLimit": "Maximaal aantal modelverzoeken per uitvoering",
 			"noLimit": "Geen limiet",
-			"show": "Subagenten tonen"
+			"show": "Subagenten tonen",
+			"replaceSubtasks": "Agents gebruiken in plaats van subtaken",
+			"replaceSubtasksDescription": "Het model start geen subtaken, behalve in de Orchestrator-modus."
 		},
 		"DYNAMIC_THINKING_EFFORT": {
 			"name": "Dynamisch denkwerk",

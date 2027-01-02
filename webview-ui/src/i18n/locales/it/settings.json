@@ -973,7 +973,9 @@
 			"limit": "Numero massimo di esecuzioni simultanee",
 			"requestLimit": "Numero massimo di richieste al modello per esecuzione",
 			"noLimit": "Nessun limite",
-			"show": "Mostra sottoagenti"
+			"show": "Mostra sottoagenti",
+			"replaceSubtasks": "Usa agenti invece delle sottoattività",
+			"replaceSubtasksDescription": "Il modello non avvia sottoattività, tranne in modalità Orchestrator."
 		},
 		"DYNAMIC_THINKING_EFFORT": {
 			"name": "Sforzo di pensiero dinamico",

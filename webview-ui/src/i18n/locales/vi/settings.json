@@ -971,7 +971,9 @@
 			"limit": "Số lượt chạy đồng thời tối đa",
 			"requestLimit": "Số yêu cầu mô hình tối đa mỗi lần chạy",
 			"noLimit": "Không giới hạn",
-			"show": "Hiện tác nhân phụ"
+			"show": "Hiện tác nhân phụ",
+			"replaceSubtasks": "Dùng tác nhân thay cho tác vụ phụ",
+			"replaceSubtasksDescription": "Mô hình không bắt đầu tác vụ phụ, trừ trong chế độ Orchestrator."
 		},
 		"DYNAMIC_THINKING_EFFORT": {
 			"name": "Nỗ lực suy nghĩ động",

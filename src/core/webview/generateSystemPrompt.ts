@@ -30,6 +30,7 @@ export const generateSystemPrompt = async (provider: ClineProvider, message: Web
 		language,
 		enableSubfolderRules,
 		disabledTools,
+		subagentsReplaceSubtasks,
 	} = await provider.getState()
 
 	const diffStrategy = new MultiSearchReplaceDiffStrategy()
@@ -111,6 +112,7 @@ export const generateSystemPrompt = async (provider: ClineProvider, message: Web
 				.getConfiguration(Package.name)
 				.get<boolean>("newTaskRequireTodos", false),
 			isStealthModel: modelInfo?.isStealthModel,
+			subagentsReplaceSubtasks,
 			memories: isMemoryEnabled(experiments)
 				? await loadMemories(provider.context.globalStorageUri.fsPath, memoryFolder(provider))
 				: undefined,

@@ -998,7 +998,9 @@
 			"limit": "同時執行的數量上限",
 			"requestLimit": "每次執行的最大模型請求數",
 			"noLimit": "無限制",
-			"show": "顯示子代理程式"
+			"show": "顯示子代理程式",
+			"replaceSubtasks": "以代理取代子任務",
+			"replaceSubtasksDescription": "除了 Orchestrator 模式外，模型不會啟動子任務。"
 		},
 		"DYNAMIC_THINKING_EFFORT": {
 			"name": "動態思考強度",

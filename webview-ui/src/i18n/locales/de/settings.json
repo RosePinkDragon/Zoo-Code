@@ -972,7 +972,9 @@
 			"limit": "Maximale Anzahl gleichzeitiger Ausführungen",
 			"requestLimit": "Maximale Modellanfragen pro Ausführung",
 			"noLimit": "Kein Limit",
-			"show": "Subagenten anzeigen"
+			"show": "Subagenten anzeigen",
+			"replaceSubtasks": "Agenten statt Teilaufgaben verwenden",
+			"replaceSubtasksDescription": "Das Modell startet keine Teilaufgaben, außer im Orchestrator-Modus."
 		},
 		"DYNAMIC_THINKING_EFFORT": {
 			"name": "Dynamische Denkintensität",

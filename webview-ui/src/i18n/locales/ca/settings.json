@@ -973,7 +973,9 @@
 			"limit": "Nombre màxim d'execucions simultànies",
 			"requestLimit": "Màxim de peticions al model per execució",
 			"noLimit": "Sense límit",
-			"show": "Mostra els subagents"
+			"show": "Mostra els subagents",
+			"replaceSubtasks": "Usa agents en lloc de subtasques",
+			"replaceSubtasksDescription": "El model no inicia subtasques, excepte en el mode Orchestrator."
 		},
 		"DYNAMIC_THINKING_EFFORT": {
 			"name": "Esforç de pensament dinàmic",

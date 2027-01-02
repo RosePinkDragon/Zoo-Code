@@ -122,6 +122,37 @@ const withNativeArgs = (block: ToolUse<"new_task">): ToolUse<"new_task"> => ({
 	} as unknown as NativeToolArgs["new_task"],
 })
 
+describe("new_task while agents replace subtasks", () => {
+	it.each([
+		["code", undefined, true],
+		["orchestrator", undefined, false],
+		["code", false, false],
+	])("in the mode %s with the setting %s is refused: %s", async (mode, setting, refused) => {
+		vi.clearAllMocks()
+		vi.mocked(getModeBySlug).mockReturnValue(undefined)
+		const state = { experiments: { subagents: true }, subagentsReplaceSubtasks: setting }
+		const task = {
+			...mockCline,
+			getTaskMode: async () => mode,
+			api: { getModel: () => ({ info: {} }) },
+			providerRef: { deref: () => ({ getState: async () => state }) },
+		}
+
+		await newTaskTool.execute({ mode: "code", message: "Fix it" }, task as never, {
+			askApproval: mockAskApproval,
+			handleError: mockHandleError,
+			pushToolResult: mockPushToolResult,
+			toolCallId: "call",
+		})
+
+		// A call that is not refused goes on and fails at the mocked mode lookup.
+		expect(mockPushToolResult).toHaveBeenCalledWith(
+			expect.stringContaining(refused ? "Use spawn_agent" : "Invalid mode"),
+		)
+		expect(mockAskApproval).not.toHaveBeenCalled()
+	})
+})
+
 describe("newTaskTool", () => {
 	beforeEach(() => {
 		// Reset mocks before each test

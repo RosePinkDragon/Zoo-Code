@@ -5774,6 +5774,7 @@ export class Task extends EventEmitter<TaskEvents> implements TaskLike {
 						.getConfiguration(Package.name)
 						.get<boolean>("newTaskRequireTodos", false),
 					isStealthModel: modelInfo?.isStealthModel,
+					subagentsReplaceSubtasks: requestState?.subagentsReplaceSubtasks,
 					memories: isMemoryEnabled(experiments)
 						? await memoriesForTask(this, this.globalStoragePath)
 						: undefined,

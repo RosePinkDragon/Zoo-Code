@@ -143,7 +143,28 @@ export function partitionDisabledToolsForProtocol(disabledTools: string[] | unde
 	return { effective, ignored: [...new Set(ignored)] }
 }
 
+/** True if agents do the work of subtasks, so the model does not get new_task. */
+export function areSubtasksReplaced({
+	mode,
+	experiments,
+	subagentsReplaceSubtasks,
+	disabledTools,
+	modelInfo,
+}: Pick<
+	EffectiveToolPolicyInput,
+	"mode" | "experiments" | "subagentsReplaceSubtasks" | "disabledTools" | "modelInfo"
+>) {
+	return (
+		!!experiments?.subagents &&
+		subagentsReplaceSubtasks !== false &&
+		mode !== "orchestrator" &&
+		!isToolDisabledOrExcluded("spawn_agent", disabledTools, modelInfo)
+	)
+}
+
 export interface EffectiveToolPolicyInput {
+	/** The user setting. On if undefined. */
+	subagentsReplaceSubtasks?: boolean
 	mode: string
 	customModes?: ModeConfig[]
 	mcpHub?: EffectiveMcpHub
@@ -341,6 +362,10 @@ export function resolveEffectiveToolPolicy(input: EffectiveToolPolicyInput): Eff
 		for (const toolName of effectiveDisabledTools) {
 			allowedToolNames.delete(resolveToolAlias(toolName))
 		}
+	}
+
+	if (areSubtasksReplaced({ ...input, mode: modeConfig.slug, disabledTools: effectiveDisabledTools })) {
+		allowedToolNames.delete("new_task")
 	}
 
 	// 10. Drop the MCP group tools unless allowed servers actually expose them.

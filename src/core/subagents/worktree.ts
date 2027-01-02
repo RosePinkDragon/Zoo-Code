@@ -317,7 +317,7 @@ export async function createAgentWorkspace(
 		const output = await run([project, path.resolve(storage)], folder, [...SAFE, "rev-parse", "--show-toplevel"])
 		repo = await fs.realpath(path.resolve(text(output)))
 	} catch (error) {
-		throw new OperationError(`${noCopyReason(error)} Use new_task, or start a read-only agent.`)
+		throw new OperationError(`${noCopyReason(error)} Do the change yourself, or start a read-only agent.`)
 	}
 	await fs.mkdir(storage, { recursive: true })
 	const root = await copyRoot(storage, id)
