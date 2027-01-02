@@ -86,6 +86,34 @@ describe("agent workspaces", () => {
 		expect(await agentChanges(workspace)).toEqual([])
 	})
 
+	it.each([".githooks", ".git/hooks"])("runs no hook of %s for a copy", async (hooks) => {
+		const hook = `${hooks}/post-index-change`
+		const marker = path.join(directory, "hook-ran").split(path.sep).join("/")
+		const writesMarker = `#!/bin/sh\ntouch "${marker}"\n`
+		await put(repo, hook, "#!/bin/sh\n")
+		await fs.chmod(path.join(repo, hook), 0o755)
+		if (hooks === ".githooks") {
+			git("add", "-A")
+			git("commit", "-qm", "hooks")
+			git("config", "core.hooksPath", hooks)
+		} else await put(repo, hook, writesMarker)
+		const workspace = await createAgentWorkspace(storage, repo, id)
+		// The agent can edit only the hook that is a file of the project.
+		if (hooks === ".githooks") await put(workspace.root, hook, writesMarker)
+		await put(workspace.root, "a.txt", "agent\n")
+		await agentDiff(workspace)
+		await agentChanges(workspace)
+		await expect(fs.access(marker)).rejects.toThrow("ENOENT")
+	})
+
+	it("reads mixed line endings also with a strict safecrlf setting", async () => {
+		git("config", "core.autocrlf", "true")
+		git("config", "core.safecrlf", "true")
+		const workspace = await createAgentWorkspace(storage, repo, id)
+		await put(workspace.root, "mixed.txt", "one\r\ntwo\n")
+		expect(await agentChanges(workspace)).toEqual([{ path: "mixed.txt", status: "added" }])
+	})
+
 	it("brings changes back and keeps what the user changed in the meantime", async () => {
 		const workspace = await createAgentWorkspace(storage, repo, id)
 		await put(workspace.root, "a.txt", lines([1, "agent"]))
@@ -318,5 +346,20 @@ describe("agent workspaces", () => {
 
 	it("explains that a folder without Git cannot have a copy", async () => {
 		await expect(createAgentWorkspace(storage, directory, id)).rejects.toThrow("needs a Git repository")
+	})
+
+	it("explains that Git is not installed", async () => {
+		vi.stubEnv("PATH", path.join(directory, "empty"))
+		try {
+			await expect(createAgentWorkspace(storage, repo, id)).rejects.toThrow("Git is not installed")
+		} finally {
+			vi.unstubAllEnvs()
+		}
+	})
+
+	// Only the administrator can give a folder to another owner.
+	it.skipIf(process.getuid?.() !== 0)("explains that another user owns the folder", async () => {
+		for (const folder of [repo, path.join(repo, ".git")]) await fs.chown(folder, 65534, 65534)
+		await expect(createAgentWorkspace(storage, repo, id)).rejects.toThrow("safe.directory")
 	})
 })

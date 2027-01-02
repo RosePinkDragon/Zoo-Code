@@ -30,10 +30,20 @@ export interface AgentChange {
 	status: "added" | "modified" | "deleted"
 }
 
+// An agent can edit a hook in its copy. Nothing can exist below a file, so Git finds no hook here.
+const NO_HOOKS = path.join(process.execPath, "no-hooks")
+const SETTINGS = [
+	`core.hooksPath=${NO_HOOKS}`,
+	"core.fsmonitor=false",
+	"core.longpaths=true",
+	// A strict line ending check must not stop `git add`.
+	"core.safecrlf=false",
+].flatMap((setting) => ["-c", setting])
+
 async function git(cwd: string, args: string[], env: NodeJS.ProcessEnv = {}, input = "") {
 	// Inherited variables such as GIT_DIR or GIT_INDEX_FILE can redirect Git to another repository.
 	const inherited = Object.entries(process.env).filter(([name]) => !name.toUpperCase().startsWith("GIT_"))
-	const command = run("git", ["-c", "core.fsmonitor=false", "-c", "core.longpaths=true", ...args], {
+	const command = run("git", [...SETTINGS, ...args], {
 		cwd,
 		encoding: "buffer",
 		env: { ...Object.fromEntries(inherited), GIT_TERMINAL_PROMPT: "0", GIT_OPTIONAL_LOCKS: "0", ...env },
@@ -122,16 +132,23 @@ function commitTree(repo: string, tree: string) {
 	return gitLine(repo, [...identity, "commit-tree", tree, "-m", "Agent workspace"])
 }
 
+function noCopyReason(error: unknown) {
+	if (getErrorCode(error) === "ENOENT")
+		return "An agent that edits files needs Git, but Git is not installed or not on the PATH."
+	// Git names this setting when another user owns the folder ("dubious ownership").
+	if (String((error as { stderr?: unknown }).stderr).includes("safe.directory"))
+		return "Git does not trust this folder, because it belongs to another owner. The user can add it to the Git setting safe.directory."
+	return "An agent that edits files needs a Git repository."
+}
+
 export async function createAgentWorkspace(storage: string, cwd: string, id: string): Promise<AgentWorkspace> {
 	const metadata = metadataFile(storage, id)
 	const folder = await fs.realpath(cwd)
 	let repo: string
 	try {
 		repo = await fs.realpath(path.resolve(await gitLine(folder, ["rev-parse", "--show-toplevel"])))
-	} catch {
-		throw new OperationError(
-			"An agent that edits files needs a Git repository. Use new_task, or start a read-only agent.",
-		)
+	} catch (error) {
+		throw new OperationError(`${noCopyReason(error)} Use new_task, or start a read-only agent.`)
 	}
 	await fs.mkdir(storage, { recursive: true })
 	const root = await copyRoot(storage, id)
@@ -139,9 +156,7 @@ export async function createAgentWorkspace(storage: string, cwd: string, id: str
 	const workspace = { id, repo, root, prefix: path.relative(repo, folder), base: await snapshot(repo) }
 	const commit = await commitTree(repo, workspace.base)
 	try {
-		// A checkout hook of the project must not run for a copy.
-		const hooks = ["-c", `core.hooksPath=${path.join(storage, "no-hooks")}`]
-		await git(repo, [...hooks, "worktree", "add", "--quiet", "--detach", root, commit])
+		await git(repo, ["worktree", "add", "--quiet", "--detach", root, commit])
 		await fs.access(path.join(root, workspace.prefix)).catch(() => {
 			throw new OperationError("Git ignores the open folder, so an agent cannot have a copy of it.")
 		})
