@@ -112,15 +112,51 @@ describe("search_files", () => {
 		for (const file of ["src/a", "target/b", "node_modules/c", "src/generated/d", "src/kept/e"])
 			await write(file, "needle")
 		await write("src/.gitignore", "generated/\n/kept/\n!kept/\n")
-		expect(await search("needle")).toBe(
-			["src/a", "src/kept/e"].map((file) => path.normalize(file) + ":1:needle\n").join(""),
-		)
+		await write("pom.xml", "<project/>")
+		const found = await search("needle")
+		expect(found).toContain(["src/a", "src/kept/e"].map((file) => path.normalize(file) + ":1:needle\n").join(""))
+		expect(found).toMatch(/\n\[Skipped: (node_modules, target|target, node_modules)\. Pass such a path/)
 		for (const file of ["target/b", "src/generated/d"])
 			expect(await inspect("search_files", { path: path.dirname(file), query: "needle" })).toContain(":1:needle")
 		const listed = await inspect("list_files", { path: "src" })
 		expect(listed).not.toContain("generated")
-		expect(await inspect("list_files", { path: "." })).toBe("src/\n")
+		const top = await inspect("list_files", { path: "." })
+		expect(top).toContain("src/\n")
+		expect(top).not.toContain("target/")
 		expect(await inspect("list_files", { path: "src/generated" })).toContain("d")
+	})
+
+	it("finds Java packages that are named like build folders", async () => {
+		await write("pom.xml", "<project/>")
+		const packages = ["build", "dist", "out", "target", "coverage"]
+		for (const name of packages) await write(`src/main/java/com/acme/${name}/Port.java`, "needle")
+		const found = await inspect("search_files", { path: ".", query: "needle" })
+		const listed = await inspect("list_files", { path: "src/main/java/com/acme" })
+		for (const name of packages) {
+			expect(found).toContain(path.normalize(`src/main/java/com/acme/${name}/Port.java`) + ":1:needle")
+			expect(listed).toContain(path.normalize(`src/main/java/com/acme/${name}`) + "/")
+		}
+		expect(found + listed).not.toContain("[Skipped")
+	})
+
+	it("skips the output folders of Maven and Gradle and names them", async () => {
+		await write("maven/pom.xml", "<project/>")
+		await write("maven/target/App.class", "needle")
+		await write("gradle/build.gradle.kts", "")
+		await write("gradle/build/App.class", "needle")
+		await write("ignored/.gitignore", "out/\n")
+		await write("ignored/out/App.class", "needle")
+		await write("plain/out/App.java", "needle")
+		const found = await inspect("search_files", { path: ".", query: "needle" })
+		expect(found).toContain(path.normalize("plain/out/App.java") + ":1:needle")
+		expect(found).not.toContain("App.class")
+		for (const folder of ["maven/target", "gradle/build", "ignored/out"])
+			expect(found).toContain(path.normalize(folder))
+		expect(await inspect("list_files", { path: "maven" })).toContain(
+			`[Skipped: ${path.normalize("maven/target")}. Pass such a path to look inside.]`,
+		)
+		for (let i = 1; i < 8; i++) await write(`many/m${i}/node_modules/a`, "needle")
+		expect(await inspect("search_files", { path: "many", query: "needle" })).toContain(" and 2 more. Pass")
 	})
 
 	it("keeps a denied file denied for read and search", async () => {

@@ -27,7 +27,18 @@ const READ_FILE_BYTES = 10 * 1024 * 1024
 // Time for one file, and for all files of one search.
 const REGEX_FILE_MS = 500
 const REGEX_SEARCH_MS = 5000
-const SKIPPED = new Set(["node_modules", "target", "build", "dist", "out", ".gradle", ".next", "coverage"])
+const SKIPPED = new Set(["node_modules", ".gradle"])
+// Java packages can have these names too, such as "out" and "target".
+const BUILD_FOLDERS = new Set(["target", "build", "dist", "out", ".next", "coverage"])
+const BUILD_FILES = [
+	"pom.xml",
+	"build.gradle",
+	"build.gradle.kts",
+	"settings.gradle",
+	"settings.gradle.kts",
+	"package.json",
+]
+const MAX_NAMED_SKIPS = 5
 type Rules = [base: string, rules: Ignore][]
 const inputSchema = z
 	.object({
@@ -233,9 +244,30 @@ export async function inspectWorkspace(
 			break
 		}
 	}
+	const hasBuildFile = async (directory: string) => {
+		const found = BUILD_FILES.map((name) =>
+			fs.lstat(path.join(directory, name)).then(
+				() => true,
+				() => false,
+			),
+		)
+		return (await Promise.all(found)).includes(true)
+	}
+	const skippedByName = async (directory: string, name: string, rules: Rules) => {
+		if (SKIPPED.has(name)) return true
+		if (!BUILD_FOLDERS.has(name) || path.relative(root, directory).split(path.sep).includes("src")) return false
+		return ignored(rules, path.join(directory, name)) || (await hasBuildFile(directory))
+	}
 	const directories: [string, Rules][] = [[target, targetRules]]
 	let output = ""
-	const limited = () => output + "\n[Limit reached. The result is cut. Narrow the path or the query.]"
+	const skips: string[] = []
+	const skipNote = () => {
+		if (!skips.length) return ""
+		const more = skips.length - MAX_NAMED_SKIPS
+		const names = skips.slice(0, MAX_NAMED_SKIPS).join(", ") + (more > 0 ? ` and ${more} more` : "")
+		return `\n[Skipped: ${names}. Pass such a path to look inside.]`
+	}
+	const limited = () => output + "\n[Limit reached. The result is cut. Narrow the path or the query.]" + skipNote()
 	const add = (line: string) => {
 		if (output.length + line.length > maxOutput) return false
 		output += line + "\n"
@@ -252,7 +284,13 @@ export async function inspectWorkspace(
 				if (--remaining < 0) return limited()
 				if (entry.isSymbolicLink()) continue
 				const absolute = path.join(directory, entry.name)
-				if (entry.isDirectory() && (SKIPPED.has(entry.name) || ignored(rules, absolute))) continue
+				if (entry.isDirectory()) {
+					if (await skippedByName(directory, entry.name, rules)) {
+						if (await check(absolute)) skips.push(path.relative(root, absolute))
+						continue
+					}
+					if (ignored(rules, absolute)) continue
+				}
 				try {
 					if (!(await check(absolute))) continue
 					const relative = path.relative(root, absolute)
@@ -274,5 +312,5 @@ export async function inspectWorkspace(
 			if (directory === target || getErrorCode(error) !== "ENOENT") throw error
 		}
 	}
-	return output + (incomplete ? notice : "")
+	return output + (incomplete ? notice : "") + skipNote()
 }
