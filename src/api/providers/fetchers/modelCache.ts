@@ -493,9 +493,14 @@ export const refreshModels = async (
 /**
  * Initialize background model cache refresh.
  * Refreshes public provider caches without blocking or requiring auth.
+ * It contacts only the providers that a saved profile uses, and nobody if the profiles cannot be read.
+ * Other model lists load when the user selects the provider in the settings.
  * Should be called once during extension activation.
  */
-export async function initializeModelCacheRefresh(buildHandler: (provider: RouterName) => ApiHandler): Promise<void> {
+export async function initializeModelCacheRefresh(
+	buildHandler: (provider: RouterName) => ApiHandler,
+	listProfiles: () => Promise<{ apiProvider?: string }[]>,
+): Promise<void> {
 	// Wait for extension to fully activate before refreshing
 	setTimeout(async () => {
 		// Providers that work without API keys
@@ -514,8 +519,15 @@ export async function initializeModelCacheRefresh(buildHandler: (provider: Route
 			},
 		]
 
+		let used: Set<string | undefined>
+		try {
+			used = new Set((await listProfiles()).map(({ apiProvider }) => apiProvider))
+		} catch {
+			return
+		}
+
 		// Refresh each provider in background (fire and forget)
-		for (const { provider, options } of publicProviders) {
+		for (const { provider, options } of publicProviders.filter(({ provider }) => used.has(provider))) {
 			refreshModels(options, buildHandler(provider)).catch(() => {
 				// Silent fail - old cache remains available
 			})

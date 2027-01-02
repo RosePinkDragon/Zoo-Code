@@ -419,7 +419,10 @@ export async function activate(context: vscode.ExtensionContext) {
 	}
 
 	// Initialize background model cache refresh
-	void initializeModelCacheRefresh((provider) => buildApiHandler({ apiProvider: provider })).catch((error) => {
+	void initializeModelCacheRefresh(
+		(name) => buildApiHandler({ apiProvider: name }),
+		() => provider.providerSettingsManager.listConfig(),
+	).catch((error) => {
 		outputChannel.appendLine(
 			`[ModelCache] Background refresh initialization failed: ${error instanceof Error ? error.message : String(error)}`,
 		)
