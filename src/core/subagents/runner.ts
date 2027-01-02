@@ -56,6 +56,8 @@ export interface Conversation {
 	/** The input tokens that the server reported, and the size of the history in that request. */
 	measured?: { tokens: number; chars: number }
 	appended?: Appended
+	/** The size of a request that the server refused as too long. The real window is not larger. */
+	limit?: number
 }
 
 // The results of one answer together take at most this part of the context window.
@@ -312,8 +314,9 @@ export async function runAgent(options: Options) {
 	let shortenings = 0
 	let said = ""
 	const appended = (conversation.appended ??= new WeakMap())
-	const window = options.contextWindow
-	const usable = window && window - Math.min(options.reservedOutput ?? 0, window / 2)
+	// Infinity if the window is unknown.
+	const window = () => Math.min(options.contextWindow || Infinity, conversation.limit ?? Infinity)
+	const usable = () => window() - Math.min(options.reservedOutput ?? 0, window() / 2)
 	const toolChars = allowed.length ? JSON.stringify(workspaceTools(allowed)).length : 0
 	// The estimated input tokens of the next request.
 	const size = () => {
@@ -323,8 +326,8 @@ export async function runAgent(options: Options) {
 			? measured.tokens + (chars - measured.chars) / CHARS_PER_TOKEN
 			: (prompt.length + toolChars + chars) / CHARS_PER_TOKEN
 	}
-	const shorten = (target: number) => {
-		const freed = removeOldResults(messages, (size() - target) * CHARS_PER_TOKEN, appended)
+	const shorten = (target: number, refused = false) => {
+		const freed = removeOldResults(messages, (size() - target) * CHARS_PER_TOKEN, appended, refused)
 		if (freed) report({ step: { kind: "note", text: SHORTENED } })
 		return freed > 0
 	}
@@ -357,7 +360,7 @@ export async function runAgent(options: Options) {
 		// Signed thinking is bound to the original system prompt and tool definitions.
 		const signedSummary = summary && hasSignedThinking
 		if (signedSummary) messages.push({ role: "user", content: summaryInstruction })
-		if (usable && size() > usable * SHORTEN_ABOVE) shorten(usable * SHORTEN_TO)
+		if (size() > usable() * SHORTEN_ABOVE) shorten(usable() * SHORTEN_TO)
 		const chars = historyChars(messages)
 		const open = () =>
 			api.createMessage(summary && !signedSummary ? prompt + "\n" + summaryInstruction : prompt, messages, {
@@ -433,7 +436,10 @@ export async function runAgent(options: Options) {
 				continue
 			}
 			if (error instanceof TooLong) {
-				if (shortenings < MAX_SHORTEN_RETRIES && options.canRetry?.() && shorten(size() / 2)) {
+				// The window in the settings can be larger than the real one.
+				const tooMany = size()
+				conversation.limit = Math.min(conversation.limit ?? Infinity, Math.floor(tooMany))
+				if (shortenings < MAX_SHORTEN_RETRIES && options.canRetry?.() && shorten(tooMany / 2, true)) {
 					shortenings++
 					refused = error
 					if (signedSummary) messages.pop()
@@ -479,7 +485,10 @@ export async function runAgent(options: Options) {
 		const requests = []
 		const results = []
 		// What one result does not use is left for the next ones.
-		let room = window && tools.length > 1 ? window * RESULTS_SHARE * CHARS_PER_TOKEN : undefined
+		let room =
+			Number.isFinite(window()) && (tools.length > 1 || conversation.limit)
+				? window() * RESULTS_SHARE * CHARS_PER_TOKEN
+				: undefined
 		for (const [index, { callId, name, operation, input }] of tools.entries()) {
 			signal.throwIfAborted()
 			const path = "path" in input && typeof input.path === "string" ? input.path : ""

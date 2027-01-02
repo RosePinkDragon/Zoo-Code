@@ -174,4 +174,42 @@ describe("subagent context limits", () => {
 		expect(blocks(sent, "tool_result")[0].content).toMatch(/^\[Removed to save space.*\n\n.*\nlook in B.java$/)
 		expect(JSON.stringify(sent)).toContain("and now fix it")
 	})
+
+	it("recovers when the real window is a quarter of the configured one", async () => {
+		const conversation: Conversation = { messages: [], tokens: 0 }
+		const inbox: string[] = []
+		const { options, histories } = setup([])
+		const create = options.api.createMessage.getMockImplementation()!
+		let turn = 0
+		options.api.createMessage.mockImplementation((prompt, messages) => {
+			if (JSON.stringify(messages).length / 3 > 8000) {
+				histories.push(structuredClone(messages) as Sent)
+				throw tooLong()
+			}
+			if (turn++ === 0) return asyncStreamFrom(reads(0, 2))
+			if (turn === 3) return asyncStreamFrom(reads(1, 1))
+			return create(prompt, messages)
+		})
+		options.inspect.mockImplementation((async (_operation: unknown, _input: unknown, share?: number) =>
+			"x".repeat(Math.min(share ?? 40_000, 40_000))) as typeof options.inspect)
+		// The main agent sends a message while the first large file is read.
+		options.inspect.mockImplementationOnce(async () => {
+			inbox.push("look in B.java")
+			return "x".repeat(40_000)
+		})
+		const run = { ...options, conversation, takeMessages: () => inbox.splice(0) }
+		expect(await runAgent(run)).toBe("found")
+		const results = blocks(histories.at(-1)!, "tool_result")
+		expect(results[0].content).toContain("was too large. Read a smaller part")
+		expect(JSON.stringify(histories.at(-1))).toContain("look in B.java")
+		expect(conversation.limit).toBeLessThan(32_000)
+		expectPairs(histories.at(-1)!)
+
+		// A follow-up keeps the smaller window, also for the share of one result.
+		turn = 2
+		inbox.push("continue")
+		await runAgent(run)
+		const share = (options.inspect.mock.calls.at(-1) as unknown[])[2] as number
+		expect(share).toBeLessThanOrEqual(conversation.limit! * 0.75)
+	})
 })
