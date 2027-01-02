@@ -518,7 +518,11 @@ describe("subagent tool dispatch", () => {
 
 	it("passes the Gemini signature to the next request only", async () => {
 		const { task, createMessage, start, policy, approval } = setup(providerIdentifiers.gemini)
-		build.mockReturnValueOnce({ createMessage, getThoughtSignature: () => "signature" })
+		build.mockReturnValueOnce({
+			createMessage,
+			getModel: () => ({ info: {} }),
+			getThoughtSignature: () => "signature",
+		})
 		createMessage
 			.mockReturnValueOnce(
 				asyncStreamFrom([

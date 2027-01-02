@@ -445,7 +445,7 @@ describe("subagent research", () => {
 			{ type: "usage", inputTokens: 20, outputTokens: 10 },
 		])
 		expect(await runAgent(request)).toBe("found")
-		expect(request.inspect).toHaveBeenCalledWith("read_file", { path: "file" })
+		expect(request.inspect).toHaveBeenCalledWith("read_file", { path: "file" }, undefined)
 		expect(request.reserve).toHaveBeenCalledTimes(2)
 		expect(request.charge).toHaveBeenCalledOnce()
 		expect(JSON.stringify(request.report.mock.calls)).not.toContain("private")

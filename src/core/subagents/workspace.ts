@@ -106,12 +106,15 @@ export async function inspectWorkspace(
 	allowed: (file: string, root: string) => boolean,
 	signal: AbortSignal,
 	contextWindow?: number,
+	/** The part of one answer that this result can use, in characters. */
+	share?: number,
 ) {
 	const parsed = inputSchema.parse(input)
 	const { path: requested, query } = parsed
 	const offset = parsed.offset ?? 1
 	// One result takes at most about 10% of the context window, at 3 characters per token.
-	const maxOutput = Math.max(MIN_OUTPUT, Math.min(MAX_OUTPUT, Math.floor((contextWindow ?? Infinity) * 0.3)))
+	const alone = Math.max(MIN_OUTPUT, Math.min(MAX_OUTPUT, Math.floor((contextWindow ?? Infinity) * 0.3)))
+	const maxOutput = Math.min(alone, share ?? Infinity)
 	const root = await fs.realpath(cwd)
 	const contained = (file: string) => {
 		const relative = path.relative(root, file)
@@ -169,6 +172,9 @@ export async function inspectWorkspace(
 		const notes: string[] = []
 		let result = lines.slice(offset - 1, end).join("\n")
 		if (end === offset - 1) {
+			// Alone, this line can fit, so do not cut it here.
+			if (maxOutput < alone)
+				return `[Line ${offset} does not fit next to the other results. Continue with offset ${offset} in an answer with fewer tool calls.]`
 			result = lines[end++].slice(0, maxOutput)
 			notes.push(
 				`[Line ${offset} is too long. Only its first ${maxOutput} characters are shown. The rest cannot be read.]`,

@@ -16,6 +16,7 @@ import {
 } from "@roo-code/types"
 import { disposeApiHandler } from "../../api/dispose-api-handler"
 import { buildApiHandler } from "../../api"
+import { getModelMaxOutputTokens } from "../../shared/api"
 import { calculateApiCostAnthropic, calculateApiCostOpenAI } from "../../shared/cost"
 import { FileRestrictionError, getAllModes, getGroupName, getModeBySlug } from "../../shared/modes"
 import { Package } from "../../shared/package"
@@ -388,7 +389,15 @@ export async function dispatchSubagent(
 							providerName && !isRetiredProvider(providerName) ? providerName : undefined,
 							getModelId(config),
 						) === "anthropic"
+					const { info } = api.getModel()
 					const answer = await runAgent({
+						contextWindow: info.contextWindow,
+						reservedOutput: getModelMaxOutputTokens({
+							modelId: getModelId(config) ?? "",
+							model: info,
+							settings: config,
+							format: anthropic ? "anthropic" : "openai",
+						}),
 						id,
 						signal,
 						api,
@@ -452,7 +461,7 @@ export async function dispatchSubagent(
 								).totalCost
 							task.autoApprovalHandler.addAgentCost(cost)
 						},
-						inspect: async (operation, args) => {
+						inspect: async (operation, args, share) => {
 							const current = await detachOnAbort(
 								provider.getState({ includeTaskHistory: false }),
 								signal,
@@ -511,6 +520,7 @@ export async function dispatchSubagent(
 									(file === root || canAccess(task, path.relative(root, file))),
 								signal,
 								api.getModel().info.contextWindow,
+								share,
 							)
 						},
 					})

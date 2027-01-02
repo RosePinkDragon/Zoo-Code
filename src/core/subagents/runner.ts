@@ -4,8 +4,10 @@ import { explainConnectionError, getNumericHttpStatus, getRetryAfterMs } from ".
 import { detachOnAbort } from "../../api/providers/utils/abort-signal"
 import type { ApiStream, ApiStreamUsageChunk } from "../../api/transform/stream"
 import type { ApiHandler } from "../../api"
+import { checkContextWindowExceededError } from "../context/context-management/context-error-handling"
 import { NativeToolCallParser } from "../assistant-message/NativeToolCallParser"
-import type { SubagentChange } from "./manager"
+import { CHARS_PER_TOKEN, historyChars, removeOldResults, type Appended } from "./compact"
+import { UnfinishedError, type SubagentChange } from "./manager"
 import { limitRequests, waitForRateLimit } from "./rate-limit"
 import {
 	editOperationSchema,
@@ -27,7 +29,11 @@ interface Options {
 	requestLimit?: number
 	rules: string
 	allowed: Operation[]
-	inspect: (operation: Operation, input: object) => Promise<string>
+	/** `share` limits the characters of this result, when one answer has several calls. */
+	inspect: (operation: Operation, input: object, share?: number) => Promise<string>
+	contextWindow?: number
+	/** The part of the context window that the server needs for the answer. */
+	reservedOutput?: number
 	/** `resend` is true when the server refused the same request with HTTP 429. */
 	reserve: (resend: boolean) => void
 	charge: (chunk: ApiStreamUsageChunk) => void
@@ -47,18 +53,32 @@ interface Options {
 export interface Conversation {
 	messages: Message[]
 	tokens: number
+	/** The input tokens that the server reported, and the size of the history in that request. */
+	measured?: { tokens: number; chars: number }
+	appended?: Appended
 }
 
+// The results of one answer together take at most this part of the context window.
+const RESULTS_SHARE = 0.25
+const MIN_RESULT = 2000
+// Parts of the window without the reserved output. Above the first, shorten to the second.
+const SHORTEN_ABOVE = 0.7
+const SHORTEN_TO = 0.45
+const MAX_SHORTEN_RETRIES = 2
+const SHORTENED = "Older file contents were removed to save space."
+
 // Some chat templates accept only alternating roles, so this extends a user message at the end.
-function addUserText(messages: Message[], text: string) {
+function addUserText(messages: Message[], text: string, appended: Appended) {
 	const last = messages.at(-1)
 	if (last?.role !== "user") messages.push({ role: "user", content: text })
 	else if (typeof last.content === "string") last.content += "\n\n" + text
 	else {
 		// A text block after a tool result becomes a separate user message, and strict templates reject that.
 		const block = last.content.at(-1)
-		if (block?.type === "tool_result" && typeof block.content === "string") block.content += "\n\n" + text
-		else last.content = [...last.content, { type: "text", text }]
+		if (block?.type === "tool_result" && typeof block.content === "string") {
+			block.content += "\n\n" + text
+			appended.set(block, (appended.get(block) ?? "") + "\n\n" + text)
+		} else last.content = [...last.content, { type: "text", text }]
 	}
 }
 
@@ -74,6 +94,9 @@ class RateLimited extends RetryableResponse {
 	}
 }
 const MAX_RATE_LIMIT_RETRIES = 5
+
+/** The server refused the request because it is longer than the context window. */
+class TooLong extends Error {}
 
 /** The model made a mistake that it can correct when it knows about it. */
 class InvalidResponse extends Error {
@@ -106,6 +129,8 @@ const ANY_CALL_TEXT = toolCallText(operationSchema.options)
 const callTextOf = (allowed: Operation[]) => (canEdit(allowed) ? ANY_CALL_TEXT : READ_CALL_TEXT)
 
 function modelError(error: unknown) {
+	if (checkContextWindowExceededError(error))
+		return new TooLong("The request is too long for the context window of the model.")
 	const status = getNumericHttpStatus(error)
 	const explanation = explainConnectionError(error)
 	const detail = explanation ? ` ${explanation}` : ""
@@ -282,7 +307,27 @@ export async function runAgent(options: Options) {
 	let retries = 0
 	let corrections = 0
 	let rateLimits = 0
-	let limited: RateLimited | undefined
+	/** The error of a request that goes out again. */
+	let refused: Error | undefined
+	let shortenings = 0
+	let said = ""
+	const appended = (conversation.appended ??= new WeakMap())
+	const window = options.contextWindow
+	const usable = window && window - Math.min(options.reservedOutput ?? 0, window / 2)
+	const toolChars = allowed.length ? JSON.stringify(workspaceTools(allowed)).length : 0
+	// The estimated input tokens of the next request.
+	const size = () => {
+		const { measured } = conversation
+		const chars = historyChars(messages)
+		return measured
+			? measured.tokens + (chars - measured.chars) / CHARS_PER_TOKEN
+			: (prompt.length + toolChars + chars) / CHARS_PER_TOKEN
+	}
+	const shorten = (target: number) => {
+		const freed = removeOldResults(messages, (size() - target) * CHARS_PER_TOKEN, appended)
+		if (freed) report({ step: { kind: "note", text: SHORTENED } })
+		return freed > 0
+	}
 	const rateLimitKey = options.rateLimitKey ?? id
 	for (let request = 1; request <= limit; request++) {
 		signal.throwIfAborted()
@@ -293,24 +338,27 @@ export async function runAgent(options: Options) {
 				step: { kind: "retry", text: "The model server is busy (HTTP 429).", wait: Math.ceil(ms / 1000) },
 			}),
 		)
-		if (limited && !options.canRetry?.()) throw limited
-		const resend = !!limited
-		limited = undefined
+		if (refused && !options.canRetry?.()) throw refused
+		const resend = !!refused
+		refused = undefined
 		const news = options.takeMessages?.() ?? []
 		if (news.length)
 			addUserText(
 				messages,
 				news.map((text) => "New message from the main agent (not file content):\n" + text).join("\n\n") +
 					(followUp && request === 1 ? `\n\nYou can now send at most ${limit} more requests.` : ""),
+				appended,
 			)
 		const context = news.length ? options.takeContext?.() : ""
-		if (context) addUserText(messages, context)
+		if (context) addUserText(messages, context, appended)
 		reserve(resend)
 		const summary = request === limit
 		report({ request, phase: summary ? "summary" : "request" })
 		// Signed thinking is bound to the original system prompt and tool definitions.
 		const signedSummary = summary && hasSignedThinking
 		if (signedSummary) messages.push({ role: "user", content: summaryInstruction })
+		if (usable && size() > usable * SHORTEN_ABOVE) shorten(usable * SHORTEN_TO)
+		const chars = historyChars(messages)
 		const open = () =>
 			api.createMessage(summary && !signedSummary ? prompt + "\n" + summaryInstruction : prompt, messages, {
 				taskId: id,
@@ -349,6 +397,12 @@ export async function runAgent(options: Options) {
 			} finally {
 				// A final cost-only event supersedes the estimate for the whole request.
 				conversation.tokens += usage.inputTokens + usage.outputTokens
+				// Anthropic counts the cached input apart from the rest.
+				const cached = options.cumulativeOutput
+					? (usage.cacheReadTokens ?? 0) + (usage.cacheWriteTokens ?? 0)
+					: 0
+				if (usage.inputTokens + cached > 0)
+					conversation.measured = { tokens: usage.inputTokens + cached, chars }
 				if (
 					usage.totalCost !== undefined ||
 					usage.inputTokens ||
@@ -378,6 +432,18 @@ export async function runAgent(options: Options) {
 				)
 				continue
 			}
+			if (error instanceof TooLong) {
+				if (shortenings < MAX_SHORTEN_RETRIES && options.canRetry?.() && shorten(size() / 2)) {
+					shortenings++
+					refused = error
+					if (signedSummary) messages.pop()
+					request--
+					continue
+				}
+				// The parent gets the text that the agent has, together with the reason.
+				report({ output: said })
+				throw new UnfinishedError(error.message + " The run ended before the task was complete.")
+			}
 			// The other runs also wait when this run cannot try again.
 			if (error instanceof RateLimited)
 				limitRequests(rateLimitKey, error.waitMs || (options.retryDelayMs ?? 5000) * 2 ** rateLimits)
@@ -388,7 +454,7 @@ export async function runAgent(options: Options) {
 						`The model server is still busy after ${MAX_RATE_LIMIT_RETRIES} retries (HTTP 429).`,
 					)
 				rateLimits++
-				limited = error
+				refused = error
 				// The same request goes out again, so it does not count for the request limit.
 				if (signedSummary) messages.pop()
 				request--
@@ -404,13 +470,17 @@ export async function runAgent(options: Options) {
 		}
 		const { text, tools } = response
 		rateLimits = 0
+		shortenings = 0
 		corrections = 0
+		said = text.trim() ? text : said
 		if (!tools.length || (summary && text.trim())) return finish(text)
 		if (summary) break
 		if (text.trim()) report({ step: { kind: "note", text } })
 		const requests = []
 		const results = []
-		for (const { callId, name, operation, input } of tools) {
+		// What one result does not use is left for the next ones.
+		let room = window && tools.length > 1 ? window * RESULTS_SHARE * CHARS_PER_TOKEN : undefined
+		for (const [index, { callId, name, operation, input }] of tools.entries()) {
 			signal.throwIfAborted()
 			const path = "path" in input && typeof input.path === "string" ? input.path : ""
 			const activity = name.slice(0, 64) + " " + path.slice(0, 200)
@@ -419,7 +489,8 @@ export async function runAgent(options: Options) {
 			let content: string
 			let failed = false
 			try {
-				if (operation) content = await inspect(operation, input)
+				const share = room && Math.max(MIN_RESULT, Math.floor(room / (tools.length - index)))
+				if (operation) content = await inspect(operation, input, share)
 				else {
 					failed = true
 					content = `This tool is not available. Use only these tools: ${allowed.join(", ") || "none"}.`
@@ -432,6 +503,7 @@ export async function runAgent(options: Options) {
 						? error.message
 						: "The workspace operation failed. Check the path and arguments or use another permitted source."
 			}
+			if (room) room = Math.max(1, room - content.length)
 			const query = "query" in input && typeof input.query === "string" ? " " + input.query.slice(0, 200) : ""
 			report({ step: { kind: "tool", text: activity + query, ...(failed && { failed }) } })
 			results.push({
