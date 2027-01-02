@@ -526,6 +526,28 @@ describe("agent workspaces", () => {
 		await fs.access(kept.root)
 	})
 
+	it.skipIf(process.platform === "win32")("accepts Git below a repository that holds the project", async () => {
+		const real = execFileSync("which", ["git"], { encoding: "utf8" }).trim()
+		const install = async (folder: string) => {
+			await fs.mkdir(folder, { recursive: true })
+			await fs.symlink(real, path.join(folder, "git"))
+			return folder
+		}
+		// Like a home folder that is a repository, with Git installed below it.
+		const scoop = await install(path.join(directory, "scoop"))
+		await fs.mkdir(path.join(directory, ".git"))
+		vi.stubEnv("PATH", scoop)
+		try {
+			await createAgentWorkspace(storage, repo, id)
+			vi.stubEnv("PATH", await install(path.join(repo, "bin")))
+			await expect(createAgentWorkspace(storage, repo, "1a1b2c3d-1111-4111-8111-111111111111")).rejects.toThrow(
+				"Git is not installed",
+			)
+		} finally {
+			vi.unstubAllEnvs()
+		}
+	})
+
 	it("explains that a folder without Git cannot have a copy", async () => {
 		await expect(createAgentWorkspace(storage, directory, id)).rejects.toThrow("needs a Git repository")
 	})

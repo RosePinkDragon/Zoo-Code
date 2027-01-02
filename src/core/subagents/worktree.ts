@@ -307,9 +307,13 @@ export async function createAgentWorkspace(
 	const folder = await fs.realpath(cwd)
 	let repo: string
 	try {
+		// The nearest repository. A home folder can be a repository too, with Git installed below it.
 		let project = folder
 		for (let up = folder; up !== path.dirname(up); up = path.dirname(up))
-			if (await fs.lstat(path.join(up, ".git")).catch(() => false)) project = up
+			if (await fs.lstat(path.join(up, ".git")).catch(() => false)) {
+				project = up
+				break
+			}
 		const output = await run([project, path.resolve(storage)], folder, [...SAFE, "rev-parse", "--show-toplevel"])
 		repo = await fs.realpath(path.resolve(text(output)))
 	} catch (error) {
