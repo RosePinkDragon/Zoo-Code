@@ -290,6 +290,10 @@
 			"protected": {
 				"label": "Korumalı dosyaları dahil et",
 				"description": "Zoo'nun korumalı dosyaları (.rooignore ve .roo/ yapılandırma dosyaları gibi) onay gerektirmeden oluşturmasına ve düzenlemesine izin ver."
+			},
+			"agentChanges": {
+				"label": "Aracıların değişikliklerini dahil et",
+				"description": "İşi biten aracıların değişikliklerini sormadan projenize alır."
 			}
 		},
 		"allowlists": {
@@ -964,7 +968,7 @@
 		},
 		"SUBAGENTS": {
 			"name": "Alt ajanlar",
-			"description": "Aracıların bir görevin bölümlerini kendi model istekleriyle yapmasını sağlar. Dosyaları okuyabilir veya projenin ayrı bir kopyasında düzenleyebilirler. Yaptıkları değişiklikler yalnızca siz onayladıktan sonra projenize girer. Dosyaları kullanmak için aracıların otomatik okuma onayına ihtiyacı vardır. Ek ücretler uygulanabilir.",
+			"description": "Aracıların bir görevin bölümlerini kendi model istekleriyle yapmasını sağlar. Dosyaları okuyabilir veya projenin ayrı bir kopyasında düzenleyebilirler. Yaptıkları değişiklikler yalnızca siz onayladıktan sonra ya da Yazma altında otomatik onaylarsanız kendiliğinden projenize girer. Dosyaları kullanmak için aracıların otomatik okuma onayına ihtiyacı vardır. Ek ücretler uygulanabilir.",
 			"limit": "En fazla eş zamanlı çalışma sayısı",
 			"requestLimit": "Çalıştırma başına en fazla model isteği",
 			"noLimit": "Sınır yok",

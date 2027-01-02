@@ -157,7 +157,7 @@ import { joinSegments, normalizeSegments, trimSegments } from "../../shared/ment
 import { expandUserMentions, wrapUserMessage } from "../mentions/processUserContentMentions"
 import { getMessagesSinceLastSummary, summarizeConversation, getEffectiveApiHistory } from "../condense"
 import { MessageQueueService } from "../message-queue/MessageQueueService"
-import { type AutoDenyDetail, AutoApprovalHandler, checkAutoApproval } from "../auto-approval"
+import { type AutoDenyDetail, AutoApprovalHandler, checkAutoApproval, includesAgentChanges } from "../auto-approval"
 import { MessageManager } from "../message-manager"
 import { validateAndFixToolResultIds } from "./validateToolResultIds"
 import { mergeConsecutiveApiMessages } from "./mergeConsecutiveApiMessages"
@@ -2188,7 +2188,9 @@ export class Task extends EventEmitter<TaskEvents> implements TaskLike {
 		// while the policy would have auto-answered it — holding a prompt no user
 		// has to see and stalling a hands-free session. Leaving the message
 		// unclaimed lets the policy decision stand and keeps the message queued.
-		const queueMayAnswerThisAsk = !(blanketDenyEngaged && type === "command")
+		// A queued message does not approve agent changes, so it must not stop an automatic approval either.
+		const queueMayAnswerThisAsk =
+			!(blanketDenyEngaged && type === "command") && !includesAgentChanges(state, type, text)
 		// A queued message must not short-circuit protected asks (e.g.
 		// DCG-blocked commands): claiming one here skips checkAutoApproval, and
 		// the drain below would auto-approve what protection intentionally

@@ -163,6 +163,8 @@ export const globalSettingsSchema = z.object({
 	alwaysAllowWrite: z.boolean().optional(),
 	alwaysAllowWriteOutsideWorkspace: z.boolean().optional(),
 	alwaysAllowWriteProtected: z.boolean().optional(),
+	/** With `alwaysAllowWrite`, the changes of agents go into the project without a question. */
+	alwaysAllowWriteAgentChanges: z.boolean().optional(),
 	/**
 	 * Gitignore-style path patterns, relative to the workspace root, whose files
 	 * may be created/edited without approval even when `alwaysAllowWrite` is off.

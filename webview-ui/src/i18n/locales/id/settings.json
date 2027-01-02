@@ -289,6 +289,10 @@
 			"protected": {
 				"label": "Sertakan file yang dilindungi",
 				"description": "Izinkan Zoo membuat dan mengedit file yang dilindungi (seperti .rooignore dan file konfigurasi .roo/) tanpa memerlukan persetujuan."
+			},
+			"agentChanges": {
+				"label": "Sertakan perubahan dari agen",
+				"description": "Masukkan perubahan dari agen yang selesai ke proyekmu tanpa bertanya."
 			}
 		},
 		"allowlists": {
@@ -963,7 +967,7 @@
 		},
 		"SUBAGENTS": {
 			"name": "Subagen",
-			"description": "Izinkan agen mengerjakan bagian dari tugas dengan permintaan model sendiri. Agen dapat membaca file, atau mengeditnya di salinan proyek yang terpisah. Perubahannya baru masuk ke proyekmu setelah kamu menyetujuinya. Untuk menggunakan file, agen memerlukan persetujuan baca otomatis. Biaya tambahan dapat berlaku.",
+			"description": "Izinkan agen mengerjakan bagian dari tugas dengan permintaan model sendiri. Agen dapat membaca file, atau mengeditnya di salinan proyek yang terpisah. Perubahannya baru masuk ke proyekmu setelah kamu menyetujuinya, atau otomatis jika kamu menyetujuinya otomatis di Tulis. Untuk menggunakan file, agen memerlukan persetujuan baca otomatis. Biaya tambahan dapat berlaku.",
 			"limit": "Jumlah maksimum tugas bersamaan",
 			"requestLimit": "Maksimum permintaan model per proses",
 			"noLimit": "Tanpa batas",

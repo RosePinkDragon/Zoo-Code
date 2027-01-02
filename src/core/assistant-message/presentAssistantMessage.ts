@@ -11,6 +11,7 @@ import { TelemetryService } from "@roo-code/telemetry"
 import { t } from "../../i18n"
 
 import { findLast } from "../../shared/array"
+import { isPathOutsideWorkspace } from "../../utils/pathUtils"
 import { defaultModeSlug, getModeBySlug } from "../../shared/modes"
 import type { AutoApprovalContext, ToolResponse, ToolUse, McpToolUse } from "../../shared/tools"
 
@@ -1116,6 +1117,8 @@ async function presentAssistantMessageBlock(cline: Task, policySnapshot: Request
 									tool: "applyAgentChanges",
 									agentTitle: title,
 									agentChanges: changes,
+									// A restored task can be outside the workspace. Then the write rule for that applies.
+									isOutsideWorkspace: isPathOutsideWorkspace(cline.cwd),
 									...(discard && { agentDiscards: true }),
 									diff,
 									agentDiffFile: diffFile,

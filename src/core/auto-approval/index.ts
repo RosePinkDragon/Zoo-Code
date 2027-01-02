@@ -55,6 +55,7 @@ export type AutoApprovalStateOptions =
 	| "allowedReadFiles" // Grants reads per file, without `alwaysAllowReadOnly`.
 	| "alwaysAllowWriteOutsideWorkspace" // For `alwaysAllowWrite`.
 	| "alwaysAllowWriteProtected"
+	| "alwaysAllowWriteAgentChanges" // For `alwaysAllowWrite`.
 	| "allowedWriteFiles" // Grants writes per file, without `alwaysAllowWrite`.
 	| "followupAutoApproveTimeoutMs" // For `alwaysAllowFollowupQuestions`.
 	| "mcpServers" // For `alwaysAllowMcp`.
@@ -287,6 +288,29 @@ function getLayerScopedCommandDecisionDetailed(
 	return { decision: "ask_user", offendingCommand: askIndex !== -1 ? sanitizedCommands[askIndex] : undefined }
 }
 
+/**
+ * Whether the changes of an agent go into the project without a question. A discard always asks.
+ * `readChanges` refuses protected, ignored and unsaved files before this.
+ */
+export function includesAgentChanges(
+	state: Pick<ExtensionState, AutoApprovalState | AutoApprovalStateOptions> | undefined,
+	ask: ClineAsk,
+	text?: string,
+) {
+	if (ask !== "tool" || !state?.autoApprovalEnabled || !state.alwaysAllowWrite) return false
+	if (!state.alwaysAllowWriteAgentChanges) return false
+	try {
+		const tool: ClineSayTool = JSON.parse(text || "{}")
+		return (
+			tool.tool === "applyAgentChanges" &&
+			!tool.agentDiscards &&
+			(!tool.isOutsideWorkspace || state.alwaysAllowWriteOutsideWorkspace === true)
+		)
+	} catch {
+		return false
+	}
+}
+
 export type CheckAutoApprovalResult =
 	| { decision: "approve" }
 	/**
@@ -359,6 +383,10 @@ export async function checkAutoApproval({
 
 	if (!state || !state.autoApprovalEnabled) {
 		return { decision: "ask" }
+	}
+
+	if (includesAgentChanges(state, ask, text)) {
+		return { decision: "approve" }
 	}
 
 	if (ask === "followup") {

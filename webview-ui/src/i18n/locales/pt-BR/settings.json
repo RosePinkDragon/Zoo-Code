@@ -291,6 +291,10 @@
 			"protected": {
 				"label": "Incluir arquivos protegidos",
 				"description": "Permitir que o Zoo crie e edite arquivos protegidos (como .rooignore e arquivos de configuração .roo/) sem exigir aprovação."
+			},
+			"agentChanges": {
+				"label": "Incluir alterações de agentes",
+				"description": "Traz as alterações dos agentes concluídos para o seu projeto sem perguntar."
 			}
 		},
 		"allowlists": {
@@ -965,7 +969,7 @@
 		},
 		"SUBAGENTS": {
 			"name": "Subagentes",
-			"description": "Permite que agentes façam partes de uma tarefa com suas próprias solicitações ao modelo. Eles podem ler arquivos ou editá-los em uma cópia separada do projeto. As alterações só entram no seu projeto depois que você as aprova. Para usar arquivos, os agentes precisam da aprovação automática de leitura. Podem ser aplicadas cobranças adicionais.",
+			"description": "Permite que agentes façam partes de uma tarefa com suas próprias solicitações ao modelo. Eles podem ler arquivos ou editá-los em uma cópia separada do projeto. As alterações só entram no seu projeto depois que você as aprova, ou automaticamente se você as aprovar automaticamente em Escrita. Para usar arquivos, os agentes precisam da aprovação automática de leitura. Podem ser aplicadas cobranças adicionais.",
 			"limit": "Máximo de execuções simultâneas",
 			"requestLimit": "Máximo de solicitações ao modelo por execução",
 			"noLimit": "Sem limite",

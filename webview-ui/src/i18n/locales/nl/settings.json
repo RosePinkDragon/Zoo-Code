@@ -290,6 +290,10 @@
 			"protected": {
 				"label": "Inclusief beschermde bestanden",
 				"description": "Sta Zoo toe om beschermde bestanden (zoals .rooignore en .roo/ configuratiebestanden) aan te maken en te bewerken zonder goedkeuring."
+			},
+			"agentChanges": {
+				"label": "Wijzigingen van agents meenemen",
+				"description": "Zet de wijzigingen van voltooide agents zonder te vragen in je project."
 			}
 		},
 		"allowlists": {
@@ -964,7 +968,7 @@
 		},
 		"SUBAGENTS": {
 			"name": "Subagenten",
-			"description": "Laat agents delen van een taak uitvoeren met eigen modelverzoeken. Ze kunnen bestanden lezen of ze bewerken in een aparte kopie van het project. Hun wijzigingen komen pas in je project nadat je ze hebt goedgekeurd. Om bestanden te gebruiken hebben agents automatische leesgoedkeuring nodig. Er kunnen extra kosten gelden.",
+			"description": "Laat agents delen van een taak uitvoeren met eigen modelverzoeken. Ze kunnen bestanden lezen of ze bewerken in een aparte kopie van het project. Hun wijzigingen komen pas in je project nadat je ze hebt goedgekeurd, of automatisch als je ze onder Schrijven automatisch goedkeurt. Om bestanden te gebruiken hebben agents automatische leesgoedkeuring nodig. Er kunnen extra kosten gelden.",
 			"limit": "Maximaal aantal gelijktijdige taken",
 			"requestLimit": "Maximaal aantal modelverzoeken per uitvoering",
 			"noLimit": "Geen limiet",

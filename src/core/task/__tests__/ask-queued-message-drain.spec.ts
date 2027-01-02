@@ -261,6 +261,22 @@ describe("Task.ask queued message drain", () => {
 		},
 	)
 
+	it("keeps queued feedback when the changes of an agent are approved automatically", async () => {
+		const task = await createTask({
+			getState: async () => ({
+				autoApprovalEnabled: true,
+				alwaysAllowWrite: true,
+				alwaysAllowWriteAgentChanges: true,
+			}),
+		})
+		task.messageQueueService.addMessage("Please revise this first")
+
+		const result = await task.ask("tool", JSON.stringify({ tool: "applyAgentChanges" }), false)
+
+		expect(result).toMatchObject({ response: "yesButtonClicked" })
+		expect(task.messageQueueService.claimNextMessage()?.text).toBe("Please revise this first")
+	})
+
 	it("preserves approve-with-feedback behavior for ordinary tool asks", async () => {
 		const task = await createTask()
 		task.messageQueueService.addMessage("Use this context")

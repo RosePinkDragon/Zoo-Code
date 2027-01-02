@@ -291,6 +291,10 @@
 			"protected": {
 				"label": "Incloure fitxers protegits",
 				"description": "Permetre a Zoo crear i editar fitxers protegits (com .rooignore i fitxers de configuració .roo/) sense requerir aprovació."
+			},
+			"agentChanges": {
+				"label": "Inclou els canvis dels agents",
+				"description": "Passa els canvis dels agents acabats al teu projecte sense preguntar."
 			}
 		},
 		"allowlists": {
@@ -965,7 +969,7 @@
 		},
 		"SUBAGENTS": {
 			"name": "Subagents",
-			"description": "Permet que els agents facin parts d'una tasca amb les seves pròpies peticions al model. Poden llegir fitxers o editar-los en una còpia separada del projecte. Els seus canvis només passen al teu projecte després que els aprovis. Per utilitzar fitxers, els agents necessiten l'aprovació automàtica de lectura. Es poden aplicar càrrecs addicionals.",
+			"description": "Permet que els agents facin parts d'una tasca amb les seves pròpies peticions al model. Poden llegir fitxers o editar-los en una còpia separada del projecte. Els seus canvis només passen al teu projecte després que els aprovis, o automàticament si els autoaproves a Escriure. Per utilitzar fitxers, els agents necessiten l'aprovació automàtica de lectura. Es poden aplicar càrrecs addicionals.",
 			"limit": "Nombre màxim d'execucions simultànies",
 			"requestLimit": "Màxim de peticions al model per execució",
 			"noLimit": "Sense límit",

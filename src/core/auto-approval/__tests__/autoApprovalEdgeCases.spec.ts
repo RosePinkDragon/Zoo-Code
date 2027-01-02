@@ -35,7 +35,25 @@ it.each([
 	},
 )
 
-it("always asks before the changes of an agent go into the project", async () => {
+it.each([
+	["the option", {}, {}, "approve"],
+	["the option off", { alwaysAllowWriteAgentChanges: false }, {}, "ask"],
+	["Write off", { alwaysAllowWrite: false }, {}, "ask"],
+	["Auto-Approve off", { autoApprovalEnabled: false }, {}, "ask"],
+	["a discard", {}, { agentDiscards: true }, "ask"],
+	["a folder outside the workspace", {}, { isOutsideWorkspace: true }, "ask"],
+])("decides about the changes of an agent with %s", async (_name, settings, message, decision) => {
+	const state = {
+		autoApprovalEnabled: true,
+		alwaysAllowWrite: true,
+		alwaysAllowWriteAgentChanges: true,
+		...settings,
+	}
+	const text = JSON.stringify({ tool: "applyAgentChanges", ...message })
+	expect(await checkAutoApproval({ state, ask: "tool", text })).toEqual({ decision })
+})
+
+it("asks before the changes of an agent go into the project without the option", async () => {
 	const state = {
 		autoApprovalEnabled: true,
 		alwaysAllowSubtasks: true,

@@ -362,6 +362,10 @@
 			"protected": {
 				"label": "Include protected files",
 				"description": "Allow Zoo to create and edit protected files (like .rooignore and .roo/ configuration files) without requiring approval."
+			},
+			"agentChanges": {
+				"label": "Include changes from agents",
+				"description": "Bring the changes of finished agents into your project without asking."
 			}
 		},
 		"allowlists": {
@@ -1037,7 +1041,7 @@
 		},
 		"SUBAGENTS": {
 			"name": "Subagents",
-			"description": "Let agents do parts of a task with their own model requests. They can read files, or edit them in a separate copy of the project. Their changes go into your project only after you approve them. Agents need automatic read approval to use files. Additional charges can apply.",
+			"description": "Let agents do parts of a task with their own model requests. They can read files, or edit them in a separate copy of the project. Their changes go into your project only after you approve them, or automatically if you auto-approve them under Write. Agents need automatic read approval to use files. Additional charges can apply.",
 			"limit": "Maximum concurrent runs",
 			"requestLimit": "Maximum model requests per run",
 			"noLimit": "No limit",

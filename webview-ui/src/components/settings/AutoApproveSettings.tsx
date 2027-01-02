@@ -38,6 +38,7 @@ type AutoApproveSettingsProps = HTMLAttributes<HTMLDivElement> & {
 	alwaysAllowWrite?: boolean
 	alwaysAllowWriteOutsideWorkspace?: boolean
 	alwaysAllowWriteProtected?: boolean
+	alwaysAllowWriteAgentChanges?: boolean
 	allowedWriteFiles?: string[]
 	alwaysAllowMcp?: boolean
 	alwaysAllowModeSwitch?: boolean
@@ -62,6 +63,7 @@ type AutoApproveSettingsProps = HTMLAttributes<HTMLDivElement> & {
 		| "alwaysAllowWrite"
 		| "alwaysAllowWriteOutsideWorkspace"
 		| "alwaysAllowWriteProtected"
+		| "alwaysAllowWriteAgentChanges"
 		| "allowedWriteFiles"
 		| "alwaysAllowMcp"
 		| "alwaysAllowModeSwitch"
@@ -95,6 +97,7 @@ export const AutoApproveSettings = ({
 	alwaysAllowWrite,
 	alwaysAllowWriteOutsideWorkspace,
 	alwaysAllowWriteProtected,
+	alwaysAllowWriteAgentChanges,
 	allowedWriteFiles,
 	alwaysAllowMcp,
 	alwaysAllowModeSwitch,
@@ -280,6 +283,25 @@ export const AutoApproveSettings = ({
 							</VSCodeCheckbox>
 							<div className="text-vscode-descriptionForeground text-sm mt-1 mb-3">
 								{t("settings:autoApprove.write.protected.description")}
+							</div>
+						</SearchableSetting>
+
+						<SearchableSetting
+							settingId="auto-approve-write-agent-changes"
+							section="autoApprove"
+							label={t("settings:autoApprove.write.agentChanges.label")}>
+							<VSCodeCheckbox
+								checked={alwaysAllowWriteAgentChanges}
+								onChange={(e: any) =>
+									setCachedStateField("alwaysAllowWriteAgentChanges", e.target.checked)
+								}
+								data-testid="always-allow-write-agent-changes-checkbox">
+								<span className="font-medium">
+									{t("settings:autoApprove.write.agentChanges.label")}
+								</span>
+							</VSCodeCheckbox>
+							<div className="text-vscode-descriptionForeground text-sm mt-1 mb-3">
+								{t("settings:autoApprove.write.agentChanges.description")}
 							</div>
 						</SearchableSetting>
 					</div>

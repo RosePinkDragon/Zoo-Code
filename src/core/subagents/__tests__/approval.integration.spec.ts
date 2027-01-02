@@ -347,6 +347,70 @@ describe("spawn_agent approval integration", () => {
 		expect(await answer("yesButtonClicked")).toBe("agent\n")
 	})
 
+	it.each([
+		["applies them without a question", "a.txt", "applied"],
+		["keeps a conflict", "a.txt", "conflict"],
+		["refuses a protected file", "AGENTS.md", "protected"],
+		["refuses a file with unsaved changes", "a.txt", "unsaved"],
+	])("with the option on for agent changes, %s", async (_name, file, kind) => {
+		const project = path.join(storage, "project")
+		await fs.mkdir(project)
+		await fs.writeFile(path.join(project, file), "user\n")
+		const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_")))
+		execFileSync("git", ["init", "-q"], { cwd: project, env })
+		const activeTask = await setupHarness({ alwaysAllowSubtasks: true, workspacePath: project })
+		for (const key of ["alwaysAllowWrite", "alwaysAllowWriteProtected", "alwaysAllowWriteAgentChanges"] as const)
+			await provider.contextProxy.setValue(key, true)
+		vi.spyOn(activeTask, "taskMode", "get").mockReturnValue("code")
+		const before: string[] = []
+		const checkpoint = vi.spyOn(activeTask, "checkpointSave").mockImplementation(async () => {
+			before.push(await fs.readFile(path.join(project, file), "utf8"))
+		})
+		subagents.configure(true, 1)
+		const id = subagents.spawn(activeTask, "start", "Fix it", async (_signal, report, runId) => {
+			const workspace = await createAgentWorkspace(agentStorage(provider.contextProxy), project, runId)
+			await fs.writeFile(path.join(workspace.root, file), "agent\n")
+			report({ changes: [{ path: file, status: "modified" }] })
+			return "done"
+		})
+		await subagents.wait(activeTask, [id], "all", 10_000)
+		if (kind === "conflict") await fs.writeFile(path.join(project, file), "newer\n")
+		const documents = vscode.workspace.textDocuments
+		if (kind === "unsaved")
+			Object.defineProperty(vscode.workspace, "textDocuments", {
+				configurable: true,
+				value: [{ isDirty: true, uri: makeUri(path.join(project, file)) }],
+			})
+		activeTask.assistantMessageContent = [
+			{
+				type: "tool_use",
+				id: "apply",
+				name: "apply_agent_changes",
+				params: {},
+				nativeArgs: { id },
+				partial: false,
+			},
+		]
+		await presentAssistantMessage(activeTask, policySnapshot)
+		Object.defineProperty(vscode.workspace, "textDocuments", { configurable: true, value: documents })
+
+		const expected = { applied: "agent\n", conflict: "newer\n", protected: "user\n", unsaved: "user\n" }
+		expect(await fs.readFile(path.join(project, file), "utf8")).toBe(expected[kind as keyof typeof expected])
+		const ask = activeTask.clineMessages.find((message) => message.ask === "tool")
+		if (kind === "protected" || kind === "unsaved") {
+			expect(ask).toBeUndefined()
+			expect(JSON.stringify(activeTask.userMessageContent)).toContain(kind)
+			return
+		}
+		expect(ask?.autoApprovalDecision).toBe("approve")
+		expect(JSON.parse(ask?.text ?? "")).toMatchObject({
+			agentChanges: [{ path: file }],
+			diff: expect.stringContaining("+agent"),
+		})
+		expect(checkpoint).toHaveBeenCalledOnce()
+		expect(before).toEqual([kind === "conflict" ? "newer\n" : "user\n"])
+	})
+
 	it("does not enqueue or start a subagent run on direct rejection", async () => {
 		const activeTask = await setupHarness({ alwaysAllowSubtasks: false, autoApprovalEnabled: true })
 		activeTask.assistantMessageContent = [makeSpawnBlock("call_reject", "Inspect routing", "Routing check")]

@@ -292,6 +292,10 @@
 			"protected": {
 				"label": "Uwzględnij pliki chronione",
 				"description": "Pozwól Zoo na tworzenie i edycję plików chronionych (takich jak .rooignore i pliki konfiguracyjne .roo/) bez konieczności zatwierdzania."
+			},
+			"agentChanges": {
+				"label": "Uwzględnij zmiany agentów",
+				"description": "Przenoś zmiany zakończonych agentów do swojego projektu bez pytania."
 			}
 		},
 		"allowlists": {
@@ -966,7 +970,7 @@
 		},
 		"SUBAGENTS": {
 			"name": "Podagenci",
-			"description": "Pozwól agentom wykonywać części zadania za pomocą własnych żądań do modelu. Mogą czytać pliki lub edytować je w osobnej kopii projektu. Ich zmiany trafiają do twojego projektu dopiero po twoim zatwierdzeniu. Aby korzystać z plików, agenci potrzebują automatycznego zatwierdzania odczytu. Mogą obowiązywać dodatkowe opłaty.",
+			"description": "Pozwól agentom wykonywać części zadania za pomocą własnych żądań do modelu. Mogą czytać pliki lub edytować je w osobnej kopii projektu. Ich zmiany trafiają do twojego projektu dopiero po twoim zatwierdzeniu lub automatycznie, jeśli zatwierdzasz je automatycznie w sekcji Zapis. Aby korzystać z plików, agenci potrzebują automatycznego zatwierdzania odczytu. Mogą obowiązywać dodatkowe opłaty.",
 			"limit": "Maksymalna liczba jednoczesnych zadań",
 			"requestLimit": "Maksymalna liczba zapytań do modelu na uruchomienie",
 			"noLimit": "Bez limitu",
