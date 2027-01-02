@@ -76,6 +76,8 @@ export class UnfinishedError extends Error {}
 export class SubagentManager {
 	private pendingWrites = new Map<Promise<void>, Owner>()
 	private runs = new Map<string, Run>()
+	// The workers that did not end yet, also of released runs, with the ID of their task.
+	private working = new Map<Promise<void>, string>()
 	// History is display-only. It cannot hold a worker slot or keep a closed task alive.
 	private history = new WeakMap<Owner, Map<string, FinishedSubagent>>()
 	// Steps stay out of the snapshot because tool results copy the snapshot into the context of the parent.
@@ -310,7 +312,9 @@ export class SubagentManager {
 			this.active++
 			run.snapshot.state = nextAgentState(run.snapshot.state, "start")
 			run.snapshot.started = Date.now()
-			void this.execute(run)
+			const work = this.execute(run)
+			this.working.set(work, run.owner.taskId)
+			void work.finally(() => this.working.delete(work))
 		}
 		this.notify()
 	}
@@ -401,6 +405,12 @@ export class SubagentManager {
 			if (run.snapshot.ended !== undefined) this.cleanUp(run)
 		}
 		this.notify()
+	}
+
+	/** Stops the agents of these tasks and waits until their workers end. */
+	async releaseTasks(taskIds: string[]) {
+		for (const { owner } of this.runs.values()) if (taskIds.includes(owner.taskId)) this.release(owner)
+		await Promise.all([...this.working].filter(([, id]) => taskIds.includes(id)).map(([work]) => work))
 	}
 
 	private cleanUp(run: Run) {

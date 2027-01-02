@@ -17,9 +17,8 @@ import { Task } from "../../task/Task"
 import { readTaskMessages } from "../../task-persistence"
 import { ClineProvider } from "../../webview/ClineProvider"
 import { WebviewFocusTracker } from "../../webview/WebviewFocusTracker"
-import { agentStorage } from "../dispatch"
 import { subagents } from "../manager"
-import { createAgentWorkspace } from "../worktree"
+import { agentStorage, createAgentWorkspace } from "../worktree"
 
 const { createMessage, disposeApi, buildApiHandlerMock } = vi.hoisted(() => {
 	const createMessage = vi.fn<ApiHandler["createMessage"]>()

@@ -18,6 +18,7 @@ import type { Task } from "../../task/Task"
 import { changeMemory } from "../../memory/store"
 import { dispatchSubagent, readChanges, readStart } from "../dispatch"
 import { subagents } from "../manager"
+import { removeTaskWorkspaces } from "../worktree"
 
 const build = vi.hoisted(() => vi.fn())
 vi.mock("../../../api", () => ({ buildApiHandler: build }))
@@ -373,6 +374,11 @@ describe("subagent tool dispatch", () => {
 			expect(await fs.readFile(path.join(repo, "a.ts"), "utf8")).toBe("const a = 1\n")
 			expect(await fs.readdir(repo)).toEqual([".git", "a.ts"])
 			expect(createMessage.mock.calls[0][0]).toContain("your own copy of the project")
+			// The copy belongs to the chat, so it is deleted with the chat.
+			await removeTaskWorkspaces(path.join(directory, "storage", "wt"), ["parent"])
+			expect(
+				(await fs.readdir(path.join(directory, "storage", "wt"))).filter((n) => n.endsWith(".json")),
+			).toEqual([])
 		})
 
 		it("lists the changes of a stopped agent", async () => {

@@ -26,6 +26,7 @@ import { Package } from "./shared/package"
 import { formatLanguage } from "./shared/language"
 import { ContextProxy } from "./core/config/ContextProxy"
 import { subagents } from "./core/subagents/manager"
+import { agentStorage, removeOldCopies } from "./core/subagents/worktree"
 import { setPersistenceTraceSink, tracePersistenceEvent } from "./core/task-persistence/persistenceTrace"
 import { ClineProvider } from "./core/webview/ClineProvider"
 import { registerCopilotModelBroadcast } from "./services/language-models/copilotModelBroadcast"
@@ -423,6 +424,11 @@ export async function activate(context: vscode.ExtensionContext) {
 			`[ModelCache] Background refresh initialization failed: ${error instanceof Error ? error.message : String(error)}`,
 		)
 	})
+
+	// Delete old copies of agents in the background. A failure must not affect the start.
+	void Promise.resolve()
+		.then(() => removeOldCopies(agentStorage(contextProxy)))
+		.catch((error) => outputChannel.appendLine(`Failed to delete old copies of agents: ${String(error)}`))
 
 	const providerFactory = new ClineProviderFactory(context, outputChannel, webviewFocusTracker)
 	return new API(outputChannel, provider, providerFactory, socketPath, enableLogging)

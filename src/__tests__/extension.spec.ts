@@ -176,6 +176,11 @@ vi.mock("../core/config/ContextProxy", () => ({
 	},
 }))
 
+vi.mock("../core/subagents/worktree", () => ({
+	agentStorage: () => "/test/wt",
+	removeOldCopies: vi.fn().mockResolvedValue(undefined),
+}))
+
 vi.mock("../integrations/editor/DiffViewProvider", () => ({
 	DIFF_VIEW_URI_SCHEME: "test-diff-scheme",
 }))
@@ -361,6 +366,15 @@ describe("extension.ts", () => {
 			}
 		},
 	)
+
+	it("deletes old copies of agents after the start", { timeout: activationTestTimeout }, async () => {
+		const { removeOldCopies } = await import("../core/subagents/worktree")
+		const { activate } = await import("../extension")
+
+		await activate(mockContext)
+
+		await vi.waitFor(() => expect(removeOldCopies).toHaveBeenCalledWith("/test/wt"))
+	})
 
 	test(
 		"shares the extension-owned focus tracker with the sidebar and code actions and disposes its listeners",

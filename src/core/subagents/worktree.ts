@@ -21,6 +21,8 @@ const workspaceSchema = z.object({
 	prefix: z.string(),
 	/** The Git tree that the copy started from. */
 	base: z.string().regex(/^[0-9a-f]{40,64}$/),
+	/** The chat that started the agent. */
+	task: z.string().optional(),
 	/** Tracked files that were not checked out (sparse checkout), so the copy does not have them. */
 	absent: z.array(z.string()),
 })
@@ -156,7 +158,13 @@ function storeGit(
 /** Creates the private Git directory and gives it the current ignore rules of the user. */
 async function prepare(store: Store) {
 	await fs.mkdir(path.join(store.home, "empty"), { recursive: true })
-	if (!(await fs.stat(store.dir).catch(() => undefined))) {
+	// Mark the store as used first, so that the cleanup of another window does not delete it now.
+	const touch = () => fs.utimes(store.dir, new Date(), new Date())
+	const found = await touch().then(
+		() => true,
+		() => false,
+	)
+	if (!found) {
 		// Another agent or window can create the same directory now, so rename a complete one.
 		const dir = `${store.dir}.${randomUUID()}.tmp`
 		await storeGit(store, ["init", "--quiet", "--bare", "--template="], { dir })
@@ -188,7 +196,7 @@ async function prepare(store: Store) {
 		await fs.writeFile(next, rules.join("\n"))
 		await fs.rename(next, exclude)
 	}
-	await fs.utimes(store.dir, new Date(), new Date())
+	await touch()
 }
 
 /** Gives each operation its own index. The kept index only makes the next operation faster. */
@@ -289,7 +297,12 @@ function noCopyReason(error: unknown) {
 	return "An agent that edits files needs a Git repository."
 }
 
-export async function createAgentWorkspace(storage: string, cwd: string, id: string): Promise<AgentWorkspace> {
+export async function createAgentWorkspace(
+	storage: string,
+	cwd: string,
+	id: string,
+	task?: string,
+): Promise<AgentWorkspace> {
 	const metadata = metadataFile(storage, id)
 	const folder = await fs.realpath(cwd)
 	let repo: string
@@ -307,7 +320,7 @@ export async function createAgentWorkspace(storage: string, cwd: string, id: str
 	if (await fs.lstat(root).catch(() => undefined)) throw new Error("This agent already has a copy of the project.")
 	const store = privateStore(path.dirname(root), repo)
 	const { tree, absent } = await snapshotProject(store)
-	const workspace = { id, repo, root, prefix: path.relative(repo, folder), base: tree, absent }
+	const workspace = { id, repo, root, prefix: path.relative(repo, folder), base: tree, absent, task }
 	try {
 		await fs.mkdir(root)
 		const options = { tree: root, index: copyIndex(workspace) }
@@ -339,6 +352,45 @@ export async function openAgentWorkspace(storage: string, id: string, use = true
 	}
 }
 
+/** The folder for the copies of editing agents. The name is short because Windows limits the length of a path. */
+export const agentStorage = (context: { globalStorageUri: { fsPath: string } }) =>
+	path.join(context.globalStorageUri.fsPath, "wt")
+
+// Zoo deletes an unused copy after this time, also if its changes are not in the project.
+const MAX_COPY_AGE_MS = 7 * 24 * 60 * 60 * 1000
+// Other data with no owner is deleted after this time.
+const MAX_ORPHAN_AGE_MS = 60 * 60 * 1000
+let removingOld: Promise<void> | undefined
+
+/** Runs the cleanup one time for each start of the extension. */
+export const removeOldCopies = (storage: string) => (removingOld ??= removeOldWorkspaces(storage, MAX_COPY_AGE_MS))
+
+/** Deletes the copies of the agents of these chats. */
+export async function removeTaskWorkspaces(storage: string, tasks: string[]) {
+	const files = await fs.readdir(storage).catch(() => [])
+	for (const name of files.filter((file) => file.endsWith(".json"))) {
+		try {
+			const workspace = await openAgentWorkspace(storage, name.slice(0, -".json".length), false)
+			if (workspace?.task && tasks.includes(workspace.task)) await removeAgentWorkspace(storage, workspace)
+		} catch (error) {
+			console.error("Failed to delete an agent workspace:", error)
+		}
+	}
+}
+
+/** A crash before the metadata file is written leaves a copy folder. */
+async function removeOrphanFolders(storage: string, maxAge: number) {
+	const entries = await fs.readdir(storage, { withFileTypes: true }).catch(() => [])
+	const known = new Set(entries.filter(({ name }) => name.endsWith(".json")).map(({ name }) => name.slice(0, 8)))
+	// A link is not a directory here, so the cleanup does not follow it.
+	for (const entry of entries) {
+		if (!entry.isDirectory() || !/^[0-9a-f]{8}$/.test(entry.name) || known.has(entry.name)) continue
+		const folder = path.join(storage, entry.name)
+		if (Date.now() - (await fs.lstat(folder)).mtimeMs < maxAge) continue
+		await fs.rm(folder, { recursive: true, force: true, maxRetries: 3 })
+	}
+}
+
 /** Deletes the copies that no task used for `maxAge` milliseconds. Other windows can still use newer copies. */
 export async function removeOldWorkspaces(storage: string, maxAge: number) {
 	const files = await fs.readdir(storage).catch(() => [])
@@ -356,7 +408,9 @@ export async function removeOldWorkspaces(storage: string, maxAge: number) {
 			console.error("Failed to delete an old agent workspace:", error)
 		}
 	}
-	await removeOldStores(storage, maxAge).catch((error) => console.error("Failed to delete old Git data:", error))
+	const orphanAge = Math.min(maxAge, MAX_ORPHAN_AGE_MS)
+	await removeOrphanFolders(storage, orphanAge).catch((error) => console.error("Failed to delete old copies:", error))
+	await removeOldStores(storage, orphanAge).catch((error) => console.error("Failed to delete old Git data:", error))
 }
 
 const earlierSchema = workspaceSchema.pick({ id: true, repo: true, root: true })
@@ -384,8 +438,13 @@ async function removeOldStores(storage: string, maxAge: number) {
 	const { home } = privateStore(real, "")
 	for (const name of await fs.readdir(home).catch(() => [])) {
 		const dir = path.join(home, name)
-		if (name === "empty" || used.has(dir) || Date.now() - (await fs.stat(dir)).mtimeMs < maxAge) continue
-		await fs.rm(dir, { recursive: true, force: true, maxRetries: 3 })
+		const unused = async (folder: string) => Date.now() - (await fs.stat(folder)).mtimeMs >= maxAge
+		if (name === "empty" || used.has(dir) || !(await unused(dir))) continue
+		// A new copy can start now. After the rename, it makes a new store, or its use time shows here.
+		const removed = `${dir}.${randomUUID()}.tmp`
+		await fs.rename(dir, removed)
+		if (await unused(removed)) await fs.rm(removed, { recursive: true, force: true, maxRetries: 3 })
+		else await fs.rename(removed, dir).catch(() => {})
 	}
 }
 

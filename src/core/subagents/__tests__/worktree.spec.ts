@@ -11,6 +11,7 @@ import {
 	openAgentWorkspace,
 	removeAgentWorkspace,
 	removeOldWorkspaces,
+	removeTaskWorkspaces,
 	unsupportedPath,
 } from "../worktree"
 
@@ -479,6 +480,50 @@ describe("agent workspaces", () => {
 		expect(await fs.readdir(storage)).toEqual([])
 		expect(git("worktree", "list").match(/zoo worktree-.*(usb|storage)/g)).toEqual([expect.stringContaining("usb")])
 		expect(await openAgentWorkspace(storage, id)).toBeUndefined()
+	})
+
+	it("deletes an unused store after one hour, but keeps one that a new copy uses now", async () => {
+		const maxAge = 7 * 24 * 60 * 60 * 1000
+		await removeAgentWorkspace(storage, await createAgentWorkspace(storage, repo, id))
+		const home = `${storage}-git`
+		const store = path.join(
+			home,
+			(await fs.readdir(home)).find((name) => name !== "empty")!,
+		)
+		const longAgo = new Date(Date.now() - 2 * 60 * 60 * 1000)
+		await fs.utimes(store, longAgo, longAgo)
+		const rename = fs.rename
+		// Another window marks the store as used just before the cleanup takes it.
+		const spy = vi.spyOn(fs, "rename").mockImplementationOnce(async (from, to) => {
+			await fs.utimes(store, new Date(), new Date())
+			await rename(from, to)
+		})
+		await removeOldWorkspaces(storage, maxAge)
+		spy.mockRestore()
+		await fs.access(store)
+		await fs.utimes(store, longAgo, longAgo)
+		await removeOldWorkspaces(storage, maxAge)
+		expect(await fs.readdir(home)).toEqual(["empty"])
+	})
+
+	it("deletes old copy folders without metadata, and does not follow links", async () => {
+		const longAgo = new Date(Date.now() - 2 * 60 * 60 * 1000)
+		for (const name of ["aaaaaaaa", "bbbbbbbb", "other"]) await put(storage, `${name}/file`, "x")
+		await fs.symlink(repo, path.join(storage, "cccccccc"), "junction")
+		await fs.symlink(repo, path.join(storage, "aaaaaaaa/link"), "junction")
+		for (const name of ["aaaaaaaa", "other"]) await fs.utimes(path.join(storage, name), longAgo, longAgo)
+		await fs.utimes(repo, longAgo, longAgo)
+		await removeOldWorkspaces(storage, 7 * 24 * 60 * 60 * 1000)
+		expect((await fs.readdir(storage)).sort()).toEqual(["bbbbbbbb", "cccccccc", "other"])
+		expect(await get("a.txt")).toBe(lines())
+	})
+
+	it("deletes the copies of the given chats only", async () => {
+		const gone = await createAgentWorkspace(storage, repo, id, "deleted")
+		const kept = await createAgentWorkspace(storage, repo, "1a1b2c3d-1111-4111-8111-111111111111", "kept")
+		await removeTaskWorkspaces(storage, ["deleted"])
+		await expect(fs.access(gone.root)).rejects.toThrow("ENOENT")
+		await fs.access(kept.root)
 	})
 
 	it("explains that a folder without Git cannot have a copy", async () => {

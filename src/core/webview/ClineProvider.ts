@@ -153,6 +153,8 @@ import { PendingActionSettlementError, Task } from "../task/Task"
 
 import { queueTelemetryConsentUpdate } from "../config/telemetryConsentQueue"
 import { webviewMessageHandler } from "./webviewMessageHandler"
+import { subagents } from "../subagents/manager"
+import { agentStorage, removeTaskWorkspaces } from "../subagents/worktree"
 import type { WebviewFocusTracker } from "./WebviewFocusTracker"
 import type { ClineMessage, MentionSegment, TodoItem } from "@roo-code/types"
 import {
@@ -255,6 +257,14 @@ function removeTaskEventListeners(listeners: WeakMap<Task, Array<() => void>>, t
 		cleanupFunctions.forEach((cleanup) => cleanup())
 		listeners.delete(task)
 	}
+}
+
+/** Runs in the background, so that a copy that cannot be deleted does not keep the chat. */
+function deleteAgentCopies(context: ContextProxy, taskIds: string[]) {
+	void subagents
+		.releaseTasks(taskIds)
+		.then(() => removeTaskWorkspaces(agentStorage(context), taskIds))
+		.catch((error) => console.error("Failed to delete the copies of the agents:", error))
 }
 
 export class ClineProvider
@@ -2896,6 +2906,8 @@ export class ClineProvider
 				this.taskTitleService.cancel(taskId, "deleted")
 			}
 
+			deleteAgentCopies(this.contextProxy, allIdsToDelete)
+
 			// Delete all tasks from state in one batch
 			await this.taskHistoryStore.deleteMany(allIdsToDelete)
 			this.recentTasksCache = undefined
@@ -2931,6 +2943,7 @@ export class ClineProvider
 		} catch (error) {
 			// If task is not found, just remove it from state
 			if (error instanceof Error && error.message === "Task not found") {
+				deleteAgentCopies(this.contextProxy, [id])
 				await this.deleteTaskFromState(id)
 				return
 			}

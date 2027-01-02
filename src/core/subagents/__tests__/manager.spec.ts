@@ -23,6 +23,27 @@ describe("SubagentManager", () => {
 		manager.dispose()
 	})
 
+	it("stops the agents of a deleted task and waits for their workers", async () => {
+		const manager = setup(2)
+		let end = () => {}
+		let signal: AbortSignal | undefined
+		manager.spawn(owner, "a", "deleted", (given) => {
+			signal = given
+			return new Promise<string>((resolve) => (end = () => resolve("")))
+		})
+		const other = { taskId: "other" }
+		const kept = manager.spawn(other, "b", "kept", () => new Promise(() => {}))
+		let ended = false
+		const released = manager.releaseTasks([owner.taskId]).then(() => (ended = true))
+		expect(signal?.aborted).toBe(true)
+		await Promise.resolve()
+		expect(ended).toBe(false)
+		end()
+		await released
+		expect(manager.status(other, [kept])[0].state).toBe("running")
+		manager.dispose()
+	})
+
 	it("ends a wait on shutdown while the result of a queued run is still being saved", async () => {
 		const manager = setup(1)
 		const task = { ...owner, persistSubagentResult: () => new Promise<void>(() => {}) }

@@ -45,11 +45,12 @@ import {
 	agentChanges,
 	agentDiff,
 	agentFolder,
+	agentStorage,
 	applyAgentChanges,
 	createAgentWorkspace,
 	openAgentWorkspace,
 	removeAgentWorkspace,
-	removeOldWorkspaces,
+	removeOldCopies,
 	saveDiff,
 	type AgentWorkspace,
 } from "./worktree"
@@ -93,24 +94,15 @@ export function readStart(task: Task, input: unknown, policy: RequestPolicySnaps
 	return { ...start, note: undefined }
 }
 
-/** The folder for the copies of editing agents. The name is short because Windows limits the length of a path. */
-export const agentStorage = (context: { globalStorageUri: vscode.Uri }) =>
-	path.join(context.globalStorageUri.fsPath, "wt")
-
 const EDIT_DENIED = "The current mode or settings do not allow an agent to edit files."
 const COPY_GONE = "The copy of this agent no longer exists. Start a new agent."
-// Zoo deletes an unused copy after this time, also if its changes are not in the project.
-const MAX_COPY_AGE_MS = 7 * 24 * 60 * 60 * 1000
-let removingOld: Promise<void> | undefined
-
 const CONFLICT_DIFF_LIMIT = 20_000
 const shorten = (text: string, limit: number) =>
 	text.length > limit ? text.slice(0, limit) + "\n[The rest of the diff is not shown.]" : text
 
-async function createCopy(storage: string, cwd: string, id: string) {
-	removingOld ??= removeOldWorkspaces(storage, MAX_COPY_AGE_MS)
-	await removingOld
-	return createAgentWorkspace(storage, cwd, id).catch((error) => {
+async function createCopy(storage: string, cwd: string, id: string, task: string) {
+	await removeOldCopies(storage)
+	return createAgentWorkspace(storage, cwd, id, task).catch((error) => {
 		if (error instanceof OperationError) throw error
 		// The text of a Git error contains private paths.
 		console.error("Failed to create the copy for a subagent:", error)
@@ -377,7 +369,7 @@ export async function dispatchSubagent(
 					// A new object also has the changes that the user already applied.
 					const current = copy && (await openAgentWorkspace(storage, id))
 					if (copy && !current) throw new Error(COPY_GONE)
-					copy = current ?? (await createCopy(storage, task.cwd, id))
+					copy = current ?? (await createCopy(storage, task.cwd, id, task.taskId))
 					folder = agentFolder(copy)
 					if (!current) report({ changes: [] })
 				}

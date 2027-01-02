@@ -14,8 +14,15 @@ import { ProfileValidator } from "../../../shared/ProfileValidator"
 import { ClineProvider } from "../ClineProvider"
 import { safeWriteJson } from "../../../utils/safeWriteJson"
 import { ShadowCheckpointService } from "../../../services/checkpoints/ShadowCheckpointService"
+import { subagents } from "../../subagents/manager"
+import { removeTaskWorkspaces } from "../../subagents/worktree"
 
 // Mock setup
+vi.mock("../../subagents/worktree", async (importOriginal) => ({
+	...(await importOriginal<typeof import("../../subagents/worktree")>()),
+	removeTaskWorkspaces: vi.fn(),
+}))
+
 vi.mock("p-wait-for", () => ({
 	__esModule: true,
 	default: vi.fn().mockResolvedValue(undefined),
@@ -1298,6 +1305,21 @@ describe("ClineProvider Task History Synchronization", () => {
 
 			await expect(provider.deleteTaskWithId(".")).rejects.toThrow("Invalid task ID")
 			expect(getTask).not.toHaveBeenCalled()
+		})
+
+		it("deletes the chat also if a copy of its agents cannot be deleted", async () => {
+			await provider.updateTaskHistory(createHistoryItem({ id: "parent", task: "Parent" }), { broadcast: false })
+			vi.spyOn(ShadowCheckpointService, "deleteTask").mockResolvedValue(undefined)
+			const release = vi.spyOn(subagents, "releaseTasks")
+			vi.mocked(removeTaskWorkspaces).mockRejectedValueOnce(new Error("locked"))
+
+			await provider.deleteTaskWithId("parent")
+
+			await vi.waitFor(() =>
+				expect(removeTaskWorkspaces).toHaveBeenCalledExactlyOnceWith(expect.any(String), ["parent"]),
+			)
+			expect(release).toHaveBeenCalledExactlyOnceWith(["parent"])
+			expect(provider.taskHistoryStore.get("parent")).toBeUndefined()
 		})
 
 		it("skips unsafe child IDs when deleting a valid task", async () => {
