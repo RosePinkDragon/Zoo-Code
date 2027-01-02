@@ -968,6 +968,7 @@
 			"description": "Permite que los agentes hagan partes de una tarea con sus propias solicitudes al modelo. Pueden leer archivos o editarlos en una copia separada del proyecto. Sus cambios solo pasan a tu proyecto después de que los apruebes. Para usar archivos, los agentes necesitan la aprobación automática de lectura. Pueden aplicarse cargos adicionales.",
 			"limit": "Máximo de ejecuciones simultáneas",
 			"requestLimit": "Máximo de solicitudes al modelo por ejecución",
+			"noLimit": "Sin límite",
 			"show": "Mostrar subagentes"
 		},
 		"DYNAMIC_THINKING_EFFORT": {

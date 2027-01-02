@@ -967,6 +967,7 @@
 			"description": "Laat agents delen van een taak uitvoeren met eigen modelverzoeken. Ze kunnen bestanden lezen of ze bewerken in een aparte kopie van het project. Hun wijzigingen komen pas in je project nadat je ze hebt goedgekeurd. Om bestanden te gebruiken hebben agents automatische leesgoedkeuring nodig. Er kunnen extra kosten gelden.",
 			"limit": "Maximaal aantal gelijktijdige taken",
 			"requestLimit": "Maximaal aantal modelverzoeken per uitvoering",
+			"noLimit": "Geen limiet",
 			"show": "Subagenten tonen"
 		},
 		"DYNAMIC_THINKING_EFFORT": {

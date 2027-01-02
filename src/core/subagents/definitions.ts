@@ -70,7 +70,9 @@ export const agentDefinitions = [
 			"so use this tool instead of a new agent to correct, extend or continue its work. " +
 			"For example, send the findings of a review agent to the agent that did the work. " +
 			"Only an agent that started with edit can change files. " +
-			"A finished agent starts again with a full request limit. " +
+			"A finished agent starts again, with a new request limit if one is set. " +
+			"If an agent ended before its task was complete (limit, stuck, silence or length), " +
+			"continue it with this tool yourself. Do not start a new agent and do not ask the user. " +
 			"An active agent gets the message before its next request. Use wait_agent to get the new result.",
 		{
 			id: { type: "string", description: "The ID that spawn_agent returned for this run." },

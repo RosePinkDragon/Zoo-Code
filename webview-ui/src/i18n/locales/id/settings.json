@@ -966,6 +966,7 @@
 			"description": "Izinkan agen mengerjakan bagian dari tugas dengan permintaan model sendiri. Agen dapat membaca file, atau mengeditnya di salinan proyek yang terpisah. Perubahannya baru masuk ke proyekmu setelah kamu menyetujuinya. Untuk menggunakan file, agen memerlukan persetujuan baca otomatis. Biaya tambahan dapat berlaku.",
 			"limit": "Jumlah maksimum tugas bersamaan",
 			"requestLimit": "Maksimum permintaan model per proses",
+			"noLimit": "Tanpa batas",
 			"show": "Tampilkan subagen"
 		},
 		"DYNAMIC_THINKING_EFFORT": {

@@ -123,14 +123,20 @@ describe("subagent research", () => {
 		const request = options([])
 		request.api.createMessage
 			.mockReset()
+			// A new path each time. The same call again and again ends a stuck run.
 			.mockImplementation((_prompt: string, _messages: unknown, metadata: { tools?: unknown }) =>
 				metadata.tools
 					? asyncStreamFrom([
-							{ type: "tool_call", id: "call", name: "read_file", arguments: '{"path":"file"}' },
+							{
+								type: "tool_call",
+								id: "call",
+								name: "read_file",
+								arguments: JSON.stringify({ path: `file${request.reserve.mock.calls.length}` }),
+							},
 						])
 					: asyncStreamFrom([{ type: "text", text: "a".repeat(25000) }]),
 			)
-		const result = await runAgent(request)
+		const result = await runAgent({ ...request, requestLimit: 12 })
 		expect(result).toContain("[Output truncated]")
 		expect(result.length).toBeLessThanOrEqual(12000)
 		expect(request.reserve).toHaveBeenCalledTimes(12)
@@ -141,15 +147,21 @@ describe("subagent research", () => {
 		const request = options([])
 		request.api.createMessage
 			.mockReset()
+			// A new path each time. The same call again and again ends a stuck run.
 			.mockImplementation((_prompt: string, _messages: unknown, metadata: { tool_choice?: string }) =>
 				metadata.tool_choice === "none"
 					? asyncStreamFrom([{ type: "text", text: "summary" }])
 					: asyncStreamFrom([
 							{ type: "thinking_complete", thinking: "original", signature: "signature" },
-							{ type: "tool_call", id: "call", name: "read_file", arguments: '{"path":"file"}' },
+							{
+								type: "tool_call",
+								id: "call",
+								name: "read_file",
+								arguments: JSON.stringify({ path: `file${request.reserve.mock.calls.length}` }),
+							},
 						]),
 			)
-		await expect(runAgent(request)).resolves.toBe("summary")
+		await expect(runAgent({ ...request, requestLimit: 12 })).resolves.toBe("summary")
 		const calls = request.api.createMessage.mock.calls
 		expect(calls).toHaveLength(12)
 		const [prompt, history, metadata] = calls[11]
@@ -283,7 +295,7 @@ describe("subagent research", () => {
 			})
 			.mockImplementationOnce(reply({ type: "text", text: "first" }))
 			.mockImplementationOnce(reply({ type: "text", text: "second" }))
-		const run = { ...request, conversation, takeMessages: () => inbox.splice(0) }
+		const run = { ...request, requestLimit: 12, conversation, takeMessages: () => inbox.splice(0) }
 		expect(await runAgent(run)).toBe("first")
 		// Strict templates reject a user message directly after a tool message.
 		const sent = convertToOpenAiMessages(conversation.messages.slice(0, 3))

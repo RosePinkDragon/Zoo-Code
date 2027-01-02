@@ -968,6 +968,7 @@
 			"description": "Consente agli agenti di svolgere parti di un'attività con le proprie richieste al modello. Possono leggere file o modificarli in una copia separata del progetto. Le loro modifiche entrano nel tuo progetto solo dopo la tua approvazione. Per usare i file, gli agenti richiedono l'approvazione automatica della lettura. Potrebbero essere applicati costi aggiuntivi.",
 			"limit": "Numero massimo di esecuzioni simultanee",
 			"requestLimit": "Numero massimo di richieste al modello per esecuzione",
+			"noLimit": "Nessun limite",
 			"show": "Mostra sottoagenti"
 		},
 		"DYNAMIC_THINKING_EFFORT": {

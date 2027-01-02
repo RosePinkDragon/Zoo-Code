@@ -159,7 +159,7 @@
 			"rateLimit": "El servidor del model està ocupat. Es tornarà a provar d'aquí a {{seconds}} s."
 		},
 		"stopReasons": {
-			"timeout": "L’execució ha arribat al límit de {{minutes}} minuts.",
+			"timeout": "L'execució s'ha aturat perquè no ha passat res durant {{minutes}} minuts.",
 			"disabled": "Els subagents s’han desactivat a la configuració experimental."
 		}
 	},

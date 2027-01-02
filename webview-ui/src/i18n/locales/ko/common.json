@@ -143,7 +143,7 @@
 			"rateLimit": "모델 서버가 혼잡합니다. {{seconds}}초 후에 다시 시도합니다."
 		},
 		"stopReasons": {
-			"timeout": "실행 시간 {{minutes}}분을 초과했습니다.",
+			"timeout": "{{minutes}}분 동안 아무 일도 없어 실행이 중지되었습니다.",
 			"disabled": "실험실에서 서브 에이전트가 꺼졌습니다."
 		}
 	},

@@ -1,3 +1,4 @@
+import { subagentRequestLimitSchema } from "../experiment.js"
 import { experimentIds, experimentIdsSchema, experimentsSchema } from "../experiment.js"
 import { globalSettingsSchema } from "../global-settings.js"
 
@@ -32,5 +33,12 @@ describe("removed customTools experiment", () => {
 		expect(result.success).toBe(true)
 		expect(result.data?.experiments).toEqual({ imageGeneration: true })
 		expect(result.data?.disabledTools).toEqual(["custom_tool", "read_file"])
+	})
+})
+
+describe("subagent request limit", () => {
+	it("accepts no limit and the numbers that a user saved before", () => {
+		for (const limit of [0, 2, 6, 12, 50, 200]) expect(subagentRequestLimitSchema.parse(limit)).toBe(limit)
+		for (const limit of [-1, 1, 201, 2.5]) expect(subagentRequestLimitSchema.safeParse(limit).success).toBe(false)
 	})
 })

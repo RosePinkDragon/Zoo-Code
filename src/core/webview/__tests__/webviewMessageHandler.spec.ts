@@ -6572,12 +6572,12 @@ describe("webviewMessageHandler - experiments", () => {
 		else expect(mockClineProvider.contextProxy.setValue).not.toHaveBeenCalled()
 	})
 
-	it.each([2, 50, 1, 51, 2.5])("validates the subagent request limit %s", async (limit) => {
+	it.each([0, 2, 50, 200, 1, 201, 2.5])("validates the subagent request limit %s", async (limit) => {
 		await webviewMessageHandler(mockClineProvider, {
 			type: "updateSettings",
 			updatedSettings: { subagentRequestLimit: limit },
 		})
-		if (limit === 2 || limit === 50)
+		if ([0, 2, 50, 200].includes(limit))
 			expect(mockClineProvider.contextProxy.setValue).toHaveBeenCalledWith("subagentRequestLimit", limit)
 		else expect(mockClineProvider.contextProxy.setValue).not.toHaveBeenCalled()
 	})

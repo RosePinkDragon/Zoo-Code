@@ -151,7 +151,7 @@ describe("subagent context limits", () => {
 			"too long for the context window of the model. The run ended",
 		)
 		expect(options.reserve).toHaveBeenCalledTimes(8)
-		expect(options.report).toHaveBeenLastCalledWith({ output: "so far" })
+		expect(options.report).toHaveBeenLastCalledWith({ output: "so far", unfinished: expect.any(String) })
 	})
 
 	it("keeps a message of the main agent, also after a follow-up", async () => {

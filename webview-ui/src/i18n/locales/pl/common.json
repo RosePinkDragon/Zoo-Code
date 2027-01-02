@@ -167,7 +167,7 @@
 			"rateLimit": "Serwer modelu jest zajęty. Ponowna próba za {{seconds}} s."
 		},
 		"stopReasons": {
-			"timeout": "Uruchomienie osiągnęło limit {{minutes}} minut.",
+			"timeout": "Uruchomienie zatrzymano, ponieważ przez {{minutes}} minut nic się nie działo.",
 			"disabled": "Podagenci zostali wyłączeni w ustawieniach eksperymentalnych."
 		}
 	},

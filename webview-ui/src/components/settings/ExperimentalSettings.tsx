@@ -159,7 +159,7 @@ export const ExperimentalSettings = ({
 													.sort((a, b) => a - b)
 													.map((limit) => (
 														<option key={limit} value={limit}>
-															{limit}
+															{limit || t("settings:experimental.SUBAGENTS.noLimit")}
 														</option>
 													))}
 											</select>

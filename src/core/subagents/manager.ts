@@ -7,7 +7,7 @@ import {
 	type FinishedSubagent,
 	type SubagentSnapshot,
 	type SubagentStep,
-	subagentTimeLimit,
+	SUBAGENT_SILENCE_MINUTES,
 } from "@roo-code/types"
 import type { ApiMessage } from "../task-persistence/apiMessages"
 import { readFinishedSubagents } from "./history"
@@ -15,7 +15,10 @@ import { readFinishedSubagents } from "./history"
 type State = SubagentSnapshot["state"]
 type Owner = { readonly taskId: string; persistSubagentResult?: (approval: ClineMessage) => Promise<void> }
 export type SubagentChange = Partial<
-	Pick<SubagentSnapshot, "activity" | "output" | "tokens" | "phase" | "request" | "changes" | "live"> & {
+	Pick<
+		SubagentSnapshot,
+		"activity" | "output" | "tokens" | "phase" | "request" | "changes" | "live" | "unfinished"
+	> & {
 		step: Omit<SubagentStep, "id">
 	}
 >
@@ -38,6 +41,8 @@ export interface UserMessages {
 function forModel(snapshot: SubagentSnapshot): SubagentSnapshot {
 	const copy = { ...snapshot }
 	delete copy.live
+	if (copy.unfinished && copy.ended !== undefined)
+		copy.unfinished += " message_agent can continue this agent with its history and its copy."
 	return copy
 }
 interface Run {
@@ -269,7 +274,16 @@ export class SubagentManager {
 		run.unread = false
 		run.controller = new AbortController()
 		Object.assign(snapshot, { state: "queued", output: "", activity: "" })
-		for (const key of ["started", "ended", "error", "stopReason", "request", "phase", "live"] as const)
+		for (const key of [
+			"started",
+			"ended",
+			"error",
+			"stopReason",
+			"unfinished",
+			"request",
+			"phase",
+			"live",
+		] as const)
 			delete snapshot[key]
 	}
 
@@ -322,7 +336,13 @@ export class SubagentManager {
 	private async execute(run: Run) {
 		let answered = false
 		const { snapshot, controller } = run
-		const timer = setTimeout(() => this.cancel(run, "timeout"), subagentTimeLimit(snapshot.requestLimit))
+		let timer: ReturnType<typeof setTimeout> | undefined
+		// Each report shows that the run is not silent.
+		const restartTimer = () => {
+			clearTimeout(timer)
+			timer = setTimeout(() => this.cancel(run, "timeout"), SUBAGENT_SILENCE_MINUTES * 60_000)
+		}
+		restartTimer()
 		try {
 			const result = await run.worker(
 				controller.signal,
@@ -334,6 +354,7 @@ export class SubagentManager {
 						this.notify()
 					}
 					if (snapshot.state !== "running") return
+					restartTimer()
 					if (step) this.addStep(run, step)
 					Object.assign(snapshot, change)
 					this.notify()
@@ -378,6 +399,7 @@ export class SubagentManager {
 		if (next === snapshot.state) return
 		snapshot.state = next
 		snapshot.stopReason = reason
+		if (reason === "timeout") snapshot.unfinished = `The run was silent for ${SUBAGENT_SILENCE_MINUTES} minutes.`
 		if (next === "cancelled") {
 			snapshot.ended = Date.now()
 		}

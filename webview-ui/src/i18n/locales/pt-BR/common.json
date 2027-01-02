@@ -159,7 +159,7 @@
 			"rateLimit": "O servidor do modelo está ocupado. Nova tentativa em {{seconds}} s."
 		},
 		"stopReasons": {
-			"timeout": "A execução atingiu o limite de {{minutes}} minutos.",
+			"timeout": "A execução parou porque nada aconteceu por {{minutes}} minutos.",
 			"disabled": "Os subagentes foram desativados nas configurações experimentais."
 		}
 	},

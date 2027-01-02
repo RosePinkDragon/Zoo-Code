@@ -151,7 +151,7 @@
 			"rateLimit": "Model sunucusu meşgul. {{seconds}} sn sonra yeniden denenecek."
 		},
 		"stopReasons": {
-			"timeout": "Çalıştırma {{minutes}} dakikalık sınıra ulaştı.",
+			"timeout": "{{minutes}} dakika boyunca hiçbir şey olmadığı için çalışma durduruldu.",
 			"disabled": "Alt ajanlar Deneysel ayarlarda devre dışı bırakıldı."
 		}
 	},

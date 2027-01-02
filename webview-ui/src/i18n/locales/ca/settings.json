@@ -968,6 +968,7 @@
 			"description": "Permet que els agents facin parts d'una tasca amb les seves pròpies peticions al model. Poden llegir fitxers o editar-los en una còpia separada del projecte. Els seus canvis només passen al teu projecte després que els aprovis. Per utilitzar fitxers, els agents necessiten l'aprovació automàtica de lectura. Es poden aplicar càrrecs addicionals.",
 			"limit": "Nombre màxim d'execucions simultànies",
 			"requestLimit": "Màxim de peticions al model per execució",
+			"noLimit": "Sense límit",
 			"show": "Mostra els subagents"
 		},
 		"DYNAMIC_THINKING_EFFORT": {

@@ -5301,7 +5301,7 @@ describe("ClineProvider", () => {
 		for (const state of [await provider.getState(), await provider.getStateToPostToWebview()]) {
 			expect(state.experiments.subagents).toBe(enabled ?? false)
 			expect(state.subagentMaxConcurrency).toBe(limit ?? 2)
-			expect(state.subagentRequestLimit).toBe(limit ? 30 : 12)
+			expect(state.subagentRequestLimit).toBe(limit ? 30 : 0)
 		}
 	})
 

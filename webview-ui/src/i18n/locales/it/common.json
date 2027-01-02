@@ -159,7 +159,7 @@
 			"rateLimit": "Il server del modello è occupato. Nuovo tentativo tra {{seconds}} s."
 		},
 		"stopReasons": {
-			"timeout": "L’esecuzione ha raggiunto il limite di {{minutes}} minuti.",
+			"timeout": "L'esecuzione si è fermata perché non è successo nulla per {{minutes}} minuti.",
 			"disabled": "I sottoagenti sono stati disabilitati nelle impostazioni sperimentali."
 		}
 	},

@@ -151,7 +151,7 @@
 			"rateLimit": "De modelserver is druk. Nieuwe poging over {{seconds}} s."
 		},
 		"stopReasons": {
-			"timeout": "De uitvoering heeft de limiet van {{minutes}} minuten bereikt.",
+			"timeout": "De run is gestopt omdat er {{minutes}} minuten niets gebeurde.",
 			"disabled": "Subagenten zijn uitgeschakeld in de experimentele instellingen."
 		}
 	},

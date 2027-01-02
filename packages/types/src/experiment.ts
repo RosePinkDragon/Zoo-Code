@@ -42,14 +42,13 @@ export const DEFAULT_SUBAGENT_CONCURRENCY = 2
 export const MAX_SUBAGENT_CONCURRENCY = 8
 export const subagentConcurrencySchema = z.number().int().min(1).max(MAX_SUBAGENT_CONCURRENCY)
 
-/** The number of model requests that one subagent can make. The last one is for its summary. */
-export const DEFAULT_SUBAGENT_REQUEST_LIMIT = 12
-export const SUBAGENT_REQUEST_LIMITS = [6, 12, 20, 30, 50] as const
-export const subagentRequestLimitSchema = z.number().int().min(2).max(50)
+/** The number of model requests that one subagent can make. The last one is for its summary. 0 is no limit. */
+export const DEFAULT_SUBAGENT_REQUEST_LIMIT = 0
+export const SUBAGENT_REQUEST_LIMITS = [0, 20, 50, 100, 200] as const
+export const subagentRequestLimitSchema = z.union([z.literal(0), z.number().int().min(2).max(200)])
 
-/** The time limit of one run in milliseconds, in whole minutes. The default request limit gives ten minutes. */
-export const subagentTimeLimit = (requestLimit = DEFAULT_SUBAGENT_REQUEST_LIMIT) =>
-	Math.ceil((Math.max(DEFAULT_SUBAGENT_REQUEST_LIMIT, requestLimit) * 50) / 60) * 60_000
+/** A run stops after this time without data from the model and without a finished tool. */
+export const SUBAGENT_SILENCE_MINUTES = 10
 
 export const subagentChangeSchema = z.object({
 	path: z.string().max(4096),
@@ -94,6 +93,8 @@ export interface SubagentStep {
 export interface SubagentSnapshot extends Omit<FinishedSubagent, "state" | "ended"> {
 	state: "queued" | "running" | "stopping" | FinishedSubagent["state"]
 	ended?: number
+	/** Why the run ended before its task was complete. Only the parent model reads it. */
+	unfinished?: string
 	/** The open model request. Only a running agent has it. `received` is the time of the last data. */
 	live?: { since: number; received?: number; thinking?: boolean }
 	/** The monitor receives the steps of the selected run only. */

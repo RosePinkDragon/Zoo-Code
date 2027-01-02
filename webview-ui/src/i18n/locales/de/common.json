@@ -151,7 +151,7 @@
 			"rateLimit": "Der Modellserver ist ausgelastet. Neuer Versuch in {{seconds}} s."
 		},
 		"stopReasons": {
-			"timeout": "Die Ausführung hat das {{minutes}}-Minuten-Limit erreicht.",
+			"timeout": "Der Lauf wurde beendet, weil {{minutes}} Minuten lang nichts passiert ist.",
 			"disabled": "Subagenten wurden in den experimentellen Einstellungen deaktiviert."
 		}
 	},

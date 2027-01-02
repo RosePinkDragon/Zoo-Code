@@ -17,12 +17,7 @@ import {
 } from "lucide-react"
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
-import {
-	DEFAULT_SUBAGENT_REQUEST_LIMIT,
-	subagentTimeLimit,
-	type SubagentSnapshot as Agent,
-	type SubagentStep as Step,
-} from "@roo-code/types"
+import { SUBAGENT_SILENCE_MINUTES, type SubagentSnapshot as Agent, type SubagentStep as Step } from "@roo-code/types"
 import type { TFunction } from "i18next"
 import { FALLBACK_LANGUAGE } from "../i18n/setup"
 import { LanguageTranslationProvider, useAppTranslation } from "../i18n/TranslationContext"
@@ -191,7 +186,7 @@ function Detail({ agent, now }: { agent: Agent; now: number }) {
 	const reason =
 		agent.stopReason === "timeout"
 			? t("common:subagents.stopReasons.timeout", {
-					minutes: subagentTimeLimit(agent.requestLimit) / 60_000,
+					minutes: SUBAGENT_SILENCE_MINUTES,
 				})
 			: agent.stopReason === "disabled"
 				? t("common:subagents.stopReasons.disabled")
@@ -229,9 +224,8 @@ function Detail({ agent, now }: { agent: Agent; now: number }) {
 					<div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded bg-vscode-list-hoverBackground px-3 py-2 text-sm">
 						<span className="inline-flex items-center gap-1.5">
 							<Activity className="size-3.5" />
-							{agent.state === "running" ? phase : t("common:subagents.phases.request")}{" "}
-							{agent.request &&
-								agent.request + "/" + (agent.requestLimit ?? DEFAULT_SUBAGENT_REQUEST_LIMIT)}
+							{agent.state === "running" ? phase : t("common:subagents.phases.request")} {agent.request}
+							{agent.request && agent.requestLimit ? "/" + agent.requestLimit : null}
 						</span>
 						{silent && (
 							<span

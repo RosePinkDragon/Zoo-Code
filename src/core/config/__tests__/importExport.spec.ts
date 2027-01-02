@@ -540,6 +540,31 @@ describe("importExport", () => {
 			)
 		})
 
+		it.each([0, 120])("keeps a subagent request limit of %i through export and import", async (limit) => {
+			const profiles = { currentApiConfigName: "default", apiConfigs: {} }
+			;(vscode.window.showSaveDialog as Mock).mockResolvedValue({ fsPath: "/mock/path/export.json" })
+			mockProviderSettingsManager.export.mockResolvedValue(profiles)
+			mockContextProxy.export.mockResolvedValue({ subagentRequestLimit: limit })
+			await exportSettings({
+				providerSettingsManager: mockProviderSettingsManager,
+				contextProxy: mockContextProxy,
+			})
+
+			;(vscode.window.showOpenDialog as Mock).mockResolvedValue([{ fsPath: "/mock/path/export.json" }])
+			;(fs.readFile as Mock).mockResolvedValue(JSON.stringify((safeWriteJson as Mock).mock.calls.at(-1)?.[1]))
+			mockProviderSettingsManager.listConfig.mockResolvedValue([])
+			const result = await importSettings({
+				providerSettingsManager: mockProviderSettingsManager,
+				contextProxy: mockContextProxy,
+				customModesManager: mockCustomModesManager,
+			})
+
+			expect(result.success).toBe(true)
+			expect(mockContextProxy.setValues).toHaveBeenCalledWith(
+				expect.objectContaining({ subagentRequestLimit: limit }),
+			)
+		})
+
 		it("should import settings successfully when globalSettings key is missing", async () => {
 			;(vscode.window.showOpenDialog as Mock).mockResolvedValue([{ fsPath: "/mock/path/settings.json" }])
 

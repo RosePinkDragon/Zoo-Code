@@ -27,6 +27,34 @@ function describe(name: string, input: unknown, content: string) {
 	return `${REMOVED} ${name} ${typeof path === "string" ? path.slice(0, 200) : ""}${lines}. Read it again if you need it.]`
 }
 
+/** True if a result after `from` shows that this call gave the same result before. A removed result differs. */
+export function isRepeated(
+	messages: Message[],
+	from: number,
+	call: { name: string; input: unknown; content: string },
+	appended: Appended,
+) {
+	const input = JSON.stringify(call.input)
+	return messages.slice(from).some(({ content }, index) => {
+		const calls = messages[from + index - 1]?.content
+		if (!Array.isArray(content) || !Array.isArray(calls)) return false
+		return content.some((block) => {
+			if (block.type !== "tool_result" || typeof block.content !== "string") return false
+			const kept = appended.get(block)?.length ?? 0
+			return (
+				block.content.slice(0, block.content.length - kept) === call.content &&
+				calls.some(
+					(b) =>
+						b.type === "tool_use" &&
+						b.id === block.tool_use_id &&
+						b.name === call.name &&
+						JSON.stringify(b.input) === input,
+				)
+			)
+		})
+	})
+}
+
 /**
  * Replaces the oldest tool results with a short note, until about `excess` characters are free.
  * The results of the last answer stay, unless the server refused the request (`refused`). Then the

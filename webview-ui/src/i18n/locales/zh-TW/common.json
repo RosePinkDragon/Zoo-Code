@@ -143,7 +143,7 @@
 			"rateLimit": "模型伺服器忙碌中。{{seconds}} 秒後重試。"
 		},
 		"stopReasons": {
-			"timeout": "執行已達到 {{minutes}} 分鐘上限。",
+			"timeout": "{{minutes}} 分鐘內沒有任何進展，執行已停止。",
 			"disabled": "已在實驗性設定中停用子代理程式。"
 		}
 	},

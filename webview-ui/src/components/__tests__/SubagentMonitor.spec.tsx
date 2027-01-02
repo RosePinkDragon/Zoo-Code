@@ -182,7 +182,7 @@ it("preserves Korean translations, empty states, stop reasons, and plural token 
 		)
 	})
 
-	expect(screen.getByText("실행 시간 10분을 초과했습니다.")).toBeInTheDocument()
+	expect(screen.getByText("10분 동안 아무 일도 없어 실행이 중지되었습니다.")).toBeInTheDocument()
 	expect(screen.getByText("마지막 응답")).toBeInTheDocument()
 	expect(screen.getByText("1,200 토큰")).toBeInTheDocument()
 
@@ -303,14 +303,20 @@ it("shows the steps of a live run and hides the live text that they repeat", () 
 	expect(screen.queryByText("Find the login")).toBeNull()
 })
 
-it("shows the time limit that belongs to the request limit", () => {
+it("shows the request number with its limit, if one is set, and why a silent run stopped", () => {
 	render(<SubagentMonitor />)
 	const agent = { id: "one", parent: "p", title: "Slow", activity: "", tokens: 0, output: "" }
-	act(() => {
-		const agents = [{ ...agent, state: "cancelled", stopReason: "timeout", requestLimit: 20 }]
-		window.dispatchEvent(new MessageEvent("message", { data: { type: "subagentSnapshot", agents } }))
-	})
-	expect(screen.getByRole("alert")).toHaveTextContent("The run reached its 17-minute limit.")
+	const update = (change: object) =>
+		act(() => {
+			const agents = [{ ...agent, state: "running", phase: "request", request: 14, ...change }]
+			window.dispatchEvent(new MessageEvent("message", { data: { type: "subagentSnapshot", agents } }))
+		})
+	update({ requestLimit: 0 })
+	expect(screen.getByText(/^Model request/)).toHaveTextContent(/^Model request 14$/)
+	update({ requestLimit: 20 })
+	expect(screen.getByText(/^Model request/)).toHaveTextContent(/^Model request 14\/20$/)
+	update({ state: "cancelled", stopReason: "timeout" })
+	expect(screen.getByRole("alert")).toHaveTextContent("nothing happened for 10 minutes.")
 })
 
 it("shows that the model thinks, and for how long it sent no data", () => {

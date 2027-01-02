@@ -143,7 +143,7 @@
 			"rateLimit": "Máy chủ mô hình đang bận. Sẽ thử lại sau {{seconds}} giây."
 		},
 		"stopReasons": {
-			"timeout": "Lượt chạy đã đạt giới hạn {{minutes}} phút.",
+			"timeout": "Lượt chạy đã dừng vì không có gì xảy ra trong {{minutes}} phút.",
 			"disabled": "Tác nhân phụ đã bị tắt trong cài đặt Thử nghiệm."
 		}
 	},

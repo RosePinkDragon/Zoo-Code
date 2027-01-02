@@ -151,7 +151,7 @@
 			"rateLimit": "The model server is busy. Trying again in {{seconds}} seconds."
 		},
 		"stopReasons": {
-			"timeout": "The run reached its {{minutes}}-minute limit.",
+			"timeout": "The run stopped because nothing happened for {{minutes}} minutes.",
 			"disabled": "Subagents were disabled in Experimental settings."
 		}
 	},
