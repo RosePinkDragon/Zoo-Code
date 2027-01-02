@@ -421,14 +421,14 @@ describe("subagent research", () => {
 		}
 	})
 
-	it("reports incomplete reads and searches beyond the scan limit", async () => {
+	it("reads a large file by offset and reports searches beyond the scan limit", async () => {
 		const root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "agent-")))
 		try {
 			await fs.writeFile(path.join(root, "large"), "line\n".repeat(60000) + "needle")
 			const signal = new AbortController().signal
 			expect(
 				await inspectWorkspace(root, "read_file", { path: "large", offset: 60001 }, () => true, signal),
-			).toContain("Scan incomplete")
+			).toBe("needle")
 			expect(
 				await inspectWorkspace(root, "search_files", { path: ".", query: "needle" }, () => true, signal),
 			).toContain("Scan incomplete")

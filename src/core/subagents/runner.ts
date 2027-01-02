@@ -319,7 +319,7 @@ export async function runAgent(options: Options) {
 					? {
 							tools: workspaceTools(allowed),
 							tool_choice: summary ? ("none" as const) : ("auto" as const),
-							parallelToolCalls: false,
+							parallelToolCalls: true,
 						}
 					: {}),
 				store: false,

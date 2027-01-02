@@ -510,6 +510,7 @@ export async function dispatchSubagent(
 									!context.getGlobalState("disabledTools")?.includes(reading) &&
 									(file === root || canAccess(task, path.relative(root, file))),
 								signal,
+								api.getModel().info.contextWindow,
 							)
 						},
 					})
