@@ -734,6 +734,16 @@ describe("MistralHandler", () => {
 		expect(mockCaptureException.mock.calls[0][0].message).toContain("42")
 	})
 
+	it("keeps the HTTP status of a failed request", async () => {
+		mockCreate.mockImplementationOnce(async () => {
+			throw Object.assign(new Error("Too many requests"), { statusCode: 429 })
+		})
+
+		await expect(
+			collectStream(handler.createMessage("system", [{ role: "user", content: "hello" }])),
+		).rejects.toMatchObject({ message: "Mistral completion error: Too many requests", status: 429 })
+	})
+
 	describe("native tool calling", () => {
 		const systemPrompt = "You are a helpful assistant."
 		const messages: Anthropic.Messages.MessageParam[] = [

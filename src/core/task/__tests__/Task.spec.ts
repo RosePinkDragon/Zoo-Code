@@ -56,6 +56,7 @@ import { attemptCompletionTool } from "../../tools/AttemptCompletionTool"
 import { writeToFileTool } from "../../tools/WriteToFileTool"
 import { manageContext } from "../../context-management"
 import * as buildTools from "../build-tools"
+import { rateLimitKey, waitForRateLimit } from "../../subagents/rate-limit"
 
 type TaskTestAccess = {
 	getSystemPrompt: (
@@ -678,6 +679,29 @@ describe("Cline", () => {
 			vi.spyOn(getTaskTestAccess(task), "presentAssistantMessageSafe").mockImplementation(() => {})
 			return task
 		}
+
+		it.each([
+			["the server's wait time", { "retry-after": "40" }, 40_000],
+			["its own delay without one", {}, 5000],
+		])("lets subagents wait for %s after a 429", async (_name, headers, wait) => {
+			const task = await createAutoApprovedTask()
+			const config = { ...mockApiConfig, anthropicBaseUrl: "http://limited-" + wait }
+			Object.assign(task, { apiConfiguration: config })
+			vi.spyOn(Math, "random").mockReturnValue(0)
+			const error = Object.assign(new Error("busy"), { status: 429, headers })
+
+			await getTaskTestAccess(task).backoffAndAnnounce(0, error)
+
+			// `delay` is mocked here, so the callback has to end the wait.
+			let waited = 0
+			await expect(
+				waitForRateLimit(rateLimitKey(config), new AbortController().signal, (ms) => {
+					waited = ms
+					throw new Error("seen")
+				}),
+			).rejects.toThrow("seen")
+			expect(Math.ceil(waited / 1000)).toBe(wait / 1000)
+		})
 
 		it("asks once instead of auto-retrying, even with auto-approval", async () => {
 			const task = await createAutoApprovedTask()

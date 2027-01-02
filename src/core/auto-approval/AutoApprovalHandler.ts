@@ -18,16 +18,17 @@ export class AutoApprovalHandler {
 	private agentRequests = 0
 	private agentCost = 0
 
-	reserveAgentRequest(state: GlobalState, messages: ClineMessage[]) {
+	/** A resend after a refused request keeps the count, but the cost limit still applies. */
+	reserveAgentRequest(state: GlobalState, messages: ClineMessage[], resend = false) {
 		const recent = messages.slice(this.lastResetMessageIndex)
 		const requests = recent.filter((message) => message.type === "say" && message.say === "api_req_started").length
 		if (
-			(state.allowedMaxRequests && requests + this.agentRequests >= state.allowedMaxRequests) ||
+			(!resend && state.allowedMaxRequests && requests + this.agentRequests >= state.allowedMaxRequests) ||
 			(state.allowedMaxCost && getApiMetrics(recent).totalCost + this.agentCost >= state.allowedMaxCost)
 		) {
 			throw new Error("Subagent approval limit reached.")
 		}
-		this.agentRequests++
+		if (!resend) this.agentRequests++
 	}
 	addAgentCost(cost: number) {
 		this.agentCost += cost

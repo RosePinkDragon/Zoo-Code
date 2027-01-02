@@ -17,7 +17,7 @@ import { type ApiHandlerOptions, getModelMaxOutputTokens } from "../../shared/ap
 import { convertToMistralMessages } from "../transform/mistral-format"
 import { ApiStream } from "../transform/stream"
 import { createAbortError, isRequestAborted, mergeAbortSignalAndTimeout, throwIfAborted } from "./utils/abort-signal"
-import { explainConnectionError } from "./utils/error-handler"
+import { explainConnectionError, getNumericHttpStatus } from "./utils/error-handler"
 import { createTimeoutError } from "./utils/request-timeout"
 import { RequestConfigBuilder } from "./config-builder/request-config-builder"
 
@@ -241,7 +241,10 @@ export class MistralHandler extends BaseProvider implements SingleCompletionHand
 			TelemetryService.instance.captureException(apiError)
 			const explanation = explainConnectionError(error)
 			const detail = explanation ? ` ${explanation}` : ""
-			throw new Error(`Mistral completion error: ${errorMessage}${detail}`, { cause: error })
+			// Retry and rate limit handling need the HTTP status.
+			throw Object.assign(new Error(`Mistral completion error: ${errorMessage}${detail}`, { cause: error }), {
+				status: getNumericHttpStatus(error),
+			})
 		}
 	}
 

@@ -419,13 +419,14 @@ export async function dispatchSubagent(
 						retryDelayMs: Math.max(state.requestDelaySeconds ?? 5, config.rateLimitSeconds ?? 0, 1) * 1000,
 						rateLimitKey: rateLimitKey(config),
 						report,
-						reserve: () =>
+						reserve: (resend) =>
 							task.autoApprovalHandler.reserveAgentRequest(
 								{
 									allowedMaxRequests: context.getGlobalState("allowedMaxRequests"),
 									allowedMaxCost: context.getGlobalState("allowedMaxCost"),
 								},
 								task.combineMessages(task.clineMessages.slice(1)),
+								resend,
 							),
 						charge: (usage) => {
 							const info = api.getModel().info

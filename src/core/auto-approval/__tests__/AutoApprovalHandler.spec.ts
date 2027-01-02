@@ -38,6 +38,16 @@ describe("AutoApprovalHandler", () => {
 		expect(() => handler.reserveAgentRequest(limits, [])).not.toThrow()
 	})
 
+	it("does not count a resend, but still checks the cost", () => {
+		const limits = { allowedMaxRequests: 2, allowedMaxCost: 2 }
+		handler.reserveAgentRequest(limits, [])
+		handler.reserveAgentRequest(limits, [], true)
+		handler.reserveAgentRequest(limits, [])
+		expect(() => handler.reserveAgentRequest(limits, [], true)).not.toThrow()
+		handler.addAgentCost(2.5)
+		expect(() => handler.reserveAgentRequest(limits, [], true)).toThrow()
+	})
+
 	describe("checkAutoApprovalLimits", () => {
 		it("should proceed when no limits are set", async () => {
 			const messages: ClineMessage[] = []

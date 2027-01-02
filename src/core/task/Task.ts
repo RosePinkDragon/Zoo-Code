@@ -75,7 +75,7 @@ import { ApiStream, ApiStreamUsageChunk, GroundingSource } from "../../api/trans
 import { maybeRemoveImageBlocks } from "../../api/transform/image-cleaning"
 import { OutputTokenLimitError } from "../../api/providers/utils/output-token-limit-error"
 import { StreamStopError } from "../../api/providers/utils/stream-stop-error"
-import { getRetryInfoSeconds } from "../../api/providers/utils/error-handler"
+import { getRetryAfterMs, getRetryInfoSeconds } from "../../api/providers/utils/error-handler"
 
 // shared
 import { isMemoryLine } from "../../shared/memoryLines"
@@ -6587,7 +6587,9 @@ export class Task extends EventEmitter<TaskEvents> implements TaskLike {
 
 			const finalDelay = Math.max(exponentialDelay, rateLimitDelay)
 			// Subagents on the same server wait too.
-			if (error?.status === 429) limitRequests(rateLimitKey(this.apiConfiguration), finalDelay * 1000)
+			if (error?.status === 429) {
+				limitRequests(rateLimitKey(this.apiConfiguration), getRetryAfterMs(error) || finalDelay * 1000)
+			}
 			if (finalDelay <= 0) {
 				return
 			}

@@ -28,7 +28,8 @@ interface Options {
 	rules: string
 	allowed: Operation[]
 	inspect: (operation: Operation, input: object) => Promise<string>
-	reserve: () => void
+	/** `resend` is true when the server refused the same request with HTTP 429. */
+	reserve: (resend: boolean) => void
 	charge: (chunk: ApiStreamUsageChunk) => void
 	canRetry?: () => boolean
 	retryDelayMs?: number
@@ -293,6 +294,7 @@ export async function runAgent(options: Options) {
 			}),
 		)
 		if (limited && !options.canRetry?.()) throw limited
+		const resend = !!limited
 		limited = undefined
 		const news = options.takeMessages?.() ?? []
 		if (news.length)
@@ -303,7 +305,7 @@ export async function runAgent(options: Options) {
 			)
 		const context = news.length ? options.takeContext?.() : ""
 		if (context) addUserText(messages, context)
-		reserve()
+		reserve(resend)
 		const summary = request === limit
 		report({ request, phase: summary ? "summary" : "request" })
 		// Signed thinking is bound to the original system prompt and tool definitions.

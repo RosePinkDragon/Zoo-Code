@@ -74,7 +74,11 @@ describe("subagent rate limit", () => {
 	it.each([
 		["seconds", limited({ "retry-after": "7" }), 7000],
 		["a date", limited({ "retry-after": "Tue, 01 Jan 2030 00:00:30 GMT" }), 30_000],
-		["a wrapped error", handleProviderError(limited({ "retry-after": "9" }), "Test"), 9000],
+		[
+			"a wrapped error",
+			handleProviderError(limited({ "retry-after": "9" }), "Test", { messageTransformer: String }),
+			9000,
+		],
 		[
 			"RetryInfo",
 			Object.assign(limited(), {
@@ -133,6 +137,14 @@ describe("subagent rate limit", () => {
 		await vi.advanceTimersByTimeAsync(600_000)
 		expect(await request.outcome).toBe("found")
 		expect(request.sent).toHaveLength(4)
+	})
+
+	it("marks only the resend after a rate limit", async () => {
+		const reserve = vi.fn()
+		const request = run("resend", [limited(), { status: 503 }], { reserve })
+		await vi.advanceTimersByTimeAsync(600_000)
+		expect(await request.outcome).toBe("found")
+		expect(reserve.mock.calls).toEqual([[false], [true], [false]])
 	})
 
 	it("does not retry without auto-approval", async () => {
