@@ -186,7 +186,7 @@ function Detail({ agent, now }: { agent: Agent; now: number }) {
 	const reason =
 		agent.stopReason === "timeout"
 			? t("common:subagents.stopReasons.timeout", {
-					minutes: SUBAGENT_SILENCE_MINUTES,
+					minutes: agent.silenceMinutes ?? SUBAGENT_SILENCE_MINUTES,
 				})
 			: agent.stopReason === "disabled"
 				? t("common:subagents.stopReasons.disabled")

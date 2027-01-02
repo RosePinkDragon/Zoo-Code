@@ -24,7 +24,7 @@ import { ImageGenerationSettings } from "./ImageGenerationSettings"
 
 type ExperimentalSettingsProps = HTMLAttributes<HTMLDivElement> & {
 	subagentMaxConcurrency?: number
-	subagentRequestLimit?: number
+	subagentMaxRequests?: number
 	onRequestLimitChange?: (value: number) => void
 	onConcurrencyChange?: (value: number) => void
 	experiments: Experiments
@@ -41,7 +41,7 @@ type ExperimentalSettingsProps = HTMLAttributes<HTMLDivElement> & {
 
 export const ExperimentalSettings = ({
 	subagentMaxConcurrency = DEFAULT_SUBAGENT_CONCURRENCY,
-	subagentRequestLimit = DEFAULT_SUBAGENT_REQUEST_LIMIT,
+	subagentMaxRequests = DEFAULT_SUBAGENT_REQUEST_LIMIT,
 	onRequestLimitChange,
 	onConcurrencyChange,
 	experiments,
@@ -151,11 +151,11 @@ export const ExperimentalSettings = ({
 											{t("settings:experimental.SUBAGENTS.requestLimit")}
 											<select
 												className="bg-vscode-dropdown-background text-vscode-dropdown-foreground px-2 py-1"
-												value={subagentRequestLimit}
+												value={subagentMaxRequests}
 												onChange={(event) =>
 													onRequestLimitChange?.(Number(event.target.value))
 												}>
-												{[...new Set([...SUBAGENT_REQUEST_LIMITS, subagentRequestLimit])]
+												{[...new Set([...SUBAGENT_REQUEST_LIMITS, subagentMaxRequests])]
 													.sort((a, b) => a - b)
 													.map((limit) => (
 														<option key={limit} value={limit}>

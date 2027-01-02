@@ -289,7 +289,7 @@ export const globalSettingsSchema = z.object({
 	rateLimitSeconds: z.number().optional(),
 	experiments: experimentsSchema.optional(),
 	subagentMaxConcurrency: subagentConcurrencySchema.optional(),
-	subagentRequestLimit: subagentRequestLimitSchema.optional(),
+	subagentMaxRequests: subagentRequestLimitSchema.optional(),
 
 	codebaseIndexModels: codebaseIndexModelsSchema.optional(),
 	codebaseIndexConfig: codebaseIndexConfigSchema.optional(),

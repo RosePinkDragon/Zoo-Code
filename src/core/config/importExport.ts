@@ -118,6 +118,9 @@ function sanitizeGlobalSettings(rawGlobalSettings: unknown): {
 			continue
 		}
 
+		// The old request limit of subagents. `subagentMaxRequests` replaced it.
+		if (key === "subagentRequestLimit") continue
+
 		const schema = globalSettingsShape[key as keyof GlobalSettings]
 
 		if (!schema) {

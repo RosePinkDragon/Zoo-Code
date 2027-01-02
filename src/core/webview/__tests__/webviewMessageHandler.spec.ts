@@ -6575,10 +6575,10 @@ describe("webviewMessageHandler - experiments", () => {
 	it.each([0, 2, 50, 200, 1, 201, 2.5])("validates the subagent request limit %s", async (limit) => {
 		await webviewMessageHandler(mockClineProvider, {
 			type: "updateSettings",
-			updatedSettings: { subagentRequestLimit: limit },
+			updatedSettings: { subagentMaxRequests: limit },
 		})
 		if ([0, 2, 50, 200].includes(limit))
-			expect(mockClineProvider.contextProxy.setValue).toHaveBeenCalledWith("subagentRequestLimit", limit)
+			expect(mockClineProvider.contextProxy.setValue).toHaveBeenCalledWith("subagentMaxRequests", limit)
 		else expect(mockClineProvider.contextProxy.setValue).not.toHaveBeenCalled()
 	})
 

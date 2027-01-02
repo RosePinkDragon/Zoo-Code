@@ -820,7 +820,7 @@ const SettingsView = forwardRef<SettingsViewRef, SettingsViewProps>(({ onDone, t
 					openRouterImageGenerationSelectedModel,
 					experiments,
 					subagentMaxConcurrency: cachedState.subagentMaxConcurrency,
-					subagentRequestLimit: cachedState.subagentRequestLimit,
+					subagentMaxRequests: cachedState.subagentMaxRequests,
 					customSupportPrompts,
 				},
 			})
@@ -1507,8 +1507,8 @@ const SettingsView = forwardRef<SettingsViewRef, SettingsViewProps>(({ onDone, t
 						{renderTab === "experimental" && (
 							<ExperimentalSettings
 								subagentMaxConcurrency={cachedState.subagentMaxConcurrency}
-								subagentRequestLimit={cachedState.subagentRequestLimit}
-								onRequestLimitChange={(value) => setCachedStateField("subagentRequestLimit", value)}
+								subagentMaxRequests={cachedState.subagentMaxRequests}
+								onRequestLimitChange={(value) => setCachedStateField("subagentMaxRequests", value)}
 								onConcurrencyChange={(value) => setCachedStateField("subagentMaxConcurrency", value)}
 								setExperimentEnabled={setExperimentEnabled}
 								experiments={experiments}

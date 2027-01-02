@@ -419,7 +419,7 @@ export type ExtensionState = Pick<
 	maxTotalImageSize: number // Maximum total size for all images in a single read operation in MB
 
 	subagentMaxConcurrency?: number
-	subagentRequestLimit?: number
+	subagentMaxRequests?: number
 	experiments: Experiments // Map of experiment IDs to their enabled state
 
 	mcpEnabled: boolean

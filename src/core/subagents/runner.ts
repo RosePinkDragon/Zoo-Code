@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto"
 import { setTimeout as delay } from "node:timers/promises"
 import { DEFAULT_SUBAGENT_REQUEST_LIMIT } from "@roo-code/types"
 import { explainConnectionError, getNumericHttpStatus, getRetryAfterMs } from "../../api/providers/utils/error-handler"
@@ -72,6 +73,10 @@ const MAX_REQUESTS = 500
 // Answers in a row that gave nothing new.
 const STUCK_NOTE_AT = 3
 const STUCK_END_AT = 6
+// The same call with the same result is nothing new after this number of times, also after a removal.
+const MAX_SAME_RESULTS = 4
+// A refusal by mistake must not make the window too small to work in.
+const MIN_LEARNED_WINDOW = 8000
 const STUCK_NOTE = "Nothing new was learned from these tool calls. Use another way, or answer now."
 const SHORTENED = "Older file contents were removed to save space."
 
@@ -350,6 +355,8 @@ export async function runAgent(options: Options) {
 	// Results before this message do not count for repeated calls, because an edit can have changed them.
 	let unchangedFrom = messages.length
 	let stale = 0
+	// How often each call gave the same result since the last edit.
+	const sameResults = new Map<string, number>()
 	for (let request = 1; request <= last; request++) {
 		signal.throwIfAborted()
 		await waitForRateLimit(rateLimitKey, signal, (ms) =>
@@ -465,7 +472,8 @@ export async function runAgent(options: Options) {
 			if (error instanceof TooLong) {
 				// The window in the settings can be larger than the real one.
 				const tooMany = size()
-				conversation.limit = Math.min(conversation.limit ?? Infinity, Math.floor(tooMany))
+				const floor = Math.min(MIN_LEARNED_WINDOW, options.contextWindow || MIN_LEARNED_WINDOW)
+				conversation.limit = Math.max(floor, Math.min(conversation.limit ?? Infinity, Math.floor(tooMany)))
 				if (shortenings < MAX_SHORTEN_RETRIES && options.canRetry?.() && shorten(tooMany / 2, true)) {
 					shortenings++
 					refused = error
@@ -500,6 +508,8 @@ export async function runAgent(options: Options) {
 			continue
 		}
 		const { text, tools } = response
+		// The server accepted a larger request, so the learned window was too small.
+		if (conversation.limit && size() > conversation.limit) conversation.limit = Math.floor(size())
 		rateLimits = 0
 		shortenings = 0
 		corrections = 0
@@ -542,7 +552,13 @@ export async function runAgent(options: Options) {
 			if (room) room = Math.max(1, room - content.length)
 			content ||= "(empty)"
 			edited ||= !failed && editOperationSchema.safeParse(operation).success
-			repeated &&= isRepeated(messages, unchangedFrom, { name, input, content }, appended)
+			const same = createHash("sha256")
+				.update(JSON.stringify([name, input, content]))
+				.digest("base64")
+			const times = (sameResults.get(same) ?? 0) + 1
+			sameResults.set(same, times)
+			repeated &&=
+				times > MAX_SAME_RESULTS || isRepeated(messages, unchangedFrom, { name, input, content }, appended)
 			const query = "query" in input && typeof input.query === "string" ? " " + input.query.slice(0, 200) : ""
 			report({ step: { kind: "tool", text: activity + query, ...(failed && { failed }) } })
 			results.push({
@@ -558,7 +574,10 @@ export async function runAgent(options: Options) {
 			content: [...response.thinking, ...(text ? [{ type: "text" as const, text }] : []), ...requests],
 		}
 		messages.push(options.prepareAssistant?.(assistant) ?? assistant, { role: "user", content: results })
-		if (edited) unchangedFrom = messages.length
+		if (edited) {
+			unchangedFrom = messages.length
+			sameResults.clear()
+		}
 		stale = repeated && !edited ? stale + 1 : 0
 		if (stale === STUCK_NOTE_AT) addUserText(messages, STUCK_NOTE, appended)
 		if (stale === STUCK_END_AT && request + 1 < last) {

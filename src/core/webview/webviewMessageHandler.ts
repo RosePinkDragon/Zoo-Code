@@ -1176,7 +1176,7 @@ export const webviewMessageHandler = async (
 						const parsed = subagentConcurrencySchema.safeParse(value)
 						if (!parsed.success) continue
 						newValue = parsed.data
-					} else if (key === "subagentRequestLimit") {
+					} else if (key === "subagentMaxRequests") {
 						const parsed = subagentRequestLimitSchema.safeParse(value)
 						if (!parsed.success) continue
 						newValue = parsed.data

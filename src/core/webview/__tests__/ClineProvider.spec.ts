@@ -5297,11 +5297,11 @@ describe("ClineProvider", () => {
 		await provider.resolveWebviewView(mockWebviewView)
 		if (enabled !== undefined) await provider.contextProxy.setValue("experiments", { subagents: enabled })
 		if (limit !== undefined) await provider.contextProxy.setValue("subagentMaxConcurrency", limit)
-		if (limit !== undefined) await provider.contextProxy.setValue("subagentRequestLimit", 30)
+		if (limit !== undefined) await provider.contextProxy.setValue("subagentMaxRequests", 30)
 		for (const state of [await provider.getState(), await provider.getStateToPostToWebview()]) {
 			expect(state.experiments.subagents).toBe(enabled ?? false)
 			expect(state.subagentMaxConcurrency).toBe(limit ?? 2)
-			expect(state.subagentRequestLimit).toBe(limit ? 30 : 0)
+			expect(state.subagentMaxRequests).toBe(limit ? 30 : 0)
 		}
 	})
 

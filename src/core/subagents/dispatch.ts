@@ -325,7 +325,7 @@ export async function dispatchSubagent(
 			subagents.configure(true, context.getGlobalState("subagentMaxConcurrency"))
 			const requestLimit = subagentRequestLimitSchema
 				.catch(DEFAULT_SUBAGENT_REQUEST_LIMIT)
-				.parse(context.getGlobalState("subagentRequestLimit"))
+				.parse(context.getGlobalState("subagentMaxRequests"))
 			const conversation: Conversation = { messages: [], tokens: 0 }
 			let rules: string | undefined
 			let notes: string | undefined

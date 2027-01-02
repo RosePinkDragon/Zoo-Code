@@ -103,6 +103,15 @@ describe("subagent tool dispatch", () => {
 		},
 	)
 
+	it.each([12, 50])("ignores the old stored request limit of %i", async (old) => {
+		const { task, settings, policy, start } = setup()
+		settings.set("subagentRequestLimit", old)
+		const id = await start()
+		expect(await dispatchSubagent(task, "wait_agent", { ids: [id] }, "wait", policy)).toMatchObject({
+			agents: [{ requestLimit: 0 }],
+		})
+	})
+
 	describe("editing agents", () => {
 		let directory: string
 		let repo: string
@@ -118,7 +127,7 @@ describe("subagent tool dispatch", () => {
 
 		const run = async (calls: [string, object][], mode = "code", agentMode?: string) => {
 			const { task, createMessage, policy, settings, provider } = setup()
-			settings.set("subagentRequestLimit", 20)
+			settings.set("subagentMaxRequests", 20)
 			Object.assign(provider.contextProxy, { globalStorageUri: { fsPath: path.join(directory, "storage") } })
 			Object.assign(task, {
 				cwd: repo,

@@ -19,6 +19,7 @@ const surface = vi.hoisted(() => ({
 
 vi.mock("vscode", () => ({
 	env: { language: "ko" },
+	workspace: { getConfiguration: () => ({ get: () => undefined }) },
 	ViewColumn: { Beside: 2 },
 	Uri: { joinPath: () => "/assets" },
 	window: {

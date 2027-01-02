@@ -544,7 +544,7 @@ describe("importExport", () => {
 			const profiles = { currentApiConfigName: "default", apiConfigs: {} }
 			;(vscode.window.showSaveDialog as Mock).mockResolvedValue({ fsPath: "/mock/path/export.json" })
 			mockProviderSettingsManager.export.mockResolvedValue(profiles)
-			mockContextProxy.export.mockResolvedValue({ subagentRequestLimit: limit })
+			mockContextProxy.export.mockResolvedValue({ subagentMaxRequests: limit })
 			await exportSettings({
 				providerSettingsManager: mockProviderSettingsManager,
 				contextProxy: mockContextProxy,
@@ -561,7 +561,31 @@ describe("importExport", () => {
 
 			expect(result.success).toBe(true)
 			expect(mockContextProxy.setValues).toHaveBeenCalledWith(
-				expect.objectContaining({ subagentRequestLimit: limit }),
+				expect.objectContaining({ subagentMaxRequests: limit }),
+			)
+		})
+
+		it("ignores the old subagent request limit without a warning", async () => {
+			;(vscode.window.showOpenDialog as Mock).mockResolvedValue([{ fsPath: "/mock/path/settings.json" }])
+			;(fs.readFile as Mock).mockResolvedValue(
+				JSON.stringify({
+					providerProfiles: { currentApiConfigName: "default", apiConfigs: {} },
+					globalSettings: { subagentRequestLimit: 12 },
+				}),
+			)
+			mockProviderSettingsManager.export.mockResolvedValue({ currentApiConfigName: "default", apiConfigs: {} })
+			mockProviderSettingsManager.listConfig.mockResolvedValue([])
+
+			const result = await importSettings({
+				providerSettingsManager: mockProviderSettingsManager,
+				contextProxy: mockContextProxy,
+				customModesManager: mockCustomModesManager,
+			})
+
+			expect(result.success).toBe(true)
+			expect(result).not.toHaveProperty("warnings.0")
+			expect(mockContextProxy.setValues).toHaveBeenCalledWith(
+				expect.not.objectContaining({ subagentRequestLimit: 12 }),
 			)
 		})
 

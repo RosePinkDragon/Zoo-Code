@@ -7,8 +7,8 @@ import {
 	type FinishedSubagent,
 	type SubagentSnapshot,
 	type SubagentStep,
-	SUBAGENT_SILENCE_MINUTES,
 } from "@roo-code/types"
+import { getSubagentSilenceMinutes } from "../../api/providers/utils/timeout-config"
 import type { ApiMessage } from "../task-persistence/apiMessages"
 import { readFinishedSubagents } from "./history"
 
@@ -280,6 +280,7 @@ export class SubagentManager {
 			"error",
 			"stopReason",
 			"unfinished",
+			"silenceMinutes",
 			"request",
 			"phase",
 			"live",
@@ -337,10 +338,11 @@ export class SubagentManager {
 		let answered = false
 		const { snapshot, controller } = run
 		let timer: ReturnType<typeof setTimeout> | undefined
+		const silence = getSubagentSilenceMinutes()
 		// Each report shows that the run is not silent.
 		const restartTimer = () => {
 			clearTimeout(timer)
-			timer = setTimeout(() => this.cancel(run, "timeout"), SUBAGENT_SILENCE_MINUTES * 60_000)
+			timer = setTimeout(() => this.cancel(run, "timeout", silence), silence * 60_000)
 		}
 		restartTimer()
 		try {
@@ -393,13 +395,16 @@ export class SubagentManager {
 		}
 	}
 
-	private cancel(run: Run, reason: SubagentSnapshot["stopReason"] = "user") {
+	private cancel(run: Run, reason: SubagentSnapshot["stopReason"] = "user", silence?: number) {
 		const { snapshot } = run
 		const next = nextAgentState(snapshot.state, "stop")
 		if (next === snapshot.state) return
 		snapshot.state = next
 		snapshot.stopReason = reason
-		if (reason === "timeout") snapshot.unfinished = `The run was silent for ${SUBAGENT_SILENCE_MINUTES} minutes.`
+		if (silence) {
+			snapshot.silenceMinutes = silence
+			snapshot.unfinished = `The run was silent for ${silence} minutes.`
+		}
 		if (next === "cancelled") {
 			snapshot.ended = Date.now()
 		}

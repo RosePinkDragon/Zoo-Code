@@ -1,3 +1,4 @@
+import * as vscode from "vscode"
 import { asyncStreamFrom } from "../../../test-utils/stream"
 import type { ApiStreamChunk } from "../../../api/transform/stream"
 import { SubagentManager } from "../manager"
@@ -90,14 +91,49 @@ describe("subagent run without a request limit", () => {
 		expect(history(options).indexOf(NOTE)).toBeGreaterThan(history(options).lastIndexOf('"write_file"'))
 	})
 
-	it("does not count a call whose old result was removed", async () => {
+	it("does not count the first calls whose old result was removed", async () => {
 		const options = setup((request) =>
-			request > 12 ? [{ type: "text", text: "found" }] : read(request % 2 ? "a" : "b"),
+			request > 8 ? [{ type: "text", text: "found" }] : read(request % 2 ? "a" : "b"),
 		)
 		options.inspect.mockImplementation(async () => "x".repeat(9000))
 		expect(await runAgent({ ...options, contextWindow: 8000 })).toBe("found")
 		expect(history(options)).toContain("[Removed to save space")
 		expect(history(options)).not.toContain(NOTE)
+	})
+
+	it("ends alternating reads whose old results are removed again and again", async () => {
+		const options = setup((request) => read(request % 2 ? "a" : "b"))
+		options.inspect.mockImplementation(async () => "x".repeat(9000))
+		expect(await runAgent({ ...options, contextWindow: 8000 })).toBe("summary")
+		expect(options.api.createMessage.mock.calls.length).toBeLessThanOrEqual(15)
+		expect(history(options)).toContain("[Removed to save space")
+		expect(reasons(options)).toEqual([expect.stringContaining("stuck")])
+	})
+
+	it.each([
+		[128_000, 8000],
+		[4000, 4000],
+		[undefined, 8000],
+	])("keeps a floor for the learned window, configured %s", async (contextWindow, floor) => {
+		const options = setup(() => [{ type: "text", text: "found" }])
+		options.conversation.messages.push(
+			{ role: "user", content: "task" },
+			{ role: "assistant", content: [{ type: "tool_use", id: "1", name: "read_file", input: {} }] },
+			{ role: "user", content: [{ type: "tool_result", tool_use_id: "1", content: "x".repeat(900) }] },
+		)
+		options.api.createMessage.mockImplementationOnce(() => {
+			throw Object.assign(new Error("maximum context length is 10 tokens"), { status: 400 })
+		})
+		await runAgent({ ...options, contextWindow, canRetry: () => true })
+		expect(options.conversation.limit).toBe(floor)
+	})
+
+	it("raises the learned window when the server accepts a larger request", async () => {
+		const options = setup((request) => (request > 1 ? [{ type: "text", text: "found" }] : read("a")))
+		options.inspect.mockImplementation(async () => "x".repeat(60_000))
+		options.conversation.limit = 8000
+		await runAgent({ ...options, contextWindow: 128_000 })
+		expect(options.conversation.limit).toBeGreaterThan(20_000)
 	})
 
 	it("continues after a request limit, an Auto-Approve limit and a history that is too long", async () => {
@@ -168,6 +204,28 @@ describe("subagent silence", () => {
 		expect(state()).not.toHaveProperty("unfinished")
 		expect(history(options)).toContain("go on")
 		manager.dispose()
+	})
+
+	it.each([
+		[1800, 30],
+		[300, 10],
+		[0, 60],
+	])("uses a request timeout of %i seconds for a silence of %i minutes", async (timeout, silence) => {
+		const configuration = vi.spyOn(vscode.workspace, "getConfiguration")
+		configuration.mockReturnValue({ get: () => timeout } as unknown as vscode.WorkspaceConfiguration)
+		const options = setup()
+		options.api.createMessage.mockImplementationOnce(async function* () {
+			yield { type: "text", text: "so far" }
+			await new Promise(() => {})
+		})
+		const { manager, state } = start(options)
+		await minutes(silence - 1)
+		expect(state().state).toBe("running")
+		await minutes(2)
+		expect(state()).toMatchObject({ state: "cancelled", silenceMinutes: silence })
+		expect(state().unfinished).toContain(`silent for ${silence} minutes`)
+		manager.dispose()
+		configuration.mockRestore()
 	})
 
 	it("does not stop a rate limit wait or a long stream", async () => {

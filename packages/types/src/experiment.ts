@@ -47,7 +47,7 @@ export const DEFAULT_SUBAGENT_REQUEST_LIMIT = 0
 export const SUBAGENT_REQUEST_LIMITS = [0, 20, 50, 100, 200] as const
 export const subagentRequestLimitSchema = z.union([z.literal(0), z.number().int().min(2).max(200)])
 
-/** A run stops after this time without data from the model and without a finished tool. */
+/** A run stops after this time without data or a finished tool. A longer API request timeout replaces it. */
 export const SUBAGENT_SILENCE_MINUTES = 10
 
 export const subagentChangeSchema = z.object({
@@ -72,6 +72,8 @@ export const finishedSubagentSchema = z.object({
 	requestLimit: z.number().optional(),
 	phase: z.enum(["request", "reading", "retry", "summary"]).optional(),
 	stopReason: z.enum(["user", "timeout", "disabled"]).optional(),
+	/** The silence that ended a run with the stop reason "timeout". */
+	silenceMinutes: z.number().optional(),
 	error: z.string().max(500).optional(),
 	/** The files that an editing run changed in its own copy of the project. Read-only runs have no list. */
 	changes: z.array(subagentChangeSchema).max(MAX_SUBAGENT_CHANGES).optional(),

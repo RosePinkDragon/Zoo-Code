@@ -1285,7 +1285,7 @@ describe("SettingsView - Experimental Settings", () => {
 				updatedSettings: expect.objectContaining({
 					experiments: expect.objectContaining({ subagents: !enabled }),
 					subagentMaxConcurrency: 5,
-					subagentRequestLimit: 50,
+					subagentMaxRequests: 50,
 				}),
 			}),
 		)
