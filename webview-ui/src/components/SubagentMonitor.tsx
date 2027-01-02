@@ -145,7 +145,11 @@ function StepRow({ step }: { step: Step }) {
 				</span>
 			) : (
 				<span title={step.text}>
-					{step.kind === "retry" ? t("common:subagents.steps.retry") : t("common:subagents.steps.correction")}
+					{step.wait !== undefined
+						? t("common:subagents.steps.rateLimit", { seconds: step.wait })
+						: step.kind === "retry"
+							? t("common:subagents.steps.retry")
+							: t("common:subagents.steps.correction")}
 				</span>
 			)}
 		</li>

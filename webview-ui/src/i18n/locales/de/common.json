@@ -147,7 +147,8 @@
 			"task": "Aufgabe",
 			"message": "Folgenachricht",
 			"correction": "Das Modell wurde gebeten, einen ungültigen Werkzeugaufruf zu wiederholen",
-			"retry": "Die Anfrage ist fehlgeschlagen und wurde wiederholt"
+			"retry": "Die Anfrage ist fehlgeschlagen und wurde wiederholt",
+			"rateLimit": "Der Modellserver ist ausgelastet. Neuer Versuch in {{seconds}} s."
 		},
 		"stopReasons": {
 			"timeout": "Die Ausführung hat das {{minutes}}-Minuten-Limit erreicht.",

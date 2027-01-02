@@ -28,6 +28,7 @@ import type { Task } from "../task/Task"
 import { isToolAllowedForMode } from "../tools/validateToolUse"
 import { subagents, UnfinishedError, type SubagentWorker } from "./manager"
 import { runAgent, type Conversation } from "./runner"
+import { rateLimitKey } from "./rate-limit"
 import { t } from "../../i18n"
 import { editWorkspace } from "./edit"
 import { getEditRestriction } from "../prompts/tools/effective-tool-policy"
@@ -416,6 +417,7 @@ export async function dispatchSubagent(
 						allowed,
 						canRetry: () => context.getGlobalState("autoApprovalEnabled") === true,
 						retryDelayMs: Math.max(state.requestDelaySeconds ?? 5, config.rateLimitSeconds ?? 0, 1) * 1000,
+						rateLimitKey: rateLimitKey(config),
 						report,
 						reserve: () =>
 							task.autoApprovalHandler.reserveAgentRequest(

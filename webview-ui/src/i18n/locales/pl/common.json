@@ -163,7 +163,8 @@
 			"task": "Zadanie",
 			"message": "Wiadomość uzupełniająca",
 			"correction": "Poproszono model o powtórzenie nieprawidłowego wywołania narzędzia",
-			"retry": "Żądanie nie powiodło się i zostało wysłane ponownie"
+			"retry": "Żądanie nie powiodło się i zostało wysłane ponownie",
+			"rateLimit": "Serwer modelu jest zajęty. Ponowna próba za {{seconds}} s."
 		},
 		"stopReasons": {
 			"timeout": "Uruchomienie osiągnęło limit {{minutes}} minut.",

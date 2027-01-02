@@ -155,7 +155,8 @@
 			"task": "Tarefa",
 			"message": "Mensagem de acompanhamento",
 			"correction": "O modelo foi solicitado a repetir uma chamada de ferramenta inválida",
-			"retry": "A solicitação falhou e foi enviada novamente"
+			"retry": "A solicitação falhou e foi enviada novamente",
+			"rateLimit": "O servidor do modelo está ocupado. Nova tentativa em {{seconds}} s."
 		},
 		"stopReasons": {
 			"timeout": "A execução atingiu o limite de {{minutes}} minutos.",

@@ -139,7 +139,8 @@
 			"task": "Nhiệm vụ",
 			"message": "Tin nhắn tiếp theo",
 			"correction": "Đã yêu cầu mô hình lặp lại lệnh gọi công cụ không hợp lệ",
-			"retry": "Yêu cầu thất bại và đã được gửi lại"
+			"retry": "Yêu cầu thất bại và đã được gửi lại",
+			"rateLimit": "Máy chủ mô hình đang bận. Sẽ thử lại sau {{seconds}} giây."
 		},
 		"stopReasons": {
 			"timeout": "Lượt chạy đã đạt giới hạn {{minutes}} phút.",

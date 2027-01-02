@@ -70,6 +70,39 @@ export function getNumericHttpStatus(error: unknown): number | undefined {
 	return Number.isFinite(candidate.statusCode) ? (candidate.statusCode as number) : undefined
 }
 
+/** The seconds from a Google RetryInfo entry in `errorDetails`. */
+export function getRetryInfoSeconds(errorDetails: unknown): number | undefined {
+	if (!Array.isArray(errorDetails)) return undefined
+	const info = errorDetails.find((detail) => detail?.["@type"] === "type.googleapis.com/google.rpc.RetryInfo")
+	const match = info?.retryDelay?.match?.(/^(\d+)s$/)
+	return match ? Number(match[1]) : undefined
+}
+
+/** The wait time that the server asks for, from the error or one of its causes. */
+export function getRetryAfterMs(error: unknown, depth = 0): number | undefined {
+	if (!error || typeof error !== "object" || depth > MAX_CAUSE_DEPTH) return undefined
+	const source = error as {
+		retryAfterMs?: number
+		headers?: unknown
+		responseHeaders?: unknown
+		errorDetails?: unknown
+		cause?: unknown
+	}
+	if (source.retryAfterMs !== undefined) return source.retryAfterMs
+	// SDKs give a Headers object or a plain object.
+	const headers = (source.headers ?? source.responseHeaders) as
+		{ get?: (name: string) => string | null; "retry-after"?: string } | undefined
+	const header = headers?.get ? headers.get("retry-after") : headers?.["retry-after"]
+	if (typeof header === "string" && header) {
+		// The header holds seconds or a date.
+		const seconds = Number(header)
+		const ms = Number.isNaN(seconds) ? Date.parse(header) - Date.now() : seconds * 1000
+		if (Number.isFinite(ms)) return Math.max(0, ms)
+	}
+	const seconds = getRetryInfoSeconds(source.errorDetails)
+	return seconds === undefined ? getRetryAfterMs(source.cause, depth + 1) : seconds * 1000
+}
+
 // Only known diagnostics are safe to copy into user-visible messages and history.
 const transportMessages = new Set(["other side closed", "socket reset"])
 const transportCodes = new Set([
@@ -222,6 +255,11 @@ function wrapProviderError(
 		}
 		if (anyErr.code !== undefined) {
 			;(wrapped as any).code = anyErr.code
+		}
+		// Keep only the wait time of the headers. A transformed error has no cause.
+		const retryAfterMs = getRetryAfterMs(error)
+		if (retryAfterMs !== undefined) {
+			;(wrapped as Error & { retryAfterMs?: number }).retryAfterMs = retryAfterMs
 		}
 		// Preserve AWS-specific metadata if present (for Bedrock)
 		if (anyErr.$metadata !== undefined) {

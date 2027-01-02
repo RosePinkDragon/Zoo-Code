@@ -155,7 +155,8 @@
 			"task": "Tâche",
 			"message": "Message de suivi",
 			"correction": "Le modèle a dû répéter un appel d’outil non valide",
-			"retry": "La requête a échoué et a été renvoyée"
+			"retry": "La requête a échoué et a été renvoyée",
+			"rateLimit": "Le serveur du modèle est occupé. Nouvel essai dans {{seconds}} s."
 		},
 		"stopReasons": {
 			"timeout": "L’exécution a atteint la limite de {{minutes}} minutes.",

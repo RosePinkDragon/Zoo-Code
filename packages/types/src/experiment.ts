@@ -87,6 +87,8 @@ export interface SubagentStep {
 	kind: "task" | "message" | "answer" | "note" | "tool" | "correction" | "retry"
 	text: string
 	failed?: boolean
+	/** The seconds that a retry waits because the server limits requests. */
+	wait?: number
 }
 
 export interface SubagentSnapshot extends Omit<FinishedSubagent, "state" | "ended"> {

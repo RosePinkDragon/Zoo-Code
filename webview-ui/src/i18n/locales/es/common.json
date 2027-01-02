@@ -155,7 +155,8 @@
 			"task": "Tarea",
 			"message": "Mensaje de seguimiento",
 			"correction": "Se pidió al modelo que repitiera una llamada a herramienta no válida",
-			"retry": "La solicitud falló y se volvió a enviar"
+			"retry": "La solicitud falló y se volvió a enviar",
+			"rateLimit": "El servidor del modelo está ocupado. Nuevo intento en {{seconds}} s."
 		},
 		"stopReasons": {
 			"timeout": "La ejecución alcanzó el límite de {{minutes}} minutos.",

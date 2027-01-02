@@ -1,11 +1,12 @@
 import { setTimeout as delay } from "node:timers/promises"
 import { DEFAULT_SUBAGENT_REQUEST_LIMIT } from "@roo-code/types"
-import { explainConnectionError, getNumericHttpStatus } from "../../api/providers/utils/error-handler"
+import { explainConnectionError, getNumericHttpStatus, getRetryAfterMs } from "../../api/providers/utils/error-handler"
 import { detachOnAbort } from "../../api/providers/utils/abort-signal"
 import type { ApiStream, ApiStreamUsageChunk } from "../../api/transform/stream"
 import type { ApiHandler } from "../../api"
 import { NativeToolCallParser } from "../assistant-message/NativeToolCallParser"
 import type { SubagentChange } from "./manager"
+import { limitRequests, waitForRateLimit } from "./rate-limit"
 import {
 	editOperationSchema,
 	OperationError,
@@ -31,6 +32,8 @@ interface Options {
 	charge: (chunk: ApiStreamUsageChunk) => void
 	canRetry?: () => boolean
 	retryDelayMs?: number
+	/** Runs with the same key wait together when the server limits requests. */
+	rateLimitKey?: string
 	report: (change: SubagentChange) => void
 	/** A follow-up continues the conversation of the earlier run. */
 	conversation?: Conversation
@@ -59,6 +62,17 @@ function addUserText(messages: Message[], text: string) {
 }
 
 class RetryableResponse extends Error {}
+
+/** HTTP 429. `waitMs` is the wait time that the server gave. */
+class RateLimited extends RetryableResponse {
+	constructor(
+		message: string,
+		readonly waitMs?: number,
+	) {
+		super(message)
+	}
+}
+const MAX_RATE_LIMIT_RETRIES = 5
 
 /** The model made a mistake that it can correct when it knows about it. */
 class InvalidResponse extends Error {
@@ -105,6 +119,7 @@ function modelError(error: unknown) {
 	const message = status
 		? "The subagent model request failed (HTTP " + status + ")."
 		: "The subagent model request failed." + detail
+	if (status === 429) return new RateLimited(message, getRetryAfterMs(error))
 	return transient ? new RetryableResponse(message) : new Error(message)
 }
 
@@ -265,8 +280,20 @@ export async function runAgent(options: Options) {
 	}
 	let retries = 0
 	let corrections = 0
+	let rateLimits = 0
+	let limited: RateLimited | undefined
+	const rateLimitKey = options.rateLimitKey ?? id
 	for (let request = 1; request <= limit; request++) {
 		signal.throwIfAborted()
+		await waitForRateLimit(rateLimitKey, signal, (ms) =>
+			report({
+				phase: "retry",
+				live: undefined,
+				step: { kind: "retry", text: "The model server is busy (HTTP 429).", wait: Math.ceil(ms / 1000) },
+			}),
+		)
+		if (limited && !options.canRetry?.()) throw limited
+		limited = undefined
 		const news = options.takeMessages?.() ?? []
 		if (news.length)
 			addUserText(
@@ -349,7 +376,23 @@ export async function runAgent(options: Options) {
 				)
 				continue
 			}
-			if (!(error instanceof RetryableResponse) || !options.canRetry?.() || summary || retries >= 2) throw error
+			// The other runs also wait when this run cannot try again.
+			if (error instanceof RateLimited)
+				limitRequests(rateLimitKey, error.waitMs || (options.retryDelayMs ?? 5000) * 2 ** rateLimits)
+			if (!(error instanceof RetryableResponse) || !options.canRetry?.()) throw error
+			if (error instanceof RateLimited) {
+				if (rateLimits >= MAX_RATE_LIMIT_RETRIES)
+					throw new Error(
+						`The model server is still busy after ${MAX_RATE_LIMIT_RETRIES} retries (HTTP 429).`,
+					)
+				rateLimits++
+				limited = error
+				// The same request goes out again, so it does not count for the request limit.
+				if (signedSummary) messages.pop()
+				request--
+				continue
+			}
+			if (summary || retries >= 2) throw error
 			report({ phase: "retry", live: undefined, step: { kind: "retry", text: error.message } })
 			const backoff = (options.retryDelayMs ?? 5000) * 2 ** retries
 			retries++
@@ -358,6 +401,7 @@ export async function runAgent(options: Options) {
 			continue
 		}
 		const { text, tools } = response
+		rateLimits = 0
 		corrections = 0
 		if (!tools.length || (summary && text.trim())) return finish(text)
 		if (summary) break

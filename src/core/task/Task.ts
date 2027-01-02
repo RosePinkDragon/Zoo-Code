@@ -68,12 +68,14 @@ import { TelemetryService } from "@roo-code/telemetry"
 
 // api
 import { subagents } from "../subagents/manager"
+import { limitRequests, rateLimitKey } from "../subagents/rate-limit"
 import { ApiHandler, ApiHandlerCreateMessageMetadata, buildApiHandler } from "../../api"
 import { disposeApiHandler } from "../../api/dispose-api-handler"
 import { ApiStream, ApiStreamUsageChunk, GroundingSource } from "../../api/transform/stream"
 import { maybeRemoveImageBlocks } from "../../api/transform/image-cleaning"
 import { OutputTokenLimitError } from "../../api/providers/utils/output-token-limit-error"
 import { StreamStopError } from "../../api/providers/utils/stream-stop-error"
+import { getRetryInfoSeconds } from "../../api/providers/utils/error-handler"
 
 // shared
 import { isMemoryLine } from "../../shared/memoryLines"
@@ -6577,16 +6579,15 @@ export class Task extends EventEmitter<TaskEvents> implements TaskLike {
 
 			// Prefer RetryInfo on 429 if present
 			if (error?.status === 429) {
-				const retryInfo = error?.errorDetails?.find(
-					(d: any) => d["@type"] === "type.googleapis.com/google.rpc.RetryInfo",
-				)
-				const match = retryInfo?.retryDelay?.match?.(/^(\d+)s$/)
-				if (match) {
-					exponentialDelay = Number(match[1]) + 1
+				const seconds = getRetryInfoSeconds(error.errorDetails)
+				if (seconds !== undefined) {
+					exponentialDelay = seconds + 1
 				}
 			}
 
 			const finalDelay = Math.max(exponentialDelay, rateLimitDelay)
+			// Subagents on the same server wait too.
+			if (error?.status === 429) limitRequests(rateLimitKey(this.apiConfiguration), finalDelay * 1000)
 			if (finalDelay <= 0) {
 				return
 			}

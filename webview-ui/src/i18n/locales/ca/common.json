@@ -155,7 +155,8 @@
 			"task": "Tasca",
 			"message": "Missatge de seguiment",
 			"correction": "S’ha demanat al model que repeteixi una crida d’eina no vàlida",
-			"retry": "La sol·licitud ha fallat i s’ha tornat a intentar"
+			"retry": "La sol·licitud ha fallat i s’ha tornat a intentar",
+			"rateLimit": "El servidor del model està ocupat. Es tornarà a provar d'aquí a {{seconds}} s."
 		},
 		"stopReasons": {
 			"timeout": "L’execució ha arribat al límit de {{minutes}} minuts.",

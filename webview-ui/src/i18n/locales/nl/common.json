@@ -147,7 +147,8 @@
 			"task": "Taak",
 			"message": "Vervolgbericht",
 			"correction": "Het model is gevraagd een ongeldige toolaanroep te herhalen",
-			"retry": "Het verzoek is mislukt en opnieuw verzonden"
+			"retry": "Het verzoek is mislukt en opnieuw verzonden",
+			"rateLimit": "De modelserver is druk. Nieuwe poging over {{seconds}} s."
 		},
 		"stopReasons": {
 			"timeout": "De uitvoering heeft de limiet van {{minutes}} minuten bereikt.",

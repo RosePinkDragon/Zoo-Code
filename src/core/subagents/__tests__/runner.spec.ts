@@ -69,7 +69,7 @@ describe("subagent research", () => {
 			expect(request.report).toHaveBeenCalledWith({
 				phase: "retry",
 				live: undefined,
-				step: { kind: "retry", text: expect.any(String) },
+				step: expect.objectContaining({ kind: "retry", text: expect.any(String) }),
 			})
 		}
 		expect(request.inspect).not.toHaveBeenCalled()

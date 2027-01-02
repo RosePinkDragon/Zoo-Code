@@ -139,7 +139,8 @@
 			"task": "작업",
 			"message": "후속 메시지",
 			"correction": "모델에 잘못된 도구 호출을 다시 요청했습니다",
-			"retry": "요청이 실패하여 다시 보냈습니다"
+			"retry": "요청이 실패하여 다시 보냈습니다",
+			"rateLimit": "모델 서버가 혼잡합니다. {{seconds}}초 후에 다시 시도합니다."
 		},
 		"stopReasons": {
 			"timeout": "실행 시간 {{minutes}}분을 초과했습니다.",

@@ -147,7 +147,8 @@
 			"task": "Görev",
 			"message": "Takip mesajı",
 			"correction": "Modelden geçersiz araç çağrısını tekrarlaması istendi",
-			"retry": "İstek başarısız oldu ve yeniden gönderildi"
+			"retry": "İstek başarısız oldu ve yeniden gönderildi",
+			"rateLimit": "Model sunucusu meşgul. {{seconds}} sn sonra yeniden denenecek."
 		},
 		"stopReasons": {
 			"timeout": "Çalıştırma {{minutes}} dakikalık sınıra ulaştı.",

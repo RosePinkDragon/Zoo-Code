@@ -139,7 +139,8 @@
 			"task": "任務",
 			"message": "後續訊息",
 			"correction": "已要求模型重新發出無效的工具呼叫",
-			"retry": "請求失敗，已重新傳送"
+			"retry": "請求失敗，已重新傳送",
+			"rateLimit": "模型伺服器忙碌中。{{seconds}} 秒後重試。"
 		},
 		"stopReasons": {
 			"timeout": "執行已達到 {{minutes}} 分鐘上限。",

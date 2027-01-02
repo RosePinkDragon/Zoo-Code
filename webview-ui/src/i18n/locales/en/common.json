@@ -147,7 +147,8 @@
 			"task": "Task",
 			"message": "Follow-up message",
 			"correction": "Asked the model to repeat an invalid tool call",
-			"retry": "The request failed and was sent again"
+			"retry": "The request failed and was sent again",
+			"rateLimit": "The model server is busy. Trying again in {{seconds}} seconds."
 		},
 		"stopReasons": {
 			"timeout": "The run reached its {{minutes}}-minute limit.",
