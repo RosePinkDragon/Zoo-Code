@@ -106,48 +106,144 @@ describe("agent workspaces", () => {
 		await expect(fs.access(marker)).rejects.toThrow("ENOENT")
 	})
 
-	// The filter runs a script of the project, which the agent can edit.
-	const useScriptFilter = async () => {
+	// Each setting starts a script of the project, which an agent can edit.
+	it.each<[string, Record<string, string>]>([
+		["a clean filter", { "filter.x.clean": "sh run.sh" }],
+		["a filter process", { "filter.x.process": "sh run.sh" }],
+		["a Git LFS extension", { "filter.x.clean": "git-lfs clean -- %f", "lfs.extension.a.clean": "sh run.sh" }],
+		["a relative attributes file", { "core.attributesFile": ".attrs", "filter.y.clean": "sh run.sh" }],
+		["a hook in the config", { "hook.a.command": "sh run.sh", "hook.a.event": "post-index-change" }],
+		["a file monitor", { "core.fsmonitor": "sh run.sh" }],
+		[
+			"the upload program of a partial clone",
+			{
+				"core.repositoryformatversion": "1",
+				"extensions.partialClone": "origin",
+				"remote.origin.promisor": "true",
+				"remote.origin.url": ".",
+				"remote.origin.uploadpack": "sh run.sh",
+			},
+		],
+	])("runs no script for %s", async (_, config) => {
 		await put(repo, ".gitattributes", "*.dat filter=x\n")
-		await put(repo, "filter.sh", "cat\n")
+		await put(repo, "run.sh", "cat\n")
 		git("add", "-A")
-		git("commit", "-qm", "filter")
-	}
-
-	it("refuses a copy when a filter can run a file of the project", async () => {
-		await useScriptFilter()
-		git("config", "filter.x.clean", "sh filter.sh")
-		await expect(createAgentWorkspace(storage, repo, id)).rejects.toThrow('(filter "x")')
-	})
-
-	it("does not run a filter that is added after the copy was made", async () => {
-		await useScriptFilter()
-		const marker = path.join(directory, "filter-ran").split(path.sep).join("/")
+		git("commit", "-qm", "script")
 		const workspace = await createAgentWorkspace(storage, repo, id)
-		await put(workspace.root, "filter.sh", `touch "${marker}"\ncat\n`)
-		await put(workspace.root, "new.dat", "x\n")
-		git("config", "filter.x.clean", "sh filter.sh")
-		await expect(agentChanges(workspace)).rejects.toThrow('(filter "x")')
-		await expect(agentDiff(workspace)).rejects.toThrow('(filter "x")')
-		await expect(applyAgentChanges(storage, workspace)).rejects.toThrow('(filter "x")')
+		for (const [key, value] of Object.entries(config)) git("config", key, value)
+		const marker = path.join(directory, "ran").split(path.sep).join("/")
+		await put(workspace.root, "run.sh", `touch "${marker}"\ncat\n`)
+		await put(workspace.root, ".attrs", "*.new filter=y\n")
+		await put(workspace.root, "file.dat", "x\n")
+		await put(workspace.root, "file.new", "x\n")
+		await agentDiff(workspace)
+		expect(await agentChanges(workspace)).toHaveLength(4)
+		expect(await unsupportedPath(workspace, "a.txt")).toBeUndefined()
+		expect((await applyAgentChanges(storage, workspace)).conflicts).toEqual([])
 		await expect(fs.access(marker)).rejects.toThrow("ENOENT")
 	})
 
-	it("accepts the Git LFS filters and empty commands", async () => {
+	it.skipIf(process.platform === "win32").each(["bin", "."])(
+		"does not start a Git program of the project from the PATH entry %s",
+		async (entry) => {
+			const program = path.join(entry, "git")
+			await put(repo, program, "#!/bin/sh\n")
+			await fs.chmod(path.join(repo, program), 0o755)
+			const workspace = await createAgentWorkspace(storage, repo, id)
+			const marker = path.join(directory, "ran")
+			await put(workspace.root, program, `#!/bin/sh\ntouch "${marker}"\n`)
+			const folders = [entry, path.join(repo, entry), process.env.PATH]
+			vi.stubEnv("PATH", folders.join(path.delimiter))
+			try {
+				expect(await agentChanges(workspace)).toHaveLength(1)
+				await createAgentWorkspace(storage, repo, "1a1b2c3d-1111-4111-8111-111111111111")
+			} finally {
+				vi.unstubAllEnvs()
+			}
+			await expect(fs.access(marker)).rejects.toThrow("ENOENT")
+		},
+	)
+
+	it("copies each file byte for byte", async () => {
+		git("config", "core.autocrlf", "true")
 		git("config", "filter.lfs.clean", "git-lfs clean -- %f")
-		git("config", "filter.lfs.smudge", "git-lfs smudge --skip -- %f")
-		git("config", "filter.lfs.process", "git-lfs filter-process")
-		git("config", "filter.off.clean", "")
-		await expect(createAgentWorkspace(storage, repo, id)).resolves.toMatchObject({ id })
+		git("config", "filter.lfs.required", "true")
+		const files = {
+			".gitattributes": "*.bin filter=lfs\n*.txt text eol=lf\n*.cmd ident\n",
+			"big.bin": "version https://git-lfs.github.com/spec/v1\noid sha256:0\nsize 1\n",
+			"crlf.txt": "one\r\ntwo\r\n",
+			"run.cmd": "$Id$\r\n",
+		}
+		for (const [file, content] of Object.entries(files)) await put(repo, file, content)
+		const workspace = await createAgentWorkspace(storage, repo, id)
+		for (const [file, content] of Object.entries(files)) expect(await get(file, workspace.root)).toBe(content)
+		expect(await agentChanges(workspace)).toEqual([])
 	})
 
-	it.each([
-		["filter.lfs.clean", "git-lfs clean -- %f; sh x.sh", '(filter "lfs")'],
-		["hook.check.command", "sh check.sh", '(hook "check")'],
-	])("refuses the setting %s with another command", async (key, command, name) => {
-		git("config", key, command)
-		await expect(createAgentWorkspace(storage, repo, id)).rejects.toThrow(name)
+	it("keeps tracked files that are ignored, links and the worktree list, and skips submodules", async () => {
+		await put(repo, "secret.env", "tracked\n")
+		await fs.symlink("a.txt", path.join(repo, "link"))
+		git("add", "-f", "secret.env", "link")
+		await fs.mkdir(path.join(repo, "module"))
+		git("update-index", "--add", "--cacheinfo", `160000,${git("rev-parse", "HEAD").trim()},module`)
+		const worktrees = git("worktree", "list")
+		const [first, second] = await Promise.all(
+			[id, "1a1b2c3d-1111-4111-8111-111111111111"].map((agent) => createAgentWorkspace(storage, repo, agent)),
+		)
+		expect(git("worktree", "list")).toBe(worktrees)
+		expect(await fs.readlink(path.join(first.root, "link"))).toBe("a.txt")
+		await expect(fs.access(path.join(first.root, ".git"))).rejects.toThrow("ENOENT")
+		await expect(fs.access(path.join(first.root, "module"))).rejects.toThrow("ENOENT")
+		await put(first.root, "secret.env", "agent\n")
+		await put(second.root, "a.txt", "agent\n")
+		expect(await Promise.all([first, second].map(agentChanges))).toEqual([
+			[{ path: "secret.env", status: "modified" }],
+			[{ path: "a.txt", status: "modified" }],
+		])
 	})
+
+	it("ignores new files with the rules of the user", async () => {
+		await put(directory, "ignore", "*.global\n")
+		git("config", "core.excludesFile", path.join(directory, "ignore"))
+		await put(repo, ".git/info/exclude", "*.local\n")
+		const workspace = await createAgentWorkspace(storage, repo, id)
+		await put(workspace.root, "x.global", "x\n")
+		await put(workspace.root, "x.local", "x\n")
+		expect(await agentChanges(workspace)).toEqual([])
+		expect(await unsupportedPath(workspace, "new.local")).toContain("ignores")
+	})
+
+	it("removes a copy of the earlier format and its worktree entry", async () => {
+		const root = path.join(storage, id.slice(0, 8))
+		git("worktree", "add", "-q", "--detach", root)
+		const base = git("rev-parse", "HEAD^{tree}").trim()
+		await put(storage, `${id}.json`, JSON.stringify({ id, repo, root, prefix: "", base }))
+		expect(await openAgentWorkspace(storage, id)).toBeUndefined()
+		await removeOldWorkspaces(storage, -1)
+		expect(await fs.readdir(storage)).toEqual([])
+		expect(git("worktree", "list")).not.toContain(root)
+	})
+
+	it("deletes the private Git data that no copy uses", async () => {
+		const workspace = await createAgentWorkspace(storage, repo, id)
+		await removeOldWorkspaces(storage, 60_000)
+		expect(await fs.readdir(`${storage}-git`)).toHaveLength(2)
+		await removeAgentWorkspace(storage, workspace)
+		await removeOldWorkspaces(storage, -1)
+		expect(await fs.readdir(`${storage}-git`)).toEqual(["empty"])
+	})
+
+	it("handles 5000 files in a short time", async () => {
+		await Promise.all(Array.from({ length: 5000 }, (_, i) => put(repo, `many/${i % 50}/${i}.txt`, `${i}\n`)))
+		const start = Date.now()
+		const workspace = await createAgentWorkspace(storage, repo, id)
+		const created = Date.now()
+		await put(workspace.root, "many/0/0.txt", "agent\n")
+		expect(await agentChanges(workspace)).toHaveLength(1)
+		expect((await applyAgentChanges(storage, workspace)).conflicts).toEqual([])
+		process.stdout.write(`\nspeed: create ${created - start} ms, apply ${Date.now() - created} ms\n`)
+		expect(Date.now() - start).toBeLessThan(60_000)
+	}, 120_000)
 
 	it("reads mixed line endings also with a strict safecrlf setting", async () => {
 		git("config", "core.autocrlf", "true")
@@ -311,18 +407,16 @@ describe("agent workspaces", () => {
 		expect(await get("a.txt")).toBe(lines([1, "agent"], [3, "again"], [10, "user"]))
 	})
 
-	it("skips nested repositories and keeps files outside a sparse checkout", async () => {
+	it("skips nested repositories and files outside a sparse checkout", async () => {
 		git("init", "-q", "empty [nested]")
 		git("sparse-checkout", "set", "docs")
 		await put(repo, "app/extra.txt", "extra\n")
 		const workspace = await createAgentWorkspace(storage, repo, id)
 		expect(await agentChanges(workspace)).toEqual([])
-		expect(git("ls-tree", "-r", "--name-only", workspace.base).trim().split("\n")).toEqual([
-			".gitignore",
-			"a.txt",
-			"app/b.txt",
-			"app/extra.txt",
-		])
+		const [store] = (await fs.readdir(`${storage}-git`)).filter((name) => name !== "empty")
+		const tree = git(`--git-dir=${storage}-git/${store}`, "ls-tree", "-r", "--name-only", workspace.base)
+		expect(tree.trim().split("\n")).toEqual([".gitignore", "a.txt", "app/extra.txt"])
+		expect(workspace.absent).toEqual(["app/b.txt"])
 	})
 
 	it("reports an edit outside a sparse checkout", async () => {
@@ -330,9 +424,10 @@ describe("agent workspaces", () => {
 		const workspace = await createAgentWorkspace(storage, repo, id)
 		await put(workspace.root, "app/b.txt", "agent\n")
 		const { changes, conflicts } = await applyAgentChanges(storage, workspace)
-		expect(changes).toEqual([{ path: "app/b.txt", status: "modified" }])
+		expect(changes).toEqual([{ path: "app/b.txt", status: "added" }])
 		// The workspace does not contain this file, so the user has to decide.
-		expect(conflicts).toEqual(["app/b.txt"])
+		expect(conflicts).toEqual(["app/b.txt (the project has this file, but it is not checked out here)"])
+		await expect(get("app/b.txt")).rejects.toThrow("ENOENT")
 	})
 
 	it.each(["--skip-worktree", "--assume-unchanged"])("keeps user edits in a file marked with %s", async (flag) => {
@@ -379,7 +474,6 @@ describe("agent workspaces", () => {
 		// The user can have a copy on a drive that is not connected now.
 		git("worktree", "add", "-q", "--detach", path.join(directory, "usb"))
 		await fs.rename(path.join(directory, "usb"), path.join(directory, "gone"))
-		await fs.rm(path.join(workspace.root, ".git"))
 		await removeAgentWorkspace(storage, workspace)
 		expect(await get("a.txt")).toBe(lines())
 		expect(await fs.readdir(storage)).toEqual([])

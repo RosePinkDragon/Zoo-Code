@@ -324,6 +324,8 @@ describe("subagent tool dispatch", () => {
 				policy,
 			)
 			expect(started).toMatchObject({ state: "running", note: expect.stringContaining("reviews nothing") })
+			// The test must not delete the folders while the agent still works in them.
+			if ("id" in started) await dispatchSubagent(task, "wait_agent", { ids: [started.id] }, "w", policy)
 		})
 
 		it("keeps open changes after the task closes, and deletes a copy without changes", async () => {

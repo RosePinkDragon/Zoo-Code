@@ -90,7 +90,7 @@ describe("editWorkspace", () => {
 		"link/out.txt",
 	])("denies the path %s", async (file) => {
 		await expect(write(file)).rejects.toThrow("Access denied")
-		expect((await fs.readdir(directory)).sort()).toEqual(["repo", "storage"])
+		expect((await fs.readdir(directory)).sort()).toEqual(["repo", "storage", "storage-git"])
 	})
 
 	it("asks the caller before it changes a file", async () => {

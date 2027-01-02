@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process"
+import { createHash, randomUUID } from "node:crypto"
 import fs from "node:fs/promises"
 import os from "node:os"
 import path from "node:path"
@@ -8,7 +9,7 @@ import { getErrorCode } from "../../utils/errorCode"
 import { safeWriteJson } from "../../utils/safeWriteJson"
 import { OperationError } from "./workspace"
 
-const run = promisify(execFile)
+const execute = promisify(execFile)
 
 const workspaceSchema = z.object({
 	id: z.string().uuid(),
@@ -20,6 +21,8 @@ const workspaceSchema = z.object({
 	prefix: z.string(),
 	/** The Git tree that the copy started from. */
 	base: z.string().regex(/^[0-9a-f]{40,64}$/),
+	/** Tracked files that were not checked out (sparse checkout), so the copy does not have them. */
+	absent: z.array(z.string()),
 })
 /** A separate copy of the project for one agent. The agent never writes to the workspace of the user. */
 export type AgentWorkspace = z.infer<typeof workspaceSchema>
@@ -30,32 +33,6 @@ export interface AgentChange {
 	status: "added" | "modified" | "deleted"
 }
 
-// An agent can edit a hook in its copy. Nothing can exist below a file, so Git finds no hook here.
-const NO_HOOKS = path.join(process.execPath, "no-hooks")
-const SETTINGS = [
-	`core.hooksPath=${NO_HOOKS}`,
-	"core.fsmonitor=false",
-	"core.longpaths=true",
-	// A strict line ending check must not stop `git add`.
-	"core.safecrlf=false",
-].flatMap((setting) => ["-c", setting])
-
-async function git(cwd: string, args: string[], env: NodeJS.ProcessEnv = {}, input = "") {
-	// Inherited variables such as GIT_DIR or GIT_INDEX_FILE can redirect Git to another repository.
-	const inherited = Object.entries(process.env).filter(([name]) => !name.toUpperCase().startsWith("GIT_"))
-	const command = run("git", [...SETTINGS, ...args], {
-		cwd,
-		encoding: "buffer",
-		env: { ...Object.fromEntries(inherited), GIT_TERMINAL_PROMPT: "0", GIT_OPTIONAL_LOCKS: "0", ...env },
-		maxBuffer: 64 * 1024 * 1024,
-		windowsHide: true,
-	})
-	// Git can exit before it reads the input. The exit code then reports the error.
-	command.child.stdin?.on("error", () => {}).end(input)
-	return (await command).stdout
-}
-const gitLine = async (...args: Parameters<typeof git>) => (await git(...args)).toString("utf8").trim()
-
 async function withTempDir<T>(use: (directory: string) => Promise<T>) {
 	const directory = await fs.mkdtemp(path.join(os.tmpdir(), "zoo-agent-"))
 	try {
@@ -65,85 +42,227 @@ async function withTempDir<T>(use: (directory: string) => Promise<T>) {
 	}
 }
 
-// The only commands from the config that can run: those of Git LFS.
-const LFS_COMMANDS = new Set([
-	"clean git-lfs clean -- %f",
-	"smudge git-lfs smudge -- %f",
-	"smudge git-lfs smudge --skip -- %f",
-	"process git-lfs filter-process",
-	"process git-lfs filter-process --skip",
-])
+// A Git setup can start programs that an agent can edit. So all work on files uses a private
+// Git directory with only our settings. Calls in the project of the user only read.
+const NULL_DEVICE = process.platform === "win32" ? "NUL" : "/dev/null"
+const settings = (...list: string[]) => list.flatMap((setting) => ["-c", setting])
+const SAFE = settings(
+	// Nothing can exist below a file, so Git finds no hook here.
+	`core.hooksPath=${path.join(process.execPath, "no-hooks")}`,
+	"core.fsmonitor=false",
+	"core.longpaths=true",
+)
+const EXACT = settings("core.autocrlf=false", "core.safecrlf=false", `core.attributesFile=${NULL_DEVICE}`)
 
-// Git runs these commands in the copy. A command can use a file that the agent can edit.
-async function refuseProjectCommands(root: string) {
-	const pattern = "^(filter\\..*\\.(clean|smudge|process)|hook\\..*\\.command)$"
-	const output = await git(root, ["config", "--null", "--get-regexp", pattern]).catch((error) => {
-		// Exit code 1 means that no setting matches.
-		if (error.code === 1) return Buffer.alloc(0)
-		throw error
-	})
-	// The last value of a setting is the one that Git uses.
-	const settings = new Map<string, string>()
-	for (const entry of output.toString("utf8").split("\0")) {
-		const [key, ...value] = entry.split("\n")
-		settings.set(key, value.join("\n"))
-	}
-	for (const [key, command] of settings) {
-		const parts = key.split(".")
-		const [section, variable] = [parts[0], parts[parts.length - 1]]
-		if (!command || (section === "filter" && LFS_COMMANDS.has(`${variable} ${command}`))) continue
-		throw new OperationError(
-			`Editing agents cannot work in this project, because Git runs its own commands there (${section} "${parts.slice(1, -1).join(".")}"). Use new_task or a read-only agent.`,
-		)
-	}
+const inside = (folder: string, file: string) => {
+	const relative = path.relative(folder, file)
+	return !path.isAbsolute(relative) && relative.split(path.sep)[0] !== ".."
 }
 
-/** Stores the files of a repository as a Git tree. The index, branches and files of the user do not change. */
-async function snapshot(root: string) {
-	// `git add` runs filters. Check each time, because the config can change.
-	await refuseProjectCommands(root)
-	return withTempDir(async (directory) => {
-		const index = path.join(directory, "index")
-		const current = path.resolve(root, await gitLine(root, ["rev-parse", "--git-path", "index"]))
+const programs = new Map<string, Promise<{ program: string; PATH: string }>>()
+
+/** Finds Git only in absolute PATH folders outside the project and the copies. */
+function findGit(outside: string[]) {
+	const all = process.env.PATH ?? ""
+	const key = [all, ...outside].join("\0")
+	const found =
+		programs.get(key) ??
+		(async () => {
+			const folders: string[] = []
+			for (const folder of all.split(path.delimiter).filter((entry) => path.isAbsolute(entry))) {
+				const real = await fs.realpath(folder).catch(() => folder)
+				if (!outside.some((root) => inside(root, real))) folders.push(folder)
+			}
+			for (const folder of folders) {
+				const program = path.join(folder, process.platform === "win32" ? "git.exe" : "git")
+				const usable = await fs.access(program, fs.constants.X_OK).then(
+					() => true,
+					() => false,
+				)
+				if (usable) return { program, PATH: folders.join(path.delimiter) }
+			}
+			throw Object.assign(new Error("Git is not installed."), { code: "ENOENT" })
+		})()
+	programs.set(key, found)
+	found.catch(() => programs.delete(key))
+	return found
+}
+
+async function run(outside: string[], cwd: string, args: string[], env: NodeJS.ProcessEnv = {}, input = "") {
+	const { program, PATH } = await findGit(outside)
+	// Inherited variables such as GIT_DIR or GIT_INDEX_FILE can redirect Git to another repository.
+	const inherited = Object.entries(process.env).filter(([name]) => !/^(GIT_|PATH$)/i.test(name))
+	const command = execute(program, args, {
+		cwd,
+		encoding: "buffer",
+		env: {
+			...Object.fromEntries(inherited),
+			PATH,
+			NoDefaultCurrentDirectoryInExePath: "1",
+			GIT_TERMINAL_PROMPT: "0",
+			GIT_OPTIONAL_LOCKS: "0",
+			// A partial clone must not fetch, because the fetch starts a configured program.
+			GIT_ALLOW_PROTOCOL: "none",
+			...env,
+		},
+		maxBuffer: 64 * 1024 * 1024,
+		windowsHide: true,
+	})
+	// Git can exit before it reads the input.
+	command.child.stdin?.on("error", () => {}).end(input)
+	return (await command).stdout
+}
+
+const text = (output: Buffer) => output.toString("utf8").replace(/\r?\n$/, "")
+const fields = (output: Buffer) => output.toString("utf8").split("\0").filter(Boolean)
+const input = (list: string[]) => list.map((name) => name + "\0").join("")
+
+function privateStore(storage: string, repo: string) {
+	const home = `${storage}-git`
+	const name = createHash("sha256").update(repo).digest("hex").slice(0, 16)
+	return { repo, storage, home, dir: path.join(home, name) }
+}
+type Store = ReturnType<typeof privateStore>
+const storeOf = ({ repo, root }: Pick<AgentWorkspace, "repo" | "root">) => privateStore(path.dirname(root), repo)
+const copyIndex = (workspace: Pick<AgentWorkspace, "id" | "repo" | "root">) =>
+	path.join(storeOf(workspace).dir, `index-${workspace.id}`)
+
+/** Reads from the project of the user, with the settings of the user. */
+const projectGit = ({ repo, storage }: Store, args: string[]) => run([repo, storage], repo, [...SAFE, ...args])
+
+/** Works on the private Git directory. `tree` is the project or a copy. */
+function storeGit(
+	store: Store,
+	args: string[],
+	{ tree, index, stdin, dir = store.dir }: { tree?: string; index?: string; stdin?: string; dir?: string } = {},
+) {
+	const empty = path.join(store.home, "empty")
+	const env = {
+		GIT_CONFIG_NOSYSTEM: "1",
+		GIT_CONFIG_GLOBAL: NULL_DEVICE,
+		GIT_ATTR_NOSYSTEM: "1",
+		// Git older than 2.32 does not know GIT_CONFIG_GLOBAL.
+		HOME: empty,
+		XDG_CONFIG_HOME: empty,
+		...(process.platform === "win32" && { USERPROFILE: empty }),
+		...(index && { GIT_INDEX_FILE: index }),
+	}
+	const location = [`--git-dir=${dir}`, ...(tree ? [`--work-tree=${tree}`] : [])]
+	// Git reads relative names from the current folder, if that folder is inside the work tree.
+	const cwd = tree === store.repo ? store.repo : store.home
+	return run([store.repo, store.storage], cwd, [...location, ...SAFE, ...EXACT, ...args], env, stdin)
+}
+
+/** Creates the private Git directory and gives it the current ignore rules of the user. */
+async function prepare(store: Store) {
+	await fs.mkdir(path.join(store.home, "empty"), { recursive: true })
+	if (!(await fs.stat(store.dir).catch(() => undefined))) {
+		// Another agent or window can create the same directory now, so rename a complete one.
+		const dir = `${store.dir}.${randomUUID()}.tmp`
+		await storeGit(store, ["init", "--quiet", "--bare", "--template="], { dir })
+		await fs.mkdir(path.join(dir, "info"), { recursive: true })
+		// This file has priority over each .gitattributes file of the project.
+		await fs.writeFile(path.join(dir, "info/attributes"), "* -text -filter -ident -working-tree-encoding\n")
+		await fs.rename(dir, store.dir).catch(async (error) => {
+			await fs.rm(dir, { recursive: true, force: true })
+			await fs.access(store.dir).catch(() => Promise.reject(error))
+		})
+	}
+	const configured = await projectGit(store, ["config", "--type=path", "--get", "core.excludesFile"]).then(
+		text,
+		(error) => {
+			if (error.code !== 1) throw error
+			const config = process.env.XDG_CONFIG_HOME || path.join(process.env.HOME || os.homedir(), ".config")
+			return path.join(config, "git", "ignore")
+		},
+	)
+	const local = text(await projectGit(store, ["rev-parse", "--git-path", "info/exclude"]))
+	const rules = await Promise.all(
+		[configured, local].map((file) =>
+			file ? fs.readFile(path.resolve(store.repo, file), "utf8").catch(() => "") : "",
+		),
+	)
+	const exclude = path.join(store.dir, "info/exclude")
+	if ((await fs.readFile(exclude, "utf8").catch(() => undefined)) !== rules.join("\n")) {
+		const next = `${exclude}.${randomUUID()}.tmp`
+		await fs.writeFile(next, rules.join("\n"))
+		await fs.rename(next, exclude)
+	}
+	await fs.utimes(store.dir, new Date(), new Date())
+}
+
+/** Gives each operation its own index. The kept index only makes the next operation faster. */
+async function withIndex<T>(kept: string, use: (index: string) => Promise<T>) {
+	const index = `${kept}.${randomUUID()}.tmp`
+	try {
 		try {
-			const { mtimeMs } = await fs.stat(current)
-			await fs.copyFile(current, index)
+			const { mtimeMs } = await fs.stat(kept)
+			await fs.copyFile(kept, index)
 			// Git compares a file again if it is not older than the index. A newer copy hides recent edits.
 			const time = Math.floor(mtimeMs / 1000)
 			await fs.utimes(index, time, time)
 		} catch (error) {
-			// A new repository has no index.
 			if (getErrorCode(error) !== "ENOENT") throw error
 		}
-		const env = { GIT_INDEX_FILE: index }
-		// A sparse checkout hides the flags below and refuses files outside it, but they belong to the snapshot.
-		const indexGit = (args: string[], input?: string) =>
-			git(root, ["-c", "core.sparseCheckout=false", ...args], env, input)
-		// Git does not look at files with these flags: "S" is skip-worktree, a small letter is assume-unchanged.
-		const flagged = (await indexGit(["ls-files", "-v", "-z"]))
-			.toString("utf8")
-			.split("\0")
-			.filter((entry) => /^[Sa-z] /.test(entry))
-			.map((entry) => entry.slice(2))
-		const present: string[] = []
-		for (const name of flagged)
-			if (await fs.lstat(path.join(root, name)).catch(() => undefined)) present.push(name + "\0")
-		if (present.length)
-			for (const flag of ["--no-skip-worktree", "--no-assume-unchanged"])
-				await indexGit(["update-index", flag, "-z", "--stdin"], present.join(""))
-		// Git cannot store the files of a nested repository. Git lists such a folder with a slash at the end.
-		const nested = (await indexGit(["ls-files", "--others", "--exclude-standard", "-z"]))
-			.toString("utf8")
-			.split("\0")
-			.filter((name) => name.endsWith("/"))
-			.map((name) => `:(top,exclude,literal)${name.slice(0, -1)}`)
-		await indexGit(["add", "--all", "--", ":/", ...nested])
-		return gitLine(root, ["write-tree"], env)
+		const result = await use(index)
+		await fs.rename(index, kept).catch(() => {})
+		return result
+	} finally {
+		await fs.rm(index, { force: true })
+	}
+}
+
+/** Stores the files of the project as a Git tree. The index, branches and files of the user do not change. */
+async function snapshotProject(store: Store) {
+	await prepare(store)
+	const lstat = (name: string) => fs.lstat(path.join(store.repo, name)).catch(() => undefined)
+	const links = new Map<string, Promise<boolean>>()
+	const behindLink = (name: string): Promise<boolean> => {
+		const parent = path.posix.dirname(name)
+		if (parent === ".") return Promise.resolve(false)
+		const known =
+			links.get(parent) ??
+			behindLink(parent).then(async (link) => link || !!(await lstat(parent))?.isSymbolicLink())
+		links.set(parent, known)
+		return known
+	}
+	const listed = await projectGit(store, ["ls-files", "-z", "--cached", "--others", "--exclude-standard"])
+	const files: string[] = []
+	for (const name of new Set(fields(listed))) {
+		const file = path.join(store.repo, name)
+		const stat = await lstat(name)
+		if (!stat || stat.isDirectory() || (await behindLink(name))) continue
+		if (!inside(store.storage, file) && !inside(store.home, file)) files.push(name)
+	}
+	const absent: string[] = []
+	// "S" marks a file that a sparse checkout can leave out.
+	for (const entry of fields(await projectGit(store, ["ls-files", "-t", "-z"])))
+		if (entry.startsWith("S ") && !(await lstat(entry.slice(2)))) absent.push(entry.slice(2))
+	const tree = await withIndex(path.join(store.dir, "index"), async (index) => {
+		const options = { tree: store.repo, index }
+		const wanted = new Set(files)
+		const stale = fields(await storeGit(store, ["ls-files", "-z"], options)).filter((name) => !wanted.has(name))
+		const update = (flags: string[], list: string[]) =>
+			storeGit(store, ["update-index", ...flags, "-z", "--stdin"], { ...options, stdin: input(list) })
+		await update(["--force-remove"], stale)
+		await update(["--add", "--replace"], files)
+		return text(await storeGit(store, ["write-tree"], options))
+	})
+	return { tree, absent }
+}
+
+async function snapshotCopy(workspace: AgentWorkspace) {
+	const store = storeOf(workspace)
+	await prepare(store)
+	return withIndex(copyIndex(workspace), async (index) => {
+		const options = { tree: workspace.root, index }
+		await storeGit(store, ["add", "--all"], options)
+		return text(await storeGit(store, ["write-tree"], options))
 	})
 }
 
-async function compare(root: string, from: string, to: string): Promise<AgentChange[]> {
-	const fields = (await git(root, ["diff-tree", "-r", "-z", "--no-renames", "--name-status", from, to]))
+async function compare(store: Store, from: string, to: string): Promise<AgentChange[]> {
+	const fields = (await storeGit(store, ["diff-tree", "-r", "-z", "--no-renames", "--name-status", from, to]))
 		.toString("utf8")
 		.split("\0")
 	const changes: AgentChange[] = []
@@ -161,12 +280,6 @@ const diffFile = (storage: string, id: string) => path.join(storage, `${validId(
 // Windows limits the length of a path, so the name of the copy is short.
 const copyRoot = async (storage: string, id: string) => path.join(await fs.realpath(storage), validId(id).slice(0, 8))
 
-// `worktree add` needs a commit. No branch points to this one.
-function commitTree(repo: string, tree: string) {
-	const identity = ["-c", "user.name=Zoo Code", "-c", "user.email=agent@localhost"]
-	return gitLine(repo, [...identity, "commit-tree", tree, "-m", "Agent workspace"])
-}
-
 function noCopyReason(error: unknown) {
 	if (getErrorCode(error) === "ENOENT")
 		return "An agent that edits files needs Git, but Git is not installed or not on the PATH."
@@ -181,17 +294,25 @@ export async function createAgentWorkspace(storage: string, cwd: string, id: str
 	const folder = await fs.realpath(cwd)
 	let repo: string
 	try {
-		repo = await fs.realpath(path.resolve(await gitLine(folder, ["rev-parse", "--show-toplevel"])))
+		let project = folder
+		for (let up = folder; up !== path.dirname(up); up = path.dirname(up))
+			if (await fs.lstat(path.join(up, ".git")).catch(() => false)) project = up
+		const output = await run([project, path.resolve(storage)], folder, [...SAFE, "rev-parse", "--show-toplevel"])
+		repo = await fs.realpath(path.resolve(text(output)))
 	} catch (error) {
 		throw new OperationError(`${noCopyReason(error)} Use new_task, or start a read-only agent.`)
 	}
 	await fs.mkdir(storage, { recursive: true })
 	const root = await copyRoot(storage, id)
 	if (await fs.lstat(root).catch(() => undefined)) throw new Error("This agent already has a copy of the project.")
-	const workspace = { id, repo, root, prefix: path.relative(repo, folder), base: await snapshot(repo) }
-	const commit = await commitTree(repo, workspace.base)
+	const store = privateStore(path.dirname(root), repo)
+	const { tree, absent } = await snapshotProject(store)
+	const workspace = { id, repo, root, prefix: path.relative(repo, folder), base: tree, absent }
 	try {
-		await git(repo, ["worktree", "add", "--quiet", "--detach", root, commit])
+		await fs.mkdir(root)
+		const options = { tree: root, index: copyIndex(workspace) }
+		await storeGit(store, ["read-tree", tree], options)
+		await storeGit(store, ["checkout-index", "--all", "--force", "--index"], options)
 		await fs.access(path.join(root, workspace.prefix)).catch(() => {
 			throw new OperationError("Git ignores the open folder, so an agent cannot have a copy of it.")
 		})
@@ -227,10 +348,44 @@ export async function removeOldWorkspaces(storage: string, maxAge: number) {
 			if (Date.now() - (await fs.stat(file)).mtimeMs < maxAge) continue
 			const workspace = await openAgentWorkspace(storage, name.slice(0, -".json".length), false)
 			if (workspace) await removeAgentWorkspace(storage, workspace)
-			else await fs.rm(file, { force: true })
+			else {
+				await removeEarlierCopy(storage, file)
+				await fs.rm(file, { force: true })
+			}
 		} catch (error) {
 			console.error("Failed to delete an old agent workspace:", error)
 		}
+	}
+	await removeOldStores(storage, maxAge).catch((error) => console.error("Failed to delete old Git data:", error))
+}
+
+const earlierSchema = workspaceSchema.pick({ id: true, repo: true, root: true })
+const readEarlier = async (file: string) =>
+	earlierSchema.safeParse(JSON.parse(await fs.readFile(file, "utf8").catch(() => "null"))).data
+
+/** An earlier version made each copy a worktree of the repository of the user. */
+async function removeEarlierCopy(storage: string, file: string) {
+	const workspace = await readEarlier(file).catch(() => undefined)
+	if (!workspace || workspace.root !== (await copyRoot(storage, workspace.id))) return
+	await removeAgentWorkspace(storage, workspace)
+	// Git forgets a missing copy by name. `worktree prune` would also forget other copies of the user.
+	const store = privateStore(path.dirname(workspace.root), workspace.repo)
+	await projectGit(store, ["worktree", "remove", "--force", workspace.root]).catch(() => {})
+}
+
+async function removeOldStores(storage: string, maxAge: number) {
+	const real = await fs.realpath(storage).catch(() => undefined)
+	if (!real) return
+	const used = new Set<string>()
+	for (const name of (await fs.readdir(real)).filter((file) => file.endsWith(".json"))) {
+		const workspace = await readEarlier(path.join(real, name))
+		if (workspace) used.add(privateStore(real, workspace.repo).dir)
+	}
+	const { home } = privateStore(real, "")
+	for (const name of await fs.readdir(home).catch(() => [])) {
+		const dir = path.join(home, name)
+		if (name === "empty" || used.has(dir) || Date.now() - (await fs.stat(dir)).mtimeMs < maxAge) continue
+		await fs.rm(dir, { recursive: true, force: true, maxRetries: 3 })
 	}
 }
 
@@ -239,7 +394,8 @@ export const agentFolder = ({ root, prefix }: AgentWorkspace) => path.join(root,
 
 /** The changes of the agent. The paths are relative to the open folder, like the paths that the agent uses. */
 export async function agentChanges(workspace: AgentWorkspace) {
-	const changes = await compare(workspace.root, workspace.base, await snapshot(workspace.root))
+	const tree = await snapshotCopy(workspace)
+	const changes = await compare(storeOf(workspace), workspace.base, tree)
 	return changes.map((change) => ({ ...change, path: folderPath(workspace, change.path) }))
 }
 
@@ -258,7 +414,8 @@ export async function agentDiff(workspace: AgentWorkspace) {
 	const args = ["diff-tree", "-r", "-p", "--text", "--no-renames", "--no-ext-diff", "--no-textconv", "--no-color"]
 	// Show paths relative to the open folder, like the list of changes.
 	if (workspace.prefix) args.push(`--relative=${workspace.prefix.split(path.sep).join("/")}/`)
-	return (await git(workspace.root, [...args, workspace.base, await snapshot(workspace.root)])).toString("utf8")
+	const tree = await snapshotCopy(workspace)
+	return (await storeGit(storeOf(workspace), [...args, workspace.base, tree])).toString("utf8")
 }
 
 const readFile = (file: string) =>
@@ -284,19 +441,29 @@ async function assertPlainPath(folder: string, file: string) {
 	}
 }
 
-async function merge({ repo, base }: AgentWorkspace, file: string, ours: Buffer, theirs: Buffer) {
+async function merge(workspace: AgentWorkspace, file: string, ours: Buffer, theirs: Buffer) {
+	const store = storeOf(workspace)
 	return withTempDir(async (directory) => {
 		const names = ["ours", "base", "theirs"].map((name) => path.join(directory, name))
-		// The filters give the base the same line endings as the files on disk.
-		const contents = [ours, await git(repo, ["cat-file", "--filters", `${base}:${file}`]), theirs]
+		const contents = [ours, await storeGit(store, ["cat-file", "blob", `${workspace.base}:${file}`]), theirs]
 		await Promise.all(names.map((name, i) => fs.writeFile(name, contents[i])))
 		try {
-			return await git(repo, ["merge-file", "-p", ...names])
+			return await storeGit(store, ["merge-file", "-p", ...names])
 		} catch {
 			// Git reports overlapping changes and binary files with an exit code.
 			return undefined
 		}
 	})
+}
+
+/** Says if a path meets a tracked file that the copy never had. */
+function absentMatcher(absent: string[]) {
+	// These systems do not see a difference between capital and small letters.
+	const fold = (name: string) => (["win32", "darwin"].includes(process.platform) ? name.toLowerCase() : name)
+	const parents = (name: string) => name.split("/").map((_, i, parts) => parts.slice(0, i + 1).join("/"))
+	const files = new Set(absent.map(fold))
+	const folders = new Set(absent.flatMap((name) => parents(fold(name))))
+	return (name: string) => folders.has(fold(name)) || parents(fold(name)).some((part) => files.has(part))
 }
 
 const applying = new Map<string, Promise<unknown>>()
@@ -320,10 +487,13 @@ export async function applyAgentChanges(storage: string, workspace: AgentWorkspa
 async function applyNow(storage: string, workspace: AgentWorkspace) {
 	const { repo, root, prefix, base } = workspace
 	const folder = path.join(repo, prefix)
-	const tree = await snapshot(root)
-	const changed = await compare(root, base, tree)
+	const store = storeOf(workspace)
+	const tree = await snapshotCopy(workspace)
+	const changed = await compare(store, base, tree)
 	const changes = changed.map((change) => ({ ...change, path: folderPath(workspace, change.path) }))
-	const changedHere = new Set((await compare(repo, base, await snapshot(repo))).map((change) => change.path))
+	const here = await compare(store, base, (await snapshotProject(store)).tree)
+	const changedHere = new Set(here.map((change) => change.path))
+	const isAbsent = absentMatcher(workspace.absent)
 	const conflicts: string[] = []
 	const plan: { file: string; before?: Buffer; after?: Buffer; mode?: number }[] = []
 	for (const { path: name, status } of changed) {
@@ -332,6 +502,11 @@ async function applyNow(storage: string, workspace: AgentWorkspace) {
 		const before = await readFile(file)
 		const after = status === "deleted" ? undefined : await fs.readFile(path.join(root, name))
 		if (before && after ? before.equals(after) : before === after) continue
+		if (after && isAbsent(name)) {
+			const reason = "the project has this file, but it is not checked out here"
+			conflicts.push(`${folderPath(workspace, name)} (${reason})`)
+			continue
+		}
 		const untouched = !changedHere.has(name) && (status === "added") === (before === undefined)
 		// The mode is for a file that the apply or its undo has to create.
 		const mode = (await fs.stat(before ? file : path.join(root, name))).mode & 0o777
@@ -363,8 +538,6 @@ async function applyNow(storage: string, workspace: AgentWorkspace) {
 		})
 	}
 	// A later follow-up of this agent starts from the changes that the user already has.
-	// The commit keeps the tree when Git deletes unused objects.
-	await git(root, ["update-ref", "--no-deref", "HEAD", await commitTree(root, tree)])
 	workspace.base = tree
 	await safeWriteJson(metadataFile(storage, workspace.id), workspace)
 	return { changes, conflicts }
@@ -378,9 +551,16 @@ async function write(file: string, content: Buffer | undefined, mode?: number) {
 }
 
 /** Returns the reason why an agent cannot change this file. The path is relative to the copy. */
-export async function unsupportedPath({ root }: AgentWorkspace, file: string) {
+export async function unsupportedPath(workspace: AgentWorkspace, file: string) {
+	const store = storeOf(workspace)
 	const parents = file.split("/").map((_, i, parts) => parts.slice(0, i + 1).join("/"))
-	const entries = await git(root, ["ls-files", "--stage", "-z", "--", ...parents.map((name) => `:(literal)${name}`)])
+	const entries = await projectGit(store, [
+		"ls-files",
+		"--stage",
+		"-z",
+		"--",
+		...parents.map((name) => `:(literal)${name}`),
+	])
 	const inSubmodule = entries
 		.toString("utf8")
 		.split("\0")
@@ -388,13 +568,18 @@ export async function unsupportedPath({ root }: AgentWorkspace, file: string) {
 	if (inSubmodule) return "This file belongs to a Git submodule, so the change would be lost."
 	// A conversion changes what the diff shows, so the user could approve text that they did not see.
 	if (/(^|\/)\.gitattributes$/i.test(file)) return "An agent cannot change .gitattributes."
+	const gitDir = text(await projectGit(store, ["rev-parse", "--absolute-git-dir"]))
 	const names = ["filter", "ident", "working-tree-encoding"]
-	const attributes = (await git(root, ["check-attr", "-z", ...names, "--", file])).toString("utf8").split("\0")
+	const inCopy = [`--git-dir=${gitDir}`, `--work-tree=${workspace.root}`]
+	const attributes = (await projectGit(store, [...inCopy, "check-attr", "-z", ...names, "--", file]))
+		.toString("utf8")
+		.split("\0")
 	// Git prints the path, the name and the value of each attribute.
 	if (attributes.some((value, i) => i % 3 === 2 && value !== "unspecified" && value !== "unset"))
 		return "Git converts this file (for example with Git LFS), so an agent cannot change it."
 	// Exit code 1 means that Git does not ignore the file.
-	const ignored = await git(root, ["check-ignore", "--quiet", "--", file]).then(
+	const options = { tree: workspace.root, index: copyIndex(workspace) }
+	const ignored = await storeGit(store, ["check-ignore", "--quiet", "--", file], options).then(
 		() => true,
 		(error) => {
 			if (error.code !== 1) throw error
@@ -404,15 +589,12 @@ export async function unsupportedPath({ root }: AgentWorkspace, file: string) {
 	return ignored ? "Git ignores this file, so the change would be lost." : undefined
 }
 
-export async function removeAgentWorkspace(storage: string, { id, repo, root }: AgentWorkspace) {
+export async function removeAgentWorkspace(storage: string, workspace: Pick<AgentWorkspace, "id" | "repo" | "root">) {
+	const { id, root } = workspace
 	// The caller can hold data from a file, so delete only the expected folder.
 	if (root !== (await copyRoot(storage, id))) throw new Error("Invalid agent workspace.")
-	const forget = () => git(repo, ["worktree", "remove", "--force", root])
-	await forget().catch(async () => {
-		await fs.rm(root, { recursive: true, force: true, maxRetries: 3 })
-		// Git forgets a missing copy by name. `worktree prune` would also forget other copies of the user.
-		await forget().catch(() => {})
-	})
+	await fs.rm(root, { recursive: true, force: true, maxRetries: 3 })
+	await fs.rm(copyIndex(workspace), { force: true })
 	await fs.rm(diffFile(storage, id), { force: true })
 	await fs.rm(metadataFile(storage, id), { force: true })
 }
