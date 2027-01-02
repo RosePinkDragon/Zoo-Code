@@ -965,7 +965,7 @@
 		},
 		"SUBAGENTS": {
 			"name": "Sous-agents",
-			"description": "Exécute des tâches en lecture seule avec des requêtes distinctes au modèle. L’accès aux fichiers nécessite l’approbation automatique des lectures. Des frais supplémentaires peuvent s’appliquer.",
+			"description": "Permet aux agents de réaliser des parties d'une tâche avec leurs propres requêtes au modèle. Ils peuvent lire des fichiers ou les modifier dans une copie séparée du projet. Leurs changements n'arrivent dans votre projet qu'après votre approbation. Pour utiliser des fichiers, les agents ont besoin de l'approbation automatique de la lecture. Des frais supplémentaires peuvent s'appliquer.",
 			"limit": "Nombre maximal d’exécutions simultanées",
 			"requestLimit": "Nombre maximal de requêtes au modèle par exécution",
 			"show": "Afficher les sous-agents"

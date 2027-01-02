@@ -1037,7 +1037,7 @@
 		},
 		"SUBAGENTS": {
 			"name": "Subagents",
-			"description": "Run read-only tasks with separate model requests. File access requires automatic read approval. Additional charges can apply.",
+			"description": "Let agents do parts of a task with their own model requests. They can read files, or edit them in a separate copy of the project. Their changes go into your project only after you approve them. Agents need automatic read approval to use files. Additional charges can apply.",
 			"limit": "Maximum concurrent runs",
 			"requestLimit": "Maximum model requests per run",
 			"show": "Show Subagents"

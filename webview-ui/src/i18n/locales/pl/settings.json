@@ -966,7 +966,7 @@
 		},
 		"SUBAGENTS": {
 			"name": "Podagenci",
-			"description": "Uruchamiaj zadania tylko do odczytu za pomocą osobnych żądań do modelu. Dostęp do plików wymaga automatycznego zatwierdzania odczytu. Mogą obowiązywać dodatkowe opłaty.",
+			"description": "Pozwól agentom wykonywać części zadania za pomocą własnych żądań do modelu. Mogą czytać pliki lub edytować je w osobnej kopii projektu. Ich zmiany trafiają do twojego projektu dopiero po twoim zatwierdzeniu. Aby korzystać z plików, agenci potrzebują automatycznego zatwierdzania odczytu. Mogą obowiązywać dodatkowe opłaty.",
 			"limit": "Maksymalna liczba jednoczesnych zadań",
 			"requestLimit": "Maksymalna liczba zapytań do modelu na uruchomienie",
 			"show": "Pokaż podagentów"

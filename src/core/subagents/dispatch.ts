@@ -95,6 +95,8 @@ export function readStart(task: Task, input: unknown, policy: RequestPolicySnaps
 }
 
 const EDIT_DENIED = "The current mode or settings do not allow an agent to edit files."
+const READ_DENIED =
+	"An agent that edits files needs automatic read approval. Ask the user to turn on Read in Settings > Auto-Approve > Read, and Auto-Approve itself."
 const COPY_GONE = "The copy of this agent no longer exists. Start a new agent."
 const CONFLICT_DIFF_LIMIT = 20_000
 const shorten = (text: string, limit: number) =>
@@ -297,7 +299,10 @@ export async function dispatchSubagent(
 				file?: string,
 				operation?: EditOperation,
 			) => {
-				if (!canRead()) throw new OperationError(EDIT_DENIED)
+				const readApproved =
+					context.getGlobalState("autoApprovalEnabled") === true &&
+					context.getGlobalState("alwaysAllowReadOnly") === true
+				if (!canRead()) throw new OperationError(readApproved ? EDIT_DENIED : READ_DENIED)
 				checkEditMode(task, currentMode(), customModes, requirements, experiments, file, operation)
 			}
 			if (edit) {

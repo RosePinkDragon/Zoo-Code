@@ -964,7 +964,7 @@
 		},
 		"SUBAGENTS": {
 			"name": "Subagenten",
-			"description": "Führt schreibgeschützte Aufgaben mit separaten Modellanfragen aus. Der Dateizugriff erfordert eine automatische Lesegenehmigung. Es können zusätzliche Kosten anfallen.",
+			"description": "Lässt Agenten Teile einer Aufgabe mit eigenen Modellanfragen erledigen. Sie können Dateien lesen oder sie in einer separaten Kopie des Projekts bearbeiten. Ihre Änderungen kommen erst in dein Projekt, nachdem du sie genehmigt hast. Für den Dateizugriff brauchen Agenten die automatische Lesegenehmigung. Es können zusätzliche Kosten anfallen.",
 			"limit": "Maximale Anzahl gleichzeitiger Ausführungen",
 			"requestLimit": "Maximale Modellanfragen pro Ausführung",
 			"show": "Subagenten anzeigen"

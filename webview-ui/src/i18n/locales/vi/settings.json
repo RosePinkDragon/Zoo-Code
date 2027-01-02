@@ -963,7 +963,7 @@
 		},
 		"SUBAGENTS": {
 			"name": "Tác nhân phụ",
-			"description": "Chạy các tác vụ chỉ đọc bằng các yêu cầu riêng gửi đến mô hình. Quyền truy cập tệp cần phê duyệt đọc tự động. Có thể phát sinh phí bổ sung.",
+			"description": "Cho phép tác nhân thực hiện các phần của tác vụ bằng yêu cầu mô hình riêng. Chúng có thể đọc tệp hoặc chỉnh sửa tệp trong một bản sao riêng của dự án. Thay đổi của chúng chỉ vào dự án sau khi bạn phê duyệt. Để dùng tệp, tác nhân cần được tự động phê duyệt quyền đọc. Có thể phát sinh thêm phí.",
 			"limit": "Số lượt chạy đồng thời tối đa",
 			"requestLimit": "Số yêu cầu mô hình tối đa mỗi lần chạy",
 			"show": "Hiện tác nhân phụ"

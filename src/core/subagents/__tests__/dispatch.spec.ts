@@ -603,6 +603,15 @@ describe("subagent tool dispatch", () => {
 		).toMatchObject({ timedOut: false, agents: [{ id, state: "cancelled" }] })
 	})
 
+	it("names the read setting when an editing agent cannot start", async () => {
+		const { task, policy, settings } = setup()
+		settings.set("alwaysAllowReadOnly", false)
+		const input = { message: "Change it", edit: true }
+		await expect(dispatchSubagent(task, "spawn_agent", input, "edit", policy)).rejects.toThrow(
+			"Settings > Auto-Approve > Read",
+		)
+	})
+
 	it.each(["abort", "abandoned"] as const)("blocks a start after the task sets %s", async (flag) => {
 		const { task, start, budget } = setup()
 		Object.assign(task, { [flag]: true })

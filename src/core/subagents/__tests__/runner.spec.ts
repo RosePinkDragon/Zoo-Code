@@ -59,7 +59,7 @@ describe("subagent research", () => {
 				})(),
 			)
 			.mockReturnValueOnce(asyncStreamFrom([{ type: "text", text: "recovered" }]))
-		const result = runAgent({ ...request, canRetry: () => true, retryDelayMs: 1 })
+		const result = runAgent({ ...request, canRetry: () => true, retryDelayMs: 50 })
 		if (status === 401 || status === 403) {
 			await expect(result).rejects.toThrow("HTTP " + status)
 			expect(request.reserve).toHaveBeenCalledOnce()
