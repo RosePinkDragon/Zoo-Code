@@ -900,7 +900,7 @@
 		},
 		"execaShellPath": {
 			"label": "Satır İçi Terminal kabuğu",
-			"description": "Satır İçi Terminal'in komutları çalıştırdığı kabuk dosyasının tam yolu; örneğin /bin/bash veya C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe. VS Code'un varsayılan kabuğu yerine platformun varsayılan kabuğunu kullanmak için boş bırakın. Platformun varsayılan kabuğu Linux ve macOS'ta /bin/sh, Windows'ta cmd.exe'dir."
+			"description": "Satır İçi Terminal'in komutları çalıştırdığı kabuk dosyasının tam yolu; örneğin /bin/bash veya C:\\Program Files\\Git\\bin\\bash.exe. VS Code'un varsayılan kabuğu yerine platformun varsayılan kabuğunu kullanmak için boş bırakın. Platformun varsayılan kabuğu Linux ve macOS'ta /bin/sh, Windows'ta cmd.exe'dir."
 		}
 	},
 	"advancedSettings": {

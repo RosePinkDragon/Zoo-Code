@@ -899,7 +899,7 @@
 		},
 		"execaShellPath": {
 			"label": "インラインターミナルのシェル",
-			"description": "インラインターミナルがコマンドを実行するシェルの絶対パス。例: /bin/bash または C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe。VS Code の既定のシェルではなく、プラットフォームの既定のシェルを使用するには空のままにしてください。プラットフォームの既定は、Linux と macOS では /bin/sh、Windows では cmd.exe です。"
+			"description": "インラインターミナルがコマンドを実行するシェルの絶対パス。例: /bin/bash または C:\\Program Files\\Git\\bin\\bash.exe。VS Code の既定のシェルではなく、プラットフォームの既定のシェルを使用するには空のままにしてください。プラットフォームの既定は、Linux と macOS では /bin/sh、Windows では cmd.exe です。"
 		}
 	},
 	"advancedSettings": {

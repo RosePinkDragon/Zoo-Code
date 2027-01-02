@@ -901,7 +901,7 @@
 		},
 		"execaShellPath": {
 			"label": "Shell du terminal en ligne",
-			"description": "Chemin absolu de l'exécutable de shell dans lequel le terminal en ligne exécute les commandes, par exemple /bin/bash ou C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe. Laissez vide pour utiliser le shell par défaut de la plateforme, et non le shell par défaut de VS Code. Le shell par défaut de la plateforme est /bin/sh sur Linux et macOS, et cmd.exe sur Windows."
+			"description": "Chemin absolu de l'exécutable de shell dans lequel le terminal en ligne exécute les commandes, par exemple /bin/bash ou C:\\Program Files\\Git\\bin\\bash.exe. Laissez vide pour utiliser le shell par défaut de la plateforme, et non le shell par défaut de VS Code. Le shell par défaut de la plateforme est /bin/sh sur Linux et macOS, et cmd.exe sur Windows."
 		}
 	},
 	"advancedSettings": {

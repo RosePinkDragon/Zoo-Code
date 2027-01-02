@@ -900,7 +900,7 @@
 		},
 		"execaShellPath": {
 			"label": "Shell für das Inline-Terminal",
-			"description": "Absoluter Pfad zur Shell-Datei, in der das Inline-Terminal Befehle ausführt, zum Beispiel /bin/bash oder C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe. Leer lassen, um die Standard-Shell der Plattform zu verwenden, nicht die Standard-Shell von VS Code. Die Standard-Shell der Plattform ist /bin/sh unter Linux und macOS und cmd.exe unter Windows."
+			"description": "Absoluter Pfad zur Shell-Datei, in der das Inline-Terminal Befehle ausführt, zum Beispiel /bin/bash oder C:\\Program Files\\Git\\bin\\bash.exe. Leer lassen, um die Standard-Shell der Plattform zu verwenden, nicht die Standard-Shell von VS Code. Die Standard-Shell der Plattform ist /bin/sh unter Linux und macOS und cmd.exe unter Windows."
 		}
 	},
 	"advancedSettings": {

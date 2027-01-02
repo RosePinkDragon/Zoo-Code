@@ -973,7 +973,7 @@
 		},
 		"execaShellPath": {
 			"label": "Inline Terminal shell",
-			"description": "Absolute path to the shell executable that the Inline Terminal runs commands in, for example /bin/bash or C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe. Leave empty to use the platform default shell, not the VS Code default shell. The platform default is /bin/sh on Linux and macOS, and cmd.exe on Windows."
+			"description": "Absolute path to the shell executable that the Inline Terminal runs commands in, for example /bin/bash or C:\\Program Files\\Git\\bin\\bash.exe. Leave empty to use the platform default shell, not the VS Code default shell. The platform default is /bin/sh on Linux and macOS, and cmd.exe on Windows."
 		}
 	},
 	"advancedSettings": {

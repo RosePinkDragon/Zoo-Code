@@ -899,7 +899,7 @@
 		},
 		"execaShellPath": {
 			"label": "Shell Terminal Inline",
-			"description": "Path absolut ke executable shell tempat Terminal Inline menjalankan perintah, misalnya /bin/bash atau C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe. Kosongkan untuk menggunakan shell default platform, bukan shell default VS Code. Shell default platform adalah /bin/sh di Linux dan macOS, dan cmd.exe di Windows."
+			"description": "Path absolut ke executable shell tempat Terminal Inline menjalankan perintah, misalnya /bin/bash atau C:\\Program Files\\Git\\bin\\bash.exe. Kosongkan untuk menggunakan shell default platform, bukan shell default VS Code. Shell default platform adalah /bin/sh di Linux dan macOS, dan cmd.exe di Windows."
 		}
 	},
 	"advancedSettings": {
