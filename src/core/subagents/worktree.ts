@@ -65,8 +65,43 @@ async function withTempDir<T>(use: (directory: string) => Promise<T>) {
 	}
 }
 
+// The only commands from the config that can run: those of Git LFS.
+const LFS_COMMANDS = new Set([
+	"clean git-lfs clean -- %f",
+	"smudge git-lfs smudge -- %f",
+	"smudge git-lfs smudge --skip -- %f",
+	"process git-lfs filter-process",
+	"process git-lfs filter-process --skip",
+])
+
+// Git runs these commands in the copy. A command can use a file that the agent can edit.
+async function refuseProjectCommands(root: string) {
+	const pattern = "^(filter\\..*\\.(clean|smudge|process)|hook\\..*\\.command)$"
+	const output = await git(root, ["config", "--null", "--get-regexp", pattern]).catch((error) => {
+		// Exit code 1 means that no setting matches.
+		if (error.code === 1) return Buffer.alloc(0)
+		throw error
+	})
+	// The last value of a setting is the one that Git uses.
+	const settings = new Map<string, string>()
+	for (const entry of output.toString("utf8").split("\0")) {
+		const [key, ...value] = entry.split("\n")
+		settings.set(key, value.join("\n"))
+	}
+	for (const [key, command] of settings) {
+		const parts = key.split(".")
+		const [section, variable] = [parts[0], parts[parts.length - 1]]
+		if (!command || (section === "filter" && LFS_COMMANDS.has(`${variable} ${command}`))) continue
+		throw new OperationError(
+			`Editing agents cannot work in this project, because Git runs its own commands there (${section} "${parts.slice(1, -1).join(".")}"). Use new_task or a read-only agent.`,
+		)
+	}
+}
+
 /** Stores the files of a repository as a Git tree. The index, branches and files of the user do not change. */
 async function snapshot(root: string) {
+	// `git add` runs filters. Check each time, because the config can change.
+	await refuseProjectCommands(root)
 	return withTempDir(async (directory) => {
 		const index = path.join(directory, "index")
 		const current = path.resolve(root, await gitLine(root, ["rev-parse", "--git-path", "index"]))

@@ -106,6 +106,49 @@ describe("agent workspaces", () => {
 		await expect(fs.access(marker)).rejects.toThrow("ENOENT")
 	})
 
+	// The filter runs a script of the project, which the agent can edit.
+	const useScriptFilter = async () => {
+		await put(repo, ".gitattributes", "*.dat filter=x\n")
+		await put(repo, "filter.sh", "cat\n")
+		git("add", "-A")
+		git("commit", "-qm", "filter")
+	}
+
+	it("refuses a copy when a filter can run a file of the project", async () => {
+		await useScriptFilter()
+		git("config", "filter.x.clean", "sh filter.sh")
+		await expect(createAgentWorkspace(storage, repo, id)).rejects.toThrow('(filter "x")')
+	})
+
+	it("does not run a filter that is added after the copy was made", async () => {
+		await useScriptFilter()
+		const marker = path.join(directory, "filter-ran").split(path.sep).join("/")
+		const workspace = await createAgentWorkspace(storage, repo, id)
+		await put(workspace.root, "filter.sh", `touch "${marker}"\ncat\n`)
+		await put(workspace.root, "new.dat", "x\n")
+		git("config", "filter.x.clean", "sh filter.sh")
+		await expect(agentChanges(workspace)).rejects.toThrow('(filter "x")')
+		await expect(agentDiff(workspace)).rejects.toThrow('(filter "x")')
+		await expect(applyAgentChanges(storage, workspace)).rejects.toThrow('(filter "x")')
+		await expect(fs.access(marker)).rejects.toThrow("ENOENT")
+	})
+
+	it("accepts the Git LFS filters and empty commands", async () => {
+		git("config", "filter.lfs.clean", "git-lfs clean -- %f")
+		git("config", "filter.lfs.smudge", "git-lfs smudge --skip -- %f")
+		git("config", "filter.lfs.process", "git-lfs filter-process")
+		git("config", "filter.off.clean", "")
+		await expect(createAgentWorkspace(storage, repo, id)).resolves.toMatchObject({ id })
+	})
+
+	it.each([
+		["filter.lfs.clean", "git-lfs clean -- %f; sh x.sh", '(filter "lfs")'],
+		["hook.check.command", "sh check.sh", '(hook "check")'],
+	])("refuses the setting %s with another command", async (key, command, name) => {
+		git("config", key, command)
+		await expect(createAgentWorkspace(storage, repo, id)).rejects.toThrow(name)
+	})
+
 	it("reads mixed line endings also with a strict safecrlf setting", async () => {
 		git("config", "core.autocrlf", "true")
 		git("config", "core.safecrlf", "true")
